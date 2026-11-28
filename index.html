@@ -1759,6 +1759,14 @@
   .q-mon.hit .qm-svg { animation: qMonHit .35s ease-out; }
   .q-mon.dead .qm-svg { animation: qMonFall 1s ease-in forwards; }
   .q-mon.dead .qm-word { opacity: 0; }
+  /* 🔁 переможений синонімом монстр лежить, поки б'єшся з другим (qSynSwap, 28.11.2026) — бліда табличка з відповіддю */
+  .q-mon.corpse { z-index: 15; }
+  .q-mon.corpse .qm-svg { animation: qMonLie .9s ease-in forwards; transform-origin: 50% 60%; }
+  .q-mon.corpse .qm-word { opacity: .5; border-color: #7fdd40; color: #c9ff9e; box-shadow: none; font-size: 18px; }
+  .q-mon.corpse.gone { opacity: 0; transition: opacity .5s; }
+  @keyframes qMonLie { 0% { transform: scaleX(var(--fx)); filter: brightness(2.4); }
+    30% { transform: scaleX(var(--fx)) translateX(14px) translateY(-18px) rotate(25deg); filter: brightness(1); }
+    100% { transform: scaleX(var(--fx)) translateX(20px) scaleY(-.8) translateY(-4px); opacity: .5; filter: grayscale(.7); } }
   @keyframes qMonFight { 0%,100% { transform: scaleX(var(--fx)) translateX(0); } 50% { transform: scaleX(var(--fx)) translateX(-10px) rotate(-3deg); } }
   @keyframes qMonStrike { 40% { transform: scaleX(var(--fx)) translateX(-40px) rotate(-8deg); } 100% { transform: scaleX(var(--fx)); } }
   @keyframes qMonHit { 25% { transform: scaleX(var(--fx)) translateX(20px) scale(1.08, .88); filter: brightness(2.4) saturate(.4); }
@@ -12692,6 +12700,7 @@ function qWalk() {
   qHint("Герой іде дорогою…");
   qEl("q-card").classList.add("hidden");
   clearTimeout(Q.timer);
+  if (Q.corpse) { const k = Q.corpse; Q.corpse = null; k.classList.add("gone"); setTimeout(() => k.remove(), 600); }   // 🔁 труп першого монстра (qSynSwap)
   // 🗺️ 4,8% (Duolingo 3% + LingoHut 1,8%) — посеред паузи з'являється пропозиція побічного квесту
   const side = qSideRoll();
   if (side) { Q.timer = setTimeout(() => qSideOffer(side), 900 + Math.random() * 1300); return; }
@@ -13075,11 +13084,48 @@ function qKillMon(walkMs, xp) {
   setTimeout(() => mon.remove(), 1500);
   Q.timer = setTimeout(qWalk, walkMs);
 }
+// 🔁 СИНОНІМ → ДРУГИЙ МОНСТР (28.11.2026, за запитом «зробимо простіше»): перший монстр ПЕРЕМОЖЕНИЙ — падає й
+// лишається лежати («труп», .corpse) з блідою табличкою «✓ <що вписав>», щоб випадково не вписати те саме ще раз.
+// З ПРОТИЛЕЖНОГО боку одразу прибігає другий монстр із тим самим українським словом — він хоче очікуване слово
+// картки (qSynAnswer). Труп прибирається, коли Герой рушає далі (qWalk) або разом з усіма .q-mon на стопі.
+function qSynSwap(typed) {
+  const c = Q.cur, old = Q.mon, oldSide = Q.side;
+  qHero("strike face-" + oldSide);
+  qSfx("hit");
+  setTimeout(() => { qSfx("kill"); qFloat("+1 XP", "xp", oldSide === "left" ? 30 : 70); }, 260);
+  old.classList.remove("fighting", "known", "fresh", "extra");
+  old.classList.add("corpse");
+  const ow = old.querySelector(".qm-word");
+  if (ow) ow.textContent = "✓ " + typed;
+  Q.corpse = old; Q.synTyped = typed;
+  Q.phase = "syn";
+  Q.synAt = qNow();   // ⏱ час другого монстра — від цієї миті
+  Q.side = oldSide === "left" ? "right" : "left";
+  const mon = Q.mon = qSpawnMonster(c.idx, Q.side);
+  if (isKnownIdx(c.idx)) mon.classList.add("known");
+  mon.title = "🔁 той самий переклад — інше англійське слово";
+  mon.querySelector(".qm-word").textContent = c.shown;
+  qRoadFitWord();
+  Q.timer = setTimeout(() => {
+    if (!Q || Q.phase !== "syn" || Q.mon !== mon) return;
+    qHero("fighting face-" + Q.side);
+    mon.classList.add("fighting");
+  }, 650);
+  qSetInput(true, "інше слово англійською…");   // ⚠️ «англ» у плейсхолдері — по ньому kbTargetLang вмикає автомову (24.11.2026)
+  qHint("✓ " + typed + " — правильно, монстра переможено! Цей хоче ІНШЕ слово з тим самим перекладом · Enter — показати");
+}
 // 🔁 дописування очікуваного слова після синоніма (22.11.2026). Вписав — +1 і картці монстра;
 // порожній Enter / «Втекти» / інше слово — показуємо очікуване, без помилки, монстр однаково переможений.
+// З 28.11.2026 тут б'ємось уже з ДРУГИМ монстром (qSynSwap); Q.mon — він.
 function qSynAnswer(val, auto) {
   const c = Q.cur, ok = ownEnMatch(c.idx, val);
   if (auto && !ok) return;
+  // те саме слово, що вже переміг першого монстра, — не промах: підказка, пробуй ще
+  if (!ok && Q.synTyped && val.trim().toLowerCase() === Q.synTyped.toLowerCase()) {
+    qAnswerEl.value = "";
+    qHint("«" + val.trim() + "» вже переміг першого монстра — цей хоче ІНШЕ слово · порожній Enter — показати");
+    return;
+  }
   Q.phase = "kill";
   qSetInput(false);
   // 🔊 (28.11.2026, «хотіло major, я написав main — Tab зачитував main») — останнім словом монстра
@@ -13140,15 +13186,8 @@ function qFightAnswer(val, auto) {
     qDayAdd("correct");
     Q.log.push({ idx: c.idx, ok: true });
     qHud();
-    // 🔁 синонім (див. isSynonymHit): монстр ще стоїть — дописати очікуване слово (qSynAnswer)
-    if (c.dir === "ua-en" && isSynonymHit(t, c.idx)) {
-      Q.phase = "syn";
-      Q.synAt = qNow();   // ⏱ час другого «монстра» (дописування) — від цієї миті
-      qSfx("hit");
-      qSetInput(true, "очікуване слово англійською…");   // ⚠️ «англ» у плейсхолдері — по ньому kbTargetLang вмикає автомову (24.11.2026)
-      qHint("✓ " + val.trim() + " — теж правильно, зараховано. А тут очікувалось інше слово — впиши його · Enter — показати");
-      return;
-    }
+    // 🔁 синонім (див. isSynonymHit): дописати очікуване слово (qSynAnswer) — ДРУГИМ МОНСТРОМ (qSynSwap)
+    if (c.dir === "ua-en" && isSynonymHit(t, c.idx)) { qSynSwap(val.trim()); return; }
     qKillMon(900);
   } else {
     if (c.task) { qTaskMiss(val.trim()); return; }   // 📖📝 Def/Cloze — без штрафу (див. qTaskMiss)
