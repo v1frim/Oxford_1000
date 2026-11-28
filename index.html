@@ -12590,7 +12590,7 @@ function qBonusLabel(b) { return b === 3 ? "нове слово" : b === 5 ? "у
 // з тих самих пар [XP, мітка], що йдуть у стрічку: кожне нарахування в поході проходить через неї.
 // Q.xpBy = { кошик: { v: XP, n: разів } }; різницю з qXp() (якщо щось нараховано поза стрічкою) фінал
 // показує рядком «інше». Мітки стрічки — ключі мапи: змінюючи мітку, онови й QUEST_XP_CAT.
-const QUEST_XP_CAT = { "перемога": "win", "нове слово": "new", "у «Знаю»": "know", "нове → «Знаю»": "know",
+const QUEST_XP_CAT = { "перемога": "win", "дописав": "win", "нове слово": "new", "у «Знаю»": "know", "нове → «Знаю»": "know",
   "випало зі «Знаю»": "drop", "бонус слова": "bonus", "підівчив": "drill" };
 function qXpBy(cat, v) {
   if (!Q || !v) return;
@@ -13084,12 +13084,16 @@ function qSynAnswer(val, auto) {
   Q.lastEn = getEn(WORDS[c.idx])[0];
   if (ok) {
     // 📜 (28.11.2026, «написав і particularly, але гра його не показала, хоч зарахувала») — дописане слово окремим
-    // рядком у стрічці. Монстр ОДИН: +1 XP лише за першу відповідь, тут — 0 + бонус картки (нове / у «Знаю»),
-    // який updateMastery і так нараховував, тільки мовчки (потрапляв у «інше» фіналу).
+    // рядком у стрічці. ⚠️ (28.11.2026, за запитом) МОНСТР ОДИН (Q.won не росте), але ВІДПОВІДІ ДВІ: дописане —
+    // ще одна правильна (+1 XP, «правильні» дня, лічильник пунктів) + бонус картки (нове / у «Знаю»). Тобто з
+    // одного такого монстра можна взяти два переходи у «Знаю» — свідомо: це дві різні картки.
     const xpA = loadXp();
+    addXp(1);
     updateMastery(c.idx, true);
-    const bonus = loadXp() - xpA;
-    qFeed(c.idx, [["0", "дописав"]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "fight", val);
+    const bonus = loadXp() - xpA - 1;
+    qFeed(c.idx, [["+1", "дописав"]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "fight", val);
+    qCountAnswer(QUEST_PTS.fight);
+    qDayAdd("correct");
     qHud();
     qHint("✓ " + getEn(WORDS[c.idx])[0]); qKillMon(900); return;
   }
