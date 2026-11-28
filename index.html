@@ -1295,6 +1295,19 @@
      Видалені; кольори й геометрія тепер в одному місці — у блоці `#daily-row`.
      `#extra-btns` як контейнера в розмітці давно немає. */
   #songsess-count { display:inline-block; background:rgba(200,155,255,0.22); color:#c89bff; border-radius:10px; padding:0 6px; font-size:10px; font-weight:700; margin-left:4px; }
+  /* 🔢 ЛІЧИЛЬНИКИ «ЩОДНЯ» — БЕЙДЖЕМ НА КУТІ (28.11.2026, скарга: «Duoling…» обрізалось, і в Кіно не видно 1072/15…).
+     Число в рядку з'їдало ширину вузької кнопки (ряд = 3 колонки, у парах ще й +/−). Тепер воно над правим
+     верхнім кутом, як сповіщення на іконці: назва має всю ширину. Кнопкам — overflow: visible (інакше бейдж
+     зрізається), фон бейджа СОЛІДНИЙ (напівпрозорий на рамці виглядає брудно), обвідка — під колір панелі. */
+  #daily-row #duo-btn, #daily-row #movie-btn, #daily-row #gpt-btn, #daily-row #songsess-plus { position: relative; overflow: visible; }
+  #duo-count, #movie-count, #gpt-count, #songsess-count, #daily-row .mv-lock {
+    position: absolute; top: -8px; right: -5px; margin: 0; z-index: 2; min-width: 16px; line-height: 15px; text-align: center;
+    padding: 0 5px; border-radius: 9px; font-size: 10px; font-weight: 800; box-shadow: 0 0 0 2px #0d1122; pointer-events: none; }
+  #duo-count { background: #4a8f14; color: #f0ffe0; }
+  #gpt-count { background: #148f80; color: #e6fffb; }
+  #movie-count { background: #b8691e; color: #fff3e6; }
+  #songsess-count { background: #7d4fc0; color: #f6eeff; }
+  #daily-row .mv-lock { background: #6b4520; color: #ffd6a8; font-weight: 700; }
   #songsess-minus:hover { color:#ff6b6b !important; border-color:rgba(255,107,107,0.4) !important; }
   .prog-songsess { font-size: 12px; color: #c89bff; opacity: 0.95; font-weight: 600; margin-left: 5px; }
 
