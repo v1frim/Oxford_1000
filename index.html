@@ -2732,7 +2732,11 @@ function clozeForms(b) {
 const CLOZE_HOLDERS = /^(someone|somebody|something|sb|sth|one's|someone's|somewhere)$/;
 const CLOZE_PARTICLES = /^(up|out|off|on|in|down|away|back|over|around|about|through|along|apart|aside|together|forward)$/;
 const reEsc = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const CLOZE_GAP = "⁠____⁠";
+// 🔤 (28.11.2026, «Wait for me ____. — тут же може бути все що завгодно») — у пропуску ПЕРША ЛІТЕРА
+// слова: «Wait for me o____.» Пропуск у тексті = ⁠ + літера + ____ + ⁠; рендерити ЛИШЕ через ці дві:
+const CLOZE_GAP_RE = /⁠([^_⁠]?)____⁠/g;
+const clozeHtml = s => esc(s).replace(CLOZE_GAP_RE, '<span class="blank">$1____</span>');
+const clozePlain = s => String(s).replace(CLOZE_GAP_RE, "$1____");
 // → речення з пропусками або null, якщо жодна форма жодного варіанта картки не знайдена
 function clozeBlank(sentence, w) {
   if (!sentence) return null;
@@ -2762,7 +2766,7 @@ function clozeBlank(sentence, w) {
         const v = m[k + 2];
         if (g === "gap") { out += v; return; }
         if (k > 0 && groups[k - 1] !== "gap") out += " ";
-        out += g === "word" ? CLOZE_GAP : v;
+        out += g === "word" ? "⁠" + v.charAt(0) + "____⁠" : v;
       });
       return out;
     });
@@ -2908,7 +2912,7 @@ function nextWord() {
     const clozeText = clozeBlank(sentence, currentWord) || sentence;
     wordDisplay.classList.add("multiline");
     // Use innerHTML to style the blank
-    wordDisplay.innerHTML = esc(clozeText).replace(/⁠____⁠/g, '<span class="blank">____</span>');
+    wordDisplay.innerHTML = clozeHtml(clozeText);
   }
 
   answerEl.value = "";
@@ -12865,7 +12869,7 @@ function qFight(noPhrase) {
   if (en) {
     Q.mon.classList.add("task");
     Q.mon.title = QUEST_EN_TAG[en.task] + " — " + QUEST_EN_TITLE[en.task];
-    Q.mon.querySelector(".qm-word").innerHTML = '<span class="qm-task">' + QUEST_EN_TAG[en.task] + '</span>' + esc(en.text).split(CLOZE_GAP).join('<span class="blank">____</span>');
+    Q.mon.querySelector(".qm-word").innerHTML = '<span class="qm-task">' + QUEST_EN_TAG[en.task] + '</span>' + clozeHtml(en.text);
   } else Q.mon.querySelector(".qm-word").textContent = Q.cur.shown;
   qRoadFitWord();
   Q.speedTo = 0;
@@ -12978,7 +12982,7 @@ function qTaskMiss(val) {
   qFeed(c.idx, [["0", "не вгадав · без штрафу"]], "fight");
   qHud();
   c.taskLine = '<span class="qc-task">' + QUEST_EN_TAG[t] + '</span> ' +
-    (t === "en-def" ? "«" + esc(c.text) + "»" : wrapSentence(c.text.split(CLOZE_GAP).join("____"))) + " → " + wrapEnWord(getEn(WORDS[c.idx])[0]);
+    (t === "en-def" ? "«" + esc(c.text) + "»" : wrapSentence(clozePlain(c.text))) + " → " + wrapEnWord(getEn(WORDS[c.idx])[0]);
   c.dir = "ua-en"; c.shown = qAsk(c.idx, "ua-en");
   Q.phase = "taskMiss";
   qT("study");
