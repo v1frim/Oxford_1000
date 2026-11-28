@@ -1776,7 +1776,8 @@
   .q-mon.corpse { z-index: 15; }
   .q-mon.corpse .qm-svg { animation: qMonSplat .45s ease-out forwards; }
   .q-mon.corpse .qm-word { bottom: 46% !important; opacity: .5; border-color: #7fdd40; color: #c9ff9e; box-shadow: none; font-size: 18px; }
-  .q-mon.corpse.gone { opacity: 0; transition: opacity .5s; }
+  .q-mon.corpse.gone, .q-mon.splat.gone { opacity: 0; transition: opacity .4s; }
+  .q-mon.dead.splat .qm-svg { animation: qMonSplat .45s ease-out forwards; }
   /* «гуп» об землю: з легкого підскоку — сплющення — спокій; бліднуть (окрема поза — questMonsterDeadSvg) */
   @keyframes qMonSplat { 0% { transform: scaleX(var(--fx)) translateY(-14px) scale(.9, 1.15); filter: brightness(1.8); }
     55% { transform: scaleX(var(--fx)) scale(1.08, .82); filter: brightness(1); }
@@ -13178,11 +13179,20 @@ function qOnAnswer(val, auto) {
   if (Q.phase === "drill") return qDrillAnswer(val, auto);
   if (Q.phase === "arena") return qArenaAnswer(val, auto);
 }
+// 💀 (28.11.2026, за запитом «звичайні монстри нехай аналогічно помирають») — будь-яка смерть = «мертва» поза виду
+// (questMonsterDeadSvg, вид — з класу lv-*), «гуп» об землю, потім плавно зникає (.gone). БУЛО: qMonFall — перевертання.
+function qMonSplatDie(el) {
+  const m = /\blv-(\w+)/.exec(el.className), L = m && QUEST_MONSTERS[m[1]] ? m[1] : "none";
+  const sv = el.querySelector(".qm-svg");
+  if (sv) sv.outerHTML = questMonsterDeadSvg(L);
+  el.classList.add("dead", "splat");
+}
 function qKillMon(walkMs, xp) {
   qHero("strike face-" + Q.side);
   qSfx("hit");
   const mon = Q.mon;
-  setTimeout(() => { mon.classList.remove("fighting"); mon.classList.add("dead"); qSfx("kill"); qFloat("+" + (xp || 1) + " XP", "xp", Q.side === "left" ? 30 : 70); }, 260);
+  setTimeout(() => { mon.classList.remove("fighting"); qMonSplatDie(mon); qSfx("kill"); qFloat("+" + (xp || 1) + " XP", "xp", Q.side === "left" ? 30 : 70); }, 260);
+  setTimeout(() => mon.classList.add("gone"), 1100);
   setTimeout(() => mon.remove(), 1500);
   Q.timer = setTimeout(qWalk, walkMs);
 }
@@ -13613,7 +13623,8 @@ function qArenaAnswer(val, auto) {
       recordReviewStats(1);
       A.left.delete(idx);
       qArenaDel(idx);
-      setTimeout(() => { el.classList.add("dead"); qSfx("kill"); qFloat("+" + ARENA_KILL_XP + " XP", "xp", 62); }, 220);
+      setTimeout(() => { qMonSplatDie(el); qSfx("kill"); qFloat("+" + ARENA_KILL_XP + " XP", "xp", 62); }, 220);
+      setTimeout(() => el.classList.add("gone"), 1000);
       setTimeout(() => { el.remove(); delete A.els[idx]; qArenaLayout(); }, 1400);
       qHud();
       Q.timer = setTimeout(qArenaNext, 1000);
