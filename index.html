@@ -13074,6 +13074,9 @@ function qSynAnswer(val, auto) {
   if (auto && !ok) return;
   Q.phase = "kill";
   qSetInput(false);
+  // 🔊 (28.11.2026, «хотіло major, я написав main — Tab зачитував main») — останнім словом монстра
+  // є ОЧІКУВАНЕ, тож Tab озвучує саме його, хоч дописав, хоч ні.
+  Q.lastEn = getEn(WORDS[c.idx])[0];
   if (ok) { updateMastery(c.idx, true); qHint("✓ " + getEn(WORDS[c.idx])[0]); qKillMon(900); return; }
   // ⚠️ (24.11.2026, «не показало саме слово — я не зрозумію, яким воно мало бути») — підказка внизу
   // жила 2,2 с і губилась. Тепер очікуване слово: (1) у бульбашці над монстром на 2,8 с (монстр падає ПІСЛЯ),
