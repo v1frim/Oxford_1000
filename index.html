@@ -586,7 +586,7 @@
     align-items: center;
     justify-content: center;
   }
-  .blank { letter-spacing: 0.12em; font-weight: 700; color: #ffd166; }
+  .blank { letter-spacing: 0.28em; font-weight: 700; color: #ffd166; }
 
   /* start screen description */
   #start-screen p.desc {
@@ -2733,10 +2733,11 @@ const CLOZE_HOLDERS = /^(someone|somebody|something|sb|sth|one's|someone's|somew
 const CLOZE_PARTICLES = /^(up|out|off|on|in|down|away|back|over|around|about|through|along|apart|aside|together|forward)$/;
 const reEsc = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // 🔤 (28.11.2026, «Wait for me ____. — тут же може бути все що завгодно») — у пропуску ПЕРША ЛІТЕРА
-// слова: «Wait for me o____.» Пропуск у тексті = ⁠ + літера + ____ + ⁠; рендерити ЛИШЕ через ці дві:
-const CLOZE_GAP_RE = /⁠([^_⁠]?)____⁠/g;
-const clozeHtml = s => esc(s).replace(CLOZE_GAP_RE, '<span class="blank">$1____</span>');
-const clozePlain = s => String(s).replace(CLOZE_GAP_RE, "$1____");
+// слова, а підкреслень — скільки ЛІТЕР, що лишились («фіксовані 4 плутають»): «Wait for me o______.»
+// Пропуск у тексті = ⁠ + літера + _×(довжина−1) + ⁠; рендерити ЛИШЕ через ці дві:
+const CLOZE_GAP_RE = /⁠([^_⁠]?)(_*)⁠/g;
+const clozeHtml = s => esc(s).replace(CLOZE_GAP_RE, '<span class="blank">$1$2</span>');
+const clozePlain = s => String(s).replace(CLOZE_GAP_RE, "$1$2");
 // → речення з пропусками або null, якщо жодна форма жодного варіанта картки не знайдена
 function clozeBlank(sentence, w) {
   if (!sentence) return null;
@@ -2766,7 +2767,7 @@ function clozeBlank(sentence, w) {
         const v = m[k + 2];
         if (g === "gap") { out += v; return; }
         if (k > 0 && groups[k - 1] !== "gap") out += " ";
-        out += g === "word" ? "⁠" + v.charAt(0) + "____⁠" : v;
+        out += g === "word" ? "⁠" + v.charAt(0) + "_".repeat(Math.max(1, v.length - 1)) + "⁠" : v;
       });
       return out;
     });
