@@ -12633,7 +12633,9 @@ function qFeed(idx, items, kind, word) {
     e.ipa = TRANS[e.w] || TRANS[e.w.replace(/^to /, "")] || "";
     Q.feed.unshift(e); }
   if (Q.feed[0] !== e) { Q.feed.splice(Q.feed.indexOf(e), 1); Q.feed.unshift(e); }
-  items.forEach(([v, l]) => qXpBy(QUEST_XP_CAT[l] || "bonus", +v));
+  // мітка може мати хвіст після « · » («перемога · 2 із 5» — Syn/Ant): категорія — за головною частиною.
+  // ⚠️ (28.11.2026) БУЛО QUEST_XP_CAT[l] — XP вгаданих синонімів/антонімів падав у «Бонуси слів», не в «Перемоги».
+  items.forEach(([v, l]) => qXpBy(QUEST_XP_CAT[l] || QUEST_XP_CAT[String(l).split(" · ")[0]] || "bonus", +v));
   e.items = e.items.concat(items.map(([v, l]) => ({ v: +v, l })));
   Q.feed = Q.feed.slice(0, 20);
   const box = qEl("q-feed");
@@ -13084,11 +13086,15 @@ function qSynAnswer(val, auto) {
   Q.lastEn = getEn(WORDS[c.idx])[0];
   if (ok) {
     // 📜 (28.11.2026, «написав і particularly, але гра його не показала, хоч зарахувала») — дописане слово окремим
-    // рядком у стрічці. ⚠️ (28.11.2026, за запитом) МОНСТР ОДИН (Q.won не росте), але ВІДПОВІДІ ДВІ: дописане —
-    // ще одна правильна (+1 XP, «правильні» дня, лічильник пунктів) + бонус картки (нове / у «Знаю»). Тобто з
-    // одного такого монстра можна взяти два переходи у «Знаю» — свідомо: це дві різні картки.
+    // рядком у стрічці. ⚠️ (28.11.2026, за запитом «важливо, щоб і монстрів, і відповіді всюди рахувало правильно…
+    // можна рахувати як 2 монстри») — дописане = ДРУГИЙ ПЕРЕМОЖЕНИЙ МОНСТР, повноцінно: Q.won, журнал боїв (mlog →
+    // «Бої», кілли за рівнями), Q.log, «правильні» дня, лічильник пунктів, +1 XP, бонус картки (нове / у «Знаю»).
+    // Тож завжди: правильних = переможених = рядок «Перемоги · N» фіналу. Два переходи у «Знаю» — свідомо (дві картки).
     const xpA = loadXp();
-    addXp(1);
+    addXp(1); Q.won++;
+    Q.mlog.push({ w: wordKey(WORDS[c.idx]), dir: c.dir, ok: true, t: qNow() - (Q.synAt || Q.mAt), syn: 1 });
+    Q.log.push({ idx: c.idx, ok: true });
+    bumpSeen();
     updateMastery(c.idx, true);
     const bonus = loadXp() - xpA - 1;
     qFeed(c.idx, [["+1", "дописав"]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "fight", val);
@@ -13136,6 +13142,7 @@ function qFightAnswer(val, auto) {
     // 🔁 синонім (див. isSynonymHit): монстр ще стоїть — дописати очікуване слово (qSynAnswer)
     if (c.dir === "ua-en" && isSynonymHit(t, c.idx)) {
       Q.phase = "syn";
+      Q.synAt = qNow();   // ⏱ час другого «монстра» (дописування) — від цієї миті
       qSfx("hit");
       qSetInput(true, "очікуване слово англійською…");   // ⚠️ «англ» у плейсхолдері — по ньому kbTargetLang вмикає автомову (24.11.2026)
       qHint("✓ " + val.trim() + " — теж правильно, зараховано. А тут очікувалось інше слово — впиши його · Enter — показати");
