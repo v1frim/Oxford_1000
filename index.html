@@ -10311,7 +10311,9 @@ function saveAch(o) { localStorage.setItem(ACH_KEY, JSON.stringify(o)); }
 function sumDayField(f) { return Object.values(loadDays()).reduce((s,d)=>s+(d[f]||0),0); }
 // Рахує КЛЮЧІ mastery зі streak>=3 (ачівка «Слів у Знаю» + кіно-лок N/500). Сьогодні = бейджу
 // «Знаю»; розійтись може лише на осиротілі ключі (перейменоване слово) — прийнятно, пороги грубі.
-function countKnownWords() { return Object.values(loadMastery()).filter(v=>mStreak(v)>=3).length; }
+// ⚠️ (28.11.2026, «у Кіно 1072, а в "Знаю" 1071») — рахуємо по УНІКАЛЬНИХ ключах WORDS, як бейдж меню й знімок
+// прогресу (сесія 39). БУЛО Object.values(mastery) — туди потрапляли осиротілі ключі (перейменовані/видалені слова).
+function countKnownWords() { const m = loadMastery(); let n = 0; for (const k of uniqueWordKeys()) if (mStreak(m[k]) >= 3) n++; return n; }
 function countLearnedSongs() { return Object.values(loadSongStatus()).filter(s=>s==="learned").length; }
 function activeDaysCount() { return Object.keys(activityDays()).length; }   // сесія 61: будь-яка активність
 function bestStreakLength() { const s = computeStreaks(activityDays()); return s.length ? s[0].length : 0; }
