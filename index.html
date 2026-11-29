@@ -6999,6 +6999,9 @@ function exprPointsByDate(log) {
 const QUEST_PT_STEP = 29;
 // 01.11.2026 (за запитом): фраза 3 → 2, добитий на арені 2 → 1.
 const QUEST_PTS = { fight: 1, drill: 4, arena: 1, phrase: 2 };
+// 📝 англ. завдання монстра зі «Знаю» (Cloze/Def/Syn/Ant) важчі за переклад — перемога +2 XP замість +1;
+// Syn/Ant з кількома відповідями — +2 за КОЖНЕ вгадане (29.11.2026, за запитом). Бонуси слова — як були.
+const QUEST_EN_XP = 2;
 // ⚔️ похід: слово, вивчене посеред бою (3 правильні після картки). Сесія 63: 1 → 2 (історію НЕ переписували —
 // два поля дня questDrill/questDrill2); СЕСІЯ 64, за запитом «перераховувати»: 5 XP і для ВСІЄЇ історії (formula_v18).
 const QUEST_DRILL_XP = 5;
@@ -13141,7 +13144,7 @@ function qFight(noPhrase) {
 // 🔁↔ SYN / ANT У ПОХОДІ — КІЛЬКА ВІДПОВІДЕЙ (28.11.2026, за запитом: «щоби давало можливість кількох вписувати,
 // і пропуск не зараховувало як помилку — Герой просто йде далі; показуватиме, які ще можна було б вписати»).
 // Монстр стоїть, поки вписуєш варіанти по одному (кожен вірний — ✓ у бульбашці). Порожній Enter / «Втекти» —
-// завершити: ≥1 вірний = перемога (+1 XP за КОЖНЕ вгадане, ревізія «Знаю» зарахована); 0 вірних = БЕЗ помилки — mastery не
+// завершити: ≥1 вірний = перемога (+QUEST_EN_XP (2) XP за КОЖНЕ вгадане, ревізія «Знаю» зарахована); 0 вірних = БЕЗ помилки — mastery не
 // чіпаємо (лише штамп дня schedTouch), ні арени, ні картки вивчення. Слово не зі списку — просто «не в списку»,
 // спробуй ще. Наприкінці — картка з усіма варіантами (ховер), далі — Enter. Усі варіанти вгадано — картка одразу.
 // ⚠️ Def / Cloze — як були (одна відповідь, помилка = помилка): там відповідь одна.
@@ -13176,7 +13179,7 @@ function qMultiAnswer(val, auto) {
   }
   // ── завершення: порожній Enter / усі варіанти вгадано ──
   // ⚠️ (28.11.2026, за запитом) НЕ автоперехід: картка з УСІМА варіантами (ховер — транскрипція й переклади,
-  // клік — озвучити), далі — коли сам натиснеш Enter / «Далі». XP — по 1 за КОЖНЕ вгадане слово.
+  // клік — озвучити), далі — коли сам натиснеш Enter / «Далі». XP — по QUEST_EN_XP (2) за КОЖНЕ вгадане слово.
   const ok = c.got.length > 0, rest = list.filter(s => c.got.indexOf(s) < 0);
   Q.phase = "multiDone";
   qT("study");
@@ -13190,11 +13193,12 @@ function qMultiAnswer(val, auto) {
   const lbl = c.got.length + " із " + list.length;
   if (ok) {
     const xpA = loadXp();
-    addXp(c.got.length); Q.won++;
+    const winXp = c.got.length * QUEST_EN_XP;
+    addXp(winXp); Q.won++;
     updateMastery(c.idx, true);
-    const bonus = loadXp() - xpA - c.got.length;
+    const bonus = loadXp() - xpA - winXp;
     Q.lastEn = c.text;
-    qFeed(c.idx, [["+" + c.got.length, "перемога · " + lbl]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "fight", c.got.join(" / "));
+    qFeed(c.idx, [["+" + winXp, "перемога · " + lbl]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "fight", c.got.join(" / "));
     qDayAdd("correct");
     Q.log.push({ idx: c.idx, ok: true });
   } else {
@@ -13219,7 +13223,7 @@ function qMultiNext() {
   qEl("q-card").classList.add("hidden");
   qT("road");
   Q.phase = "kill";
-  if (c.got.length) { qKillMon(500, c.got.length); return; }
+  if (c.got.length) { qKillMon(500, c.got.length * QUEST_EN_XP); return; }
   const mon = Q.mon;   // нуль вгаданих — монстр просто зникає, Герой іде далі
   mon.classList.remove("fighting"); mon.classList.add("behind");
   setTimeout(() => mon.remove(), 1400);
@@ -13428,22 +13432,23 @@ function qFightAnswer(val, auto) {
   if (!Q.counted) { Q.counted = true; qDayAdd("quests"); }   // ⚔️ окремий режим — не «гра»
   qSetInput(false);
   const xpA = loadXp();
+  const winXp = c.task ? QUEST_EN_XP : 1;          // 📝 Cloze/Def — +2 (QUEST_EN_XP)
   if (ok) {
-    addXp(1); Q.won++;
+    addXp(winXp); Q.won++;
     const t = masteryTargetIndex(val);
     updateMastery(t, true);
     if (t !== c.idx) schedTouch(c.idx);
-    const bonus = loadXp() - xpA - 1;
+    const bonus = loadXp() - xpA - winXp;
     qSayWon(c.idx, val, c.dir);
     // ⚠️ у стрічці — картка, ЯКУ ЗАРАХОВАНО (`t`), а не картка монстра (04.11.2026, скарга: на «піднімати» відповів
     // raise, а в стрічці стояло lift). Mastery й бонус «у Знаю» теж ідуть на `t`, тож так і чесніше.
-    qFeed(t, [["+1", "перемога"]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "fight", c.dir !== "en-ua" ? val : "");
+    qFeed(t, [["+" + winXp, "перемога"]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "fight", c.dir !== "en-ua" ? val : "");
     qDayAdd("correct");
     Q.log.push({ idx: c.idx, ok: true });
     qHud();
     // 🔁 синонім (див. isSynonymHit): дописати очікуване слово (qSynAnswer) — ДРУГИМ МОНСТРОМ (qSynSwap)
     if (c.dir === "ua-en" && isSynonymHit(t, c.idx)) { qSynSwap(val.trim()); return; }
-    qKillMon(900);
+    qKillMon(900, winXp);
   } else {
     if (c.task) { qTaskMiss(val.trim()); return; }   // 📖📝 Def/Cloze — без штрафу (див. qTaskMiss)
     updateMastery(c.idx, false);
