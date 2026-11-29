@@ -3343,6 +3343,8 @@ EN→EN і `setMode`.
   11. **(29.11) `QUEST_EN_CHANCE` = по 0.1 на Cloze/Def/Syn/Ant = 40%** монстрів-«Знаю» (було по 0.075 — п. 6).
   12. **(29.11) fancy / luxurious / classy розведено** (скарга: «шикарний = fancy / classy»): fancy — «розкішний» (+нарядний,
      шикарний, вишуканий, химерний), enAlt classy прибрано; НОВІ картки luxurious «шикарний» (B2) і classy «елегантний (зі смаком)» (C1).
+  13. **(29.11) vegetable garden «город (грядки)»: enAlt garden, vegetable patch** (скарга: «garden» ✗). garden → зараховано як
+     синонім (картка garden) → у поході другий монстр просить vegetable garden. HINTS: «просто garden теж кажуть».
 
 - **📌 СЕСІЯ 77 (2026-11-26, хмара, після /clear) — 📝 CLOZE У ПОХОДІ + DEFS/SYNS/ANTS У DICT.JS (кроки 1 і 3 плану п. 13 «📌 СЕСІЯ 76»).**
   1. **Монстр зі словом зі «Знаю» з імовірністю 2% просить Cloze** замість перекладу. `QUEST_EN_CHANCE = { "en-cloze": 0.02 }`
