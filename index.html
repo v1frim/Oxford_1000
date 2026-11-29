@@ -14281,6 +14281,17 @@ function qEnter() {
   if (!qAnswerEl.disabled) qOnAnswer(qAnswerEl.value, false);
 }
 qAnswerEl.addEventListener("input", () => { if (Q && !qAnswerEl.disabled && qAnswerEl.value.trim()) qOnAnswer(qAnswerEl.value, true); });
+// ⌨️ (29.11.2026, скарга: клікнув слово в стрічці XP — і щоб писати, треба клікати в поле) — клік БУДЬ-ДЕ в поході
+// не забирає фокус з поля відповіді: mousedown без дефолту (крім інших полів вводу й посилань), а якщо фокус
+// таки втрачено — повертаємо після кліку. Озвучка, кнопки й ховери працюють як і раніше.
+const qKeepsFocus = t => !t.closest("input, textarea, select, a, [contenteditable]");
+questOverlay.addEventListener("mousedown", e => {
+  if (!qAnswerEl.disabled && qKeepsFocus(e.target)) e.preventDefault();
+});
+questOverlay.addEventListener("click", e => {
+  if (!qAnswerEl.disabled && qKeepsFocus(e.target) && document.activeElement !== qAnswerEl)
+    setTimeout(() => { if (!qAnswerEl.disabled) qAnswerEl.focus({ preventScroll: true }); }, 0);
+});
 questOverlay.addEventListener("click", e => {
   // слова відповіді й речення на картці — клік озвучує, як на панелі правильної відповіді в грі
   const hw = e.target.closest(".hw");
