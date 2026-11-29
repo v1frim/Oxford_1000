@@ -11348,48 +11348,74 @@ function setExprStatus(id, st, dir) {
   if (st === "queue") delete o[id]; else o[id] = st;   // "queue" = дефолт → не роздуваємо сховище
   saveExprStatus(o, dir);
   exprDueStamp(id, st, dir);
+  if (st !== "learned") exprCheckSet(id, exprOtherDir(dir), false);   // випало зі «Знаю» → перевірка в іншому напрямку не потрібна
 }
-// ── ↻ ПОВТОР ФРАЗ «ЩЕ ВЧУ» ЧЕРЕЗ ТИЖДЕНЬ (09.11.2026, за запитом) ─────────────────────────────────
-// Фраза, позначена «↻ Ще вчу», запам'ятовує ДАТУ й EXPR_REPEAT_DAYS днів не трапляється; потім стає «до повтору»
-// і йде ПЕРШОЮ (найстаріші першими) — у поході й у тренажері «Вирази». Знову «вчу» → ще тиждень; «Знаю» → назавжди.
-// Межа: не більше EXPR_REPEAT_RUN повторів поспіль, далі одна нова (≤ 2 із 3) — щоб у «важкий» тиждень нові не зупинялись.
-// Розрахунок: ~7 фраз/день; при ~50% «вчу» через тиждень ~3-4 повтори/день + ~3-4 нових. Надлишок чекає наступного дня.
-// ⚠️ ОКРЕМИЙ КЛЮЧ, а не зміна формату статусів: { en2ua: {en: "YYYY-MM-DD"}, ua2en: {...} } — дата позначки «вчу».
-// Старі «вчу» без дати (до фічі) отримують випадкову дату з останніх 7 днів → повертаються розкидано протягом тижня.
+// ── ↻ ПОВТОР «ЩЕ ВЧУ» + 🔎 ПЕРЕВІРКА «ЗНАЮ» ІНШИМ НАПРЯМКОМ (29.11.2026, за запитом; до того — 09.11.2026 «через тиждень») ──
+// 1) «↻ Ще вчу» запам'ятовує ДАТУ; EXPR_REPEAT_DAYS днів фраза не трапляється, далі — «до повтору» (найстаріші першими).
+// 2) ЧАСТКА ПОВТОРІВ РОСТЕ З КІЛЬКІСТЮ «вчу» (замість «≤ 2 повтори, потім 1 нова»): повтор береться з імовірністю
+//    n / (n + EXPR_FRESH_W), n — усі «вчу» цього напрямку (і ті, що ще чекають), стеля EXPR_DUE_PMAX.
+//    n=5 → 20%, 20 → 50%, 60 → 75%, 120+ → 85%. Чим більше накопичилось «вчу», тим рідше нові.
+// 3) «✓ Знаю» в одному напрямку → через EXPR_CHECK_DAYS днів фраза приходить ПЕРЕВІРКОЮ в іншому (першою, поза чергою).
+//    Там «✓ Знаю» → вивчено в ОБОХ; «↻ Ще вчу» → фраза ВИПАДАЄ зі «Знаю» в обох (обидва = «вчу», повтор за п. 1).
+//    Якщо в іншому напрямку фраза вже вивчена — перевірка не потрібна. Перевірка, що ще чекає, у колоду не йде.
+// ⚠️ ОКРЕМИЙ КЛЮЧ, а не зміна формату статусів: { en2ua: {en: дата «вчу»}, ua2en: {...}, chk: { en2ua: {en: дата «Знаю»}, ua2en } }
+// — chk[d] = фраза чекає перевірки В НАПРЯМКУ d. Старі «вчу» без дати → випадкова дата з останніх EXPR_REPEAT_DAYS днів.
 const EXPR_DUE_KEY = "oxford_expr_due_v1";
-const EXPR_REPEAT_DAYS = 7, EXPR_REPEAT_RUN = 2;
+const EXPR_REPEAT_DAYS = 3, EXPR_CHECK_DAYS = 3, EXPR_FRESH_W = 20, EXPR_DUE_PMAX = 0.85;
 function loadExprDue() { try { return JSON.parse(localStorage.getItem(EXPR_DUE_KEY) || "{}"); } catch (e) { return {}; } }
 function saveExprDue(o) { localStorage.setItem(EXPR_DUE_KEY, JSON.stringify(o)); }
 function exprDirKey(dir) { return (dir || exprDir) === "ua2en" ? "ua2en" : "en2ua"; }
+function exprOtherDir(dir) { return exprDirKey(dir) === "ua2en" ? "en2ua" : "ua2en"; }
 function exprDueStamp(id, st, dir) {
   const all = loadExprDue(), k = exprDirKey(dir), m = all[k] || (all[k] = {});
   if (st === "learning") m[id] = todayKey(); else if (m[id]) delete m[id]; else return;
   saveExprDue(all);
 }
-// Розкласти кандидатів (уже без «вивчено») на «до повтору» (за датою, найстаріші першими), нові й такі, що чекають.
+function exprCheckSet(id, dir, on) {
+  const all = loadExprDue(), c = all.chk || (all.chk = {}), k = exprDirKey(dir), m = c[k] || (c[k] = {});
+  if (on) m[id] = todayKey(); else if (m[id]) delete m[id]; else return;
+  saveExprDue(all);
+}
+function exprIsCheck(id, dir) { const c = loadExprDue().chk, m = c && c[exprDirKey(dir)]; return !!(m && m[id]); }
+// Єдина ОЦІНКА фрази (похід і тренажер; цикл статусу в списку — ні, там setExprStatus). Повертає попередній статус.
+function exprRateStatus(id, status, dir) {
+  dir = exprDirKey(dir);
+  const other = exprOtherDir(dir), check = exprIsCheck(id, dir), prev = getExprStatus(id, dir);
+  setExprStatus(id, status, dir);
+  if (check) {
+    exprCheckSet(id, dir, false);
+    if (status === "learning" && getExprStatus(id, other) === "learned") setExprStatus(id, "learning", other);   // випала зі «Знаю»
+  } else if (status === "learned" && getExprStatus(id, other) !== "learned") exprCheckSet(id, other, true);
+  return prev;
+}
+// Розкласти кандидатів (уже без «вивчено») на перевірки «Знаю», «до повтору» (найстаріші першими) і нові;
+// «вчу» й перевірки, що ще чекають, — поза колодою. nLearn — УСІ «вчу» серед кандидатів (для частки повторів).
 function exprDueSplit(cands, dir) {
   const st = loadExprStatus(dir), all = loadExprDue(), k = exprDirKey(dir), m = all[k] || (all[k] = {}), today = todayKey();
-  const due = [], fresh = [];
-  let seeded = false;
+  const ck = (all.chk && all.chk[k]) || {};
+  const check = [], due = [], fresh = [];
+  let seeded = false, nLearn = 0;
   cands.forEach(x => {
+    if (ck[x.en]) { if (dayDiff(today, ck[x.en]) >= EXPR_CHECK_DAYS) check.push(x); return; }
     if (st[x.en] !== "learning") { fresh.push(x); return; }
-    if (!m[x.en]) {   // старе «вчу» без дати → випадковий день з останніх 7 (повернеться за 1-7 днів)
+    nLearn++;
+    if (!m[x.en]) {   // старе «вчу» без дати → випадковий день з останніх EXPR_REPEAT_DAYS
       const d = new Date(); d.setDate(d.getDate() - Math.floor(Math.random() * EXPR_REPEAT_DAYS));
       m[x.en] = tsToDayKey(d.getTime()); seeded = true;
     }
     if (dayDiff(today, m[x.en]) >= EXPR_REPEAT_DAYS) due.push(x);   // інакше — чекає, не показуємо
   });
   if (seeded) saveExprDue(all);
-  due.sort((a, b) => (m[a.en] < m[b.en] ? -1 : m[a.en] > m[b.en] ? 1 : 0));
-  return { due, fresh };
+  const byDate = (M) => (a, b) => (M[a.en] < M[b.en] ? -1 : M[a.en] > M[b.en] ? 1 : 0);
+  due.sort(byDate(m)); check.sort(byDate(ck));
+  return { check, due, fresh, nLearn };
 }
-// Наступна фраза: повтор, якщо є і ще не було EXPR_REPEAT_RUN поспіль; інакше випадкова нова (або повтор, якщо нових нема).
-// run — лічильник повторів поспіль у межах походу/колоди ({ n }).
-function exprPickNext(cands, dir, run) {
-  const { due, fresh } = exprDueSplit(cands, dir);
-  const takeDue = due.length && (run.n < EXPR_REPEAT_RUN || !fresh.length);
-  if (takeDue) { run.n++; return due[0]; }
-  run.n = 0;
+function exprDueP(nLearn) { return Math.min(EXPR_DUE_PMAX, nLearn / (nLearn + EXPR_FRESH_W)); }
+// Наступна фраза: перевірка «Знаю» → інакше повтор «вчу» з імовірністю exprDueP → інакше випадкова нова.
+function exprPickNext(cands, dir) {
+  const { check, due, fresh, nLearn } = exprDueSplit(cands, dir);
+  if (check.length) return check[0];
+  if (due.length && (!fresh.length || Math.random() < exprDueP(nLearn))) return due[0];
   return fresh.length ? fresh[Math.floor(Math.random() * fresh.length)] : null;
 }
 
@@ -11452,8 +11478,8 @@ function exprVisible() {
 // трапляється в UA→US — у цьому й був сенс розділення сховищ.
 function exprPracticeList() {
   const c = exprVisible().filter(x => getExprStatus(x.en) !== "learned");
-  const { due, fresh } = exprDueSplit(c, exprDir);   // «вчу», що ще чекають тиждень, — поза колодою
-  return due.concat(fresh);
+  const { check, due, fresh } = exprDueSplit(c, exprDir);   // «вчу» й перевірки, що ще чекають, — поза колодою
+  return check.concat(due, fresh);
 }
 
 function openExpr() {
@@ -11559,14 +11585,11 @@ function renderExprList() {
 }
 
 function startExprPractice() {
-  // ↻ повтори «вчу» (найстаріші першими) — спереду, але не більше EXPR_REPEAT_RUN поспіль; між ними — перемішані нові
-  const { due, fresh } = exprDueSplit(exprVisible().filter(x => getExprStatus(x.en) !== "learned"), exprDir);
-  const f = shuffle(fresh.slice());
-  exprDeck = [];
-  while (due.length || f.length) {
-    for (let k = 0; k < EXPR_REPEAT_RUN && due.length; k++) exprDeck.push(due.shift());
-    if (f.length) exprDeck.push(f.shift());
-  }
+  // 🔎 перевірки «Знаю» — спереду; далі повтори «вчу» (найстаріші першими) упереміш з новими, частка повторів — exprDueP
+  const { check, due, fresh, nLearn } = exprDueSplit(exprVisible().filter(x => getExprStatus(x.en) !== "learned"), exprDir);
+  const f = shuffle(fresh.slice()), pDue = exprDueP(nLearn);
+  exprDeck = check.slice();
+  while (due.length || f.length) exprDeck.push(due.length && (!f.length || Math.random() < pDue) ? due.shift() : f.shift());
   exprPos = 0; exprRevealed = false; exprView = "card";
   renderExprCard();
 }
@@ -11599,7 +11622,8 @@ function renderExprCard() {
   const speakBtn = ' <button class="exf-speak" data-act="speak" data-line="' + escAttr(c.en) + '" title="Прослухати">🔊</button>';
   let html = '<div class="exf-wrap">';
   html += '<div class="exf-progress">Картка ' + (exprPos + 1) + ' / ' + exprDeck.length + '</div>';
-  html += '<div class="exf-card"><span class="exf-cat">' + catLabel + '</span>';
+  const kindTag = exprIsCheck(c.en) ? ' · 🔎 перевірка «Знаю»' : getExprStatus(c.en) === "learning" ? ' · ↻ повтор' : '';
+  html += '<div class="exf-card"><span class="exf-cat">' + catLabel + kindTag + '</span>';
   if (exprDir === "ua2en") {
     // ⚠️ UA→US: спереду український переклад, англійського НЕ показуємо і НЕ озвучуємо —
     // інакше 🔊 віддає відповідь ще до розкриття.
@@ -11624,7 +11648,7 @@ function renderExprCard() {
   } else {
     html += '<button class="exf-btn exf-again" data-act="rate" data-rate="learning">↻ Ще вчу</button>';
     html += '<button class="exf-btn exf-know" data-act="rate" data-rate="learned">✓ Знаю</button>';
-    html += '</div><div class="exf-hint">Enter — знаю · Пробіл — ще вчу · Tab — озвучити · Esc — вийти</div>';
+    html += '</div><div class="exf-hint">' + (exprIsCheck(c.en) ? '🔎 Знаю — вивчено в обох напрямках · Ще вчу — випаде зі «Знаю» · ' : '') + 'Enter — знаю · Пробіл — ще вчу · Tab — озвучити · Esc — вийти</div>';
   }
   html += '</div>';   // .exf-wrap
   exprBody.innerHTML = html;
@@ -11641,8 +11665,7 @@ function exprReveal() {
 function exprRate(status) {
   const c = exprDeck[exprPos];
   if (c) {
-    const prev = getExprStatus(c.en);
-    setExprStatus(c.en, status);
+    const prev = exprRateStatus(c.en, status, exprDir);   // 🔎 перевірка «Знаю» / випадання — там
     // +3 лише за ПЕРЕХІД у «вивчено» — інакше повторний прохід колоди фармив би XP.
     if (status === "learned" && prev !== "learned") awardExprXp("k");
   }
@@ -12834,14 +12857,16 @@ function qWalk() {
 // до кінця словника, монстрів-слів ≈ −5%). 19% закрило б усі в одному напрямку, але −12% слів — відхилено.
 const QUEST_CHANCE = window.__QUEST_CHANCE || { phrase: 0.13, duo: 0.03, lh: 0.018 };   // тести підставляють свої (addInitScript)
 function qPhraseStart() {
-  const dir = (Q.auto ? Math.random() < 0.5 : Q.dir === "ua-en") ? "ua2en" : "en2ua";
-  const st = loadExprStatus(dir), seen = Q.phrases || (Q.phrases = new Set());
-  const pool = EXPR_BANK.filter(x => st[x.en] !== "learned" && !seen.has(x.en));
-  // ↻ «вчу» через тиждень (09.11.2026): спершу фрази до повтору (≤ 2 поспіль), решта — випадкові нові
-  const c = exprPickNext(pool, dir, Q.phrRun || (Q.phrRun = { n: 0 }));
+  const seen = Q.phrases || (Q.phrases = new Set());
+  const poolOf = d => { const st = loadExprStatus(d); return EXPR_BANK.filter(x => st[x.en] !== "learned" && !seen.has(x.en)); };
+  let dir = (Q.auto ? Math.random() < 0.5 : Q.dir === "ua-en") ? "ua2en" : "en2ua";
+  // 🔎 «по черзі»: перевірка «Знаю», що чекає в ІНШОМУ напрямку, — першою (29.11.2026, див. exprRateStatus)
+  if (Q.auto && !exprDueSplit(poolOf(dir), dir).check.length && exprDueSplit(poolOf(exprOtherDir(dir)), exprOtherDir(dir)).check.length) dir = exprOtherDir(dir);
+  // перевірка «Знаю» → повтор «вчу» (частка росте з їх кількістю) → нова (див. exprPickNext)
+  const c = exprPickNext(poolOf(dir), dir);
   if (!c) return false;
   seen.add(c.en);
-  Q.phrase = { c, dir, open: false };
+  Q.phrase = { c, dir, open: false, kind: exprIsCheck(c.en, dir) ? "check" : getExprStatus(c.en, dir) === "learning" ? "rep" : "" };
   Q.phase = "phrase"; Q.speedTo = 0;
   qT("phrase");
   qHero("");
@@ -12850,17 +12875,19 @@ function qPhraseStart() {
   return true;
 }
 function qPhraseRender() {
-  const { c, dir, open } = Q.phrase, ua = dir === "ua2en";
+  const { c, dir, open, kind } = Q.phrase, ua = dir === "ua2en";
   const front = ua ? c.ua : c.en, back = ua ? c.en : c.ua;
   const sayBtn = s => ' <button class="qc-say" data-q="phrasesay" title="Озвучити">🔊</button>';
   qEl("q-card").innerHTML =
-    '<div class="qc-title">💬 Фраза на дорозі <small class="qc-phr-cat">' + (c.cat === "idiom" ? "ідіома / вираз" : "сленг · " + esc(c.src)) + ' · ' + (ua ? "UA→US" : "US→UA") + '</small></div>' +
+    '<div class="qc-title">💬 Фраза на дорозі <small class="qc-phr-cat">' + (c.cat === "idiom" ? "ідіома / вираз" : "сленг · " + esc(c.src)) + ' · ' + (ua ? "UA→US" : "US→UA") +
+      (kind === "check" ? ' · 🔎 перевірка «Знаю»' : kind === "rep" ? ' · ↻ повтор' : '') + '</small></div>' +
     '<div class="qc-prompt qc-phr">' + esc(front) + (!ua ? sayBtn() : '') + '</div>' +
     (open ? '<div class="qc-phr-back">' + esc(back) + (ua ? sayBtn() : '') + '</div>' + (c.note ? '<div class="qc-hint">' + esc(c.note) + '</div>' : '') : '') +
     '<div class="qc-btns">' + (open
       ? '<button class="qc-go alt" data-q="phrase-learning">↻ Ще вчу <small>Пробіл</small></button><button class="qc-go" data-q="phrase-learned">✓ Знаю <small>Enter</small></button>'
       : '<button class="qc-go" data-q="phrase-open">Показати переклад <small>Enter</small></button>') + '</div>' +
-    '<div class="qc-hint">+' + EXPR_CARD_XP + ' XP за картку · +' + EXPR_KNOW_XP + ' XP за «Знаю» · +' + QUEST_PTS.phrase + ' очки походу (до пункту «Плани»)</div>';
+    '<div class="qc-hint">' + (kind === "check" && open ? '🔎 ✓ Знаю — вивчено в обох напрямках · ↻ Ще вчу — випаде зі «Знаю»<br>' : '') +
+      '+' + EXPR_CARD_XP + ' XP за картку · +' + EXPR_KNOW_XP + ' XP за «Знаю» · +' + QUEST_PTS.phrase + ' очки походу (до пункту «Плани»)</div>';
   qEl("q-card").classList.remove("hidden");
   qHint(open ? "Enter — знаю · Пробіл — ще вчу · Alt+Q — переклад Google · Esc — стоп" : "Enter / Пробіл — показати переклад · Esc — стоп");
 }
@@ -12878,12 +12905,11 @@ function qPhraseOpen() {
 }
 function qPhraseRate(status) {
   const P = Q.phrase; if (!P || !P.open) return;
-  const prev = getExprStatus(P.c.en, P.dir);
-  setExprStatus(P.c.en, status, P.dir);
+  const prev = exprRateStatus(P.c.en, status, P.dir);   // 🔎 перевірка «Знаю» / випадання — там
   const know = status === "learned" && prev !== "learned";
   if (know) { awardExprXp("k"); qFloat("+" + EXPR_KNOW_XP + " XP", "xp", 50); }
   Q.lastEn = P.c.en;   // Tab на дорозі після фрази — озвучує її
-  qFeedRaw("💬 " + P.c.en, [[EXPR_CARD_XP, "фраза"]].concat(know ? [[EXPR_KNOW_XP, "у «Знаю»"]] : status === "learning" ? [[0, "ще вчу"]] : []));
+  qFeedRaw("💬 " + P.c.en, [[EXPR_CARD_XP, "фраза"]].concat(know ? [[EXPR_KNOW_XP, "у «Знаю»"]] : status === "learning" ? [[0, P.kind === "check" ? "випало зі «Знаю»" : "ще вчу"]] : []));
   Q.phrase = null;
   qHud();   // ⚡ +XP за «Знаю» — одразу
   exprFlushXpUi();

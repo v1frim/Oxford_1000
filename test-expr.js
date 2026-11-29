@@ -86,7 +86,25 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
     return { inEn: a, inUa: b };
   }, frontEn);
   t("вивчена картка зникла з колоди US→UA", decks.inEn === false);
-  t("та сама картка ще в колоді UA→US", decks.inUa === true);
+  // ⚠️ 29.11.2026: «Знаю» → у UA→US фраза чекає ПЕРЕВІРКИ (EXPR_CHECK_DAYS), до того — поза колодою
+  t("у UA→US картка чекає перевірки «Знаю» (поза колодою)", decks.inUa === false && await p.evaluate(en => exprIsCheck(en, "ua2en"), frontEn));
+  const chk = await p.evaluate(en => {
+    const all = loadExprDue(); all.chk.ua2en[en] = "2000-01-01"; saveExprDue(all);   // перевірка настала
+    exprDir = "ua2en"; const first = exprPracticeList()[0].en; exprDir = "en2ua";
+    const back = JSON.stringify(localStorage.getItem("oxford_expr_due_v1"));
+    exprRateStatus(en, "learning", "ua2en");   // «ще вчу» на перевірці → випало зі «Знаю» в обох
+    const r = { first, a: getExprStatus(en, "en2ua"), b: getExprStatus(en, "ua2en"), still: exprIsCheck(en, "ua2en") };
+    // відкат, щоб решта тесту йшла як раніше
+    setExprStatus(en, "learned", "en2ua"); setExprStatus(en, "queue", "ua2en"); localStorage.setItem("oxford_expr_due_v1", JSON.parse(back));
+    const s2 = exprRateStatus(en, "learned", "ua2en");   // (окремо) «знаю» на перевірці → вивчено в обох, перевірку знято
+    const r2 = { a: getExprStatus(en, "en2ua"), b: getExprStatus(en, "ua2en"), still: exprIsCheck(en, "ua2en") };
+    setExprStatus(en, "queue", "ua2en"); localStorage.setItem("oxford_expr_due_v1", JSON.parse(back));
+    return { r, r2, p: [exprDueP(0), exprDueP(20), exprDueP(1000)] };
+  }, frontEn);
+  t("перевірка, що настала, — першою в колоді UA→US", chk.r.first === frontEn, chk.r.first);
+  t("«ще вчу» на перевірці → «вчу» в обох напрямках", chk.r.a === "learning" && chk.r.b === "learning" && !chk.r.still, JSON.stringify(chk.r));
+  t("«знаю» на перевірці → вивчено в обох", chk.r2.a === "learned" && chk.r2.b === "learned" && !chk.r2.still, JSON.stringify(chk.r2));
+  t("частка повторів росте з кількістю «вчу» (0 / 50% / стеля 85%)", chk.p[0] === 0 && chk.p[1] === 0.5 && chk.p[2] === 0.85, chk.p.join("/"));
 
   // ── 8. Список: лічильники оновились, кнопка «Тренувати» рахує без вивчених ──
   await p.click('[data-act="list"]'); await p.waitForTimeout(200);
