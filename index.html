@@ -1945,6 +1945,7 @@
   .qf-w.say:hover { text-decoration: underline dotted; }
   .qf-row:not(:first-child) { opacity: .78; }
   .qf-w { font-weight: 700; margin-right: 2px; }
+  .qf-sep { opacity: .55; margin: 0 -2px; }   /* 🔁 smart / clever — синонім і дописане в одному рядку */
   .qf-w.qf-blur { filter: blur(5px); user-select: none; }   /* 🙈 слово-відповідь під час повтору */
   .qf-it { color: #06d6a0; } .qf-it.neg { color: #ff8a8a; } .qf-it.zero { color: rgba(255,255,255,.5); }
   .qf-sum { color: #ffd166; margin-left: 4px; pointer-events: auto; cursor: help; } .qf-sum.neg { color: #ff8a8a; }
@@ -12717,6 +12718,19 @@ function qFeedRaw(label, items) {
   Q.feed.unshift(e); Q.feedCur = null;
   qFeed(null, [], "redraw");
 }
+// слово рядка стрічки: що показати (як САМЕ відповів), озвучка, ховер-переклад, IPA
+function qFeedWord(idx, word) {
+  const W = WORDS[idx];
+  // ⚠️ word — ЯК САМЕ відповів (06.11.2026, скарга: ввів «garbage can», а в стрічці «dustbin» — головне слово
+  // картки, про яке й не згадував). Показуємо прийняту англ. альтернативу картки, у її канонічному написанні.
+  const typed = word ? word.toLowerCase().replace(/^to\s+/, "").trim() : "";
+  const alt = typed && getEn(W).concat(W.enAlt || []).find(x => x.toLowerCase().replace(/^to\s+/, "").trim() === typed);
+  const w = alt || getEn(W)[0];
+  // 🔍 ховер (04.11.2026, за запитом): переклади САМЕ цієї картки + транскрипція — як .hw на картках
+  return { w, say: w,
+    tr: [...new Set(getUa(W).concat((W.uaAlt || []).slice(0, W.uaShow == null ? undefined : W.uaShow)))].join(", "),   // uaShow — як у EN_TO_UA
+    ipa: TRANS[w] || TRANS[w.replace(/^to /, "")] || "" };
+}
 function qFeed(idx, items, kind, word) {
   if (!Q) return;
   let e;
@@ -12729,19 +12743,16 @@ function qFeed(idx, items, kind, word) {
     e.items = [{ v: 2 * e.kills, l: "добито " + e.kills }];
     items = [];
     qXpBy("arena", ARENA_KILL_XP);
-  } else { const W = WORDS[idx];
+  } else if (kind === "syn" && Q.feedCur) {
+    // 🔁 (29.11.2026, за запитом «smart і clever йшли разом — нехай і в рядку лежать разом») — дописане після
+    // синоніма слово йде в ТОЙ САМИЙ рядок, що й перемога синонімом: «smart / clever +1 перемога +1 дописав».
+    e = Q.feedCur; e.w2 = qFeedWord(idx, word);
+  } else {
     if (Q.feedCur) delete Q.feedCur.hide;   // повтор кинуто («Втекти») — наступний монстр відкриває попереднє слово
-    // ⚠️ word — ЯК САМЕ відповів (06.11.2026, скарга: ввів «garbage can», а в стрічці «dustbin» — головне слово
-    // картки, про яке й не згадував). Показуємо прийняту англ. альтернативу картки, у її канонічному написанні.
-    const typed = word ? word.toLowerCase().replace(/^to\s+/, "").trim() : "";
-    const alt = typed && getEn(W).concat(W.enAlt || []).find(x => x.toLowerCase().replace(/^to\s+/, "").trim() === typed);
-    e = Q.feedCur = { w: alt || getEn(W)[0], items: [] }; e.say = e.w;
+    e = Q.feedCur = Object.assign(qFeedWord(idx, word), { items: [] });
     // 🙈 (16.11.2026, за запитом) «втік» → слово в стрічці розмите, поки не пройдеш 3 повтори: інакше воно ж
     // і є відповіддю на картці повторення. Знімає розмиття «підівчив» (kind "drill") — див. нижче.
     if (items[0] && items[0][1] === "втік") e.hide = true;
-    // 🔍 ховер (04.11.2026, за запитом): переклади САМЕ цієї картки + транскрипція — як .hw на картках
-    e.tr = [...new Set(getUa(W).concat((W.uaAlt || []).slice(0, W.uaShow == null ? undefined : W.uaShow)))].join(", ");   // uaShow — як у EN_TO_UA
-    e.ipa = TRANS[e.w] || TRANS[e.w.replace(/^to /, "")] || "";
     Q.feed.unshift(e); }
   if (Q.feed[0] !== e) { Q.feed.splice(Q.feed.indexOf(e), 1); Q.feed.unshift(e); }
   // мітка може мати хвіст після « · » («перемога · 2 із 5» — Syn/Ant): категорія — за головною частиною.
@@ -12754,7 +12765,8 @@ function qFeed(idx, items, kind, word) {
     const sum = x.items.reduce((a, it) => a + it.v, 0);
     if (x.hide) return '<div class="qf-row"><span class="qf-w qf-blur" title="слово відкриється після 3 правильних повторів">' + esc(x.w) + '</span>' +
       x.items.map(it => '<span class="qf-it' + (it.v < 0 ? ' neg' : it.v === 0 ? ' zero' : '') + '">' + (it.v > 0 ? "+" : "") + it.v + ' ' + esc(it.l) + '</span>').join("") + '</div>';
-    return '<div class="qf-row"><span class="qf-w' + (x.say ? ' say hw" data-say="' + escAttr(x.say) + '"' + (x.tr ? ' data-trans="' + escAttr(x.tr) + '"' : '') + (x.ipa ? ' data-ipa="' + escAttr(x.ipa) + '"' : '') : '"') + '>' + esc(x.w) + '</span>' +
+    const wSpan = y => '<span class="qf-w' + (y.say ? ' say hw" data-say="' + escAttr(y.say) + '"' + (y.tr ? ' data-trans="' + escAttr(y.tr) + '"' : '') + (y.ipa ? ' data-ipa="' + escAttr(y.ipa) + '"' : '') : '"') + '>' + esc(y.w) + '</span>';
+    return '<div class="qf-row">' + wSpan(x) + (x.w2 ? '<span class="qf-sep">/</span>' + wSpan(x.w2) : '') +
       x.items.map(it => '<span class="qf-it' + (it.v < 0 ? ' neg' : it.v === 0 ? ' zero' : '') + '">' + (it.v > 0 ? "+" : "") + it.v + ' ' + esc(it.l) + '</span>').join("") +
       '<b class="qf-sum' + (sum < 0 ? ' neg' : '') + '" title="XP за це слово">' + (sum > 0 ? "+" : "") + sum + ' XP</b></div>';
   }).join("");
@@ -13251,8 +13263,8 @@ function qSynAnswer(val, auto) {
   // є ОЧІКУВАНЕ, тож Tab озвучує саме його, хоч дописав, хоч ні.
   Q.lastEn = getEn(WORDS[c.idx])[0];
   if (ok) {
-    // 📜 (28.11.2026, «написав і particularly, але гра його не показала, хоч зарахувала») — дописане слово окремим
-    // рядком у стрічці. ⚠️ (28.11.2026, за запитом «важливо, щоб і монстрів, і відповіді всюди рахувало правильно…
+    // 📜 (28.11.2026, «написав і particularly, але гра його не показала, хоч зарахувала») — дописане слово видно в стрічці
+    // (з 29.11 — у тому ж рядку, що й синонім: «smart / clever»). ⚠️ (28.11.2026, за запитом «важливо, щоб і монстрів, і відповіді всюди рахувало правильно…
     // можна рахувати як 2 монстри») — дописане = ДРУГИЙ ПЕРЕМОЖЕНИЙ МОНСТР, повноцінно: Q.won, журнал боїв (mlog →
     // «Бої», кілли за рівнями), Q.log, «правильні» дня, лічильник пунктів, +1 XP, бонус картки (нове / у «Знаю»).
     // Тож завжди: правильних = переможених = рядок «Перемоги · N» фіналу. Два переходи у «Знаю» — свідомо (дві картки).
@@ -13263,7 +13275,7 @@ function qSynAnswer(val, auto) {
     bumpSeen();
     updateMastery(c.idx, true);
     const bonus = loadXp() - xpA - 1;
-    qFeed(c.idx, [["+1", "дописав"]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "fight", val);
+    qFeed(c.idx, [["+1", "дописав"]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "syn", val);
     qCountAnswer(QUEST_PTS.fight);
     qDayAdd("correct");
     qHud();
@@ -13271,12 +13283,12 @@ function qSynAnswer(val, auto) {
   }
   // ⚠️ (24.11.2026, «не показало саме слово — я не зрозумію, яким воно мало бути») — підказка внизу
   // жила 2,2 с і губилась. Тепер очікуване слово: (1) у бульбашці над монстром на 2,8 с (монстр падає ПІСЛЯ),
-  // (2) окремим рядком у стрічці XP («0 не дописав», з ховером-перекладом) — лишається на екрані.
+  // (2) у стрічці XP — у рядку синоніма, через «/» («0 не дописав», з ховером-перекладом) — лишається на екрані.
   const exp = getEn(WORDS[c.idx])[0];
   qHint("Очікувалось: " + exp + " · без штрафу");
   const bw = Q.mon && Q.mon.querySelector(".qm-word");
   if (bw) { bw.textContent = exp; bw.classList.add("syn-miss"); }
-  qFeed(c.idx, [["0", "не дописав"]], "fight");
+  qFeed(c.idx, [["0", "не дописав"]], "syn");   // у тому ж рядку, що й синонім (див. qFeed «syn»)
   Q.timer = setTimeout(() => { if (Q && Q.phase === "kill") qKillMon(900); }, 2800);
 }
 function qFightAnswer(val, auto) {
