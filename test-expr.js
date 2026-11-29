@@ -34,17 +34,16 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   await p.click("#expr-btn"); await p.waitForTimeout(250);
   t("модалка виразів відкрилась", await p.isVisible("#expr-overlay"));
   t("три вкладки категорій", (await p.$$(".expr-tab")).length === 3);
-  t("два напрямки US→UA / UA→US", (await p.$$(".expr-dirbtn")).length === 2);
-  t("три вкладки статусів", (await p.$$(".expr-stab")).length === 3);
-  const dirLabels = await p.$$eval(".expr-dirbtn", es => es.map(e => e.textContent));
-  t("підписи напрямків", dirLabels.join("|") === "US→UA|UA→US", dirLabels.join("|"));
-  t("US→UA активний за замовчуванням", await p.$eval(".expr-dirbtn.active", e => e.textContent) === "US→UA");
+  // ⚠️ 29.11.2026: замість напрямків + статусів — п'ять ЕТАПІВ фрази (EXPR_STAGES)
+  t("п'ять етапів фрази", (await p.$$(".expr-stab")).length === 5);
+  const stLabels = await p.$$eval(".expr-stab", es => es.map(e => e.dataset.status));
+  t("порядок етапів: нові → вчу → перевірка 1 → перевірка 2 → вивчено", stLabels.join("|") === "new|learn|chk1|chk2|done", stLabels.join("|"));
 
   // ── 3. Лічильники статусів = розкладка банку по поточному напрямку ──────────
   const c0 = await p.$$eval(".expr-stab", es => es.map(e => Number((e.textContent.match(/\((\d+)\)/)||[])[1])));
   const bankSize = await p.evaluate(() => EXPR_BANK.length);
-  t("сума лічильників статусів = розмір банку", c0.reduce((a,x)=>a+x,0) === bankSize, c0.join("+")+" vs "+bankSize);
-  t("на старті все в «На черзі»", c0[0] === bankSize && c0[1] === 0 && c0[2] === 0, c0.join("/"));
+  t("сума лічильників етапів = розмір банку", c0.reduce((a,x)=>a+x,0) === bankSize, c0.join("+")+" vs "+bankSize);
+  t("на старті все в «Нові»", c0[0] === bankSize && c0.slice(1).every(x => x === 0), c0.join("/"));
 
   // ── 4. Показ картки дає +1 XP і пише подію в лог по днях ────────────────────
   const xp0 = await p.evaluate(() => loadXp());
@@ -80,9 +79,9 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   const decks = await p.evaluate(en => {
     exprDir = "en2ua"; exprFilter = "all"; exprStatusFilter = "";
     const a = exprPracticeList().some(x => x.en === en);
-    exprDir = "ua2en";
+    exprStatusFilter = "chk1";   // 29.11: колода етапу «Перевірка 1» — UA→US
     const b = exprPracticeList().some(x => x.en === en);
-    exprDir = "en2ua";
+    exprStatusFilter = "";
     return { inEn: a, inUa: b };
   }, frontEn);
   t("вивчена картка зникла з колоди US→UA", decks.inEn === false);
@@ -119,15 +118,15 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   // ── 8. Список: лічильники оновились, кнопка «Тренувати» рахує без вивчених ──
   await p.click('[data-act="list"]'); await p.waitForTimeout(200);
   const c1 = await p.$$eval(".expr-stab", es => es.map(e => Number((e.textContent.match(/\((\d+)\)/)||[])[1])));
-  t("лічильник «Вивчено» = 1", c1[2] === 1, c1.join("/"));
-  t("лічильник «На черзі» зменшився", c1[0] === bankSize - 1, c1.join("/"));
+  t("лічильник «Перевірка 1» = 1 (після «Знаю»)", c1[2] === 1 && c1[4] === 0, c1.join("/"));
+  t("лічильник «Нові» зменшився", c1[0] === bankSize - 1, c1.join("/"));
   const practiceN = Number((await p.$eval(".expr-practice-btn", e => e.textContent)).match(/\((\d+)\)/)[1]);
   t("кнопка тренування не рахує вивчені", practiceN === bankSize - 1, String(practiceN));
 
-  // ── 9. Перемикання напрямку показує ЙОГО статуси ────────────────────────────
-  await p.click('[data-act="dir"][data-dir="ua2en"]'); await p.waitForTimeout(200);
-  const c2 = await p.$$eval(".expr-stab", es => es.map(e => Number((e.textContent.match(/\((\d+)\)/)||[])[1])));
-  t("у UA→US усе ще «На черзі»", c2[0] === bankSize && c2[2] === 0, c2.join("/"));
+  // ── 9. Етап «Перевірка 1»: у списку лише вона, колода — UA→US ────────────────
+  await p.click('[data-act="status"][data-status="chk1"]'); await p.waitForTimeout(200);
+  const c2 = await p.evaluate(() => ({ cards: document.querySelectorAll(".expr-card").length, n: exprPracticeList().length, when: (document.querySelector(".ex-when") || {}).textContent || "" }));
+  t("фільтр «Перевірка 1»: 1 картка, колода з 1, видно «через N фраз»", c2.cards === 1 && c2.n === 1 && /^через \d+ фраз/.test(c2.when), JSON.stringify(c2));
 
   // ── 10. UA→US: спереду український текст, 🔊 тільки після розкриття ─────────
   await p.click(".expr-practice-btn"); await p.waitForTimeout(200);
@@ -148,18 +147,19 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
 
   // ── 11. Фільтр статусу перемикається і скидається повторним кліком ──────────
   await p.click('[data-act="list"]'); await p.waitForTimeout(200);
-  await p.click('[data-act="status"][data-status="queue"]'); await p.waitForTimeout(200);
-  t("фільтр статусу увімкнувся", await p.evaluate(() => exprStatusFilter) === "queue");
-  await p.click('[data-act="status"][data-status="queue"]'); await p.waitForTimeout(200);
+  await p.click('[data-act="status"][data-status="chk1"]'); await p.waitForTimeout(200);   // скинути фільтр п. 9
+  await p.click('[data-act="status"][data-status="new"]'); await p.waitForTimeout(200);
+  t("фільтр статусу увімкнувся", await p.evaluate(() => exprStatusFilter) === "new");
+  await p.click('[data-act="status"][data-status="new"]'); await p.waitForTimeout(200);
   t("повторний клік скидає фільтр", await p.evaluate(() => exprStatusFilter) === "");
 
   // ── 12. Кнопка-цикл у списку статус міняє, але XP НЕ дає ────────────────────
   const beforeCycle = await p.evaluate(() => loadXp());
   const cycled = await p.evaluate(() => {
     const el = document.querySelector('[data-act="cycle"]');
-    const id = el.dataset.id, was = getExprStatus(id);
+    const id = el.dataset.id, was = exprStage(id);
     el.click();
-    return { was, now: getExprStatus(id) };
+    return { was, now: exprStage(id) };
   });
   await p.waitForTimeout(150);
   t("клік по статусу в списку міняє статус", cycled.now !== cycled.was, cycled.was + "→" + cycled.now);

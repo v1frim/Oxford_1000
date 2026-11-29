@@ -1486,6 +1486,13 @@
   .expr-stab.learning.active { background:rgba(255,169,77,0.2); color:#ffa94d; border-color:rgba(255,169,77,0.55); }
   .expr-stab.learned.active { background:rgba(123,224,123,0.2); color:#7be07b; border-color:rgba(123,224,123,0.55); }
   .expr-stab.reset { border-style:dashed; }
+  /* 💬 етапи фрази (29.11.2026): Нові → Вчу → Перевірка 1 → Перевірка 2 → Вивчено */
+  .expr-card.chk1, .expr-card.chk2 { border-left-color:#c89bff; }
+  .ex-status.chk1, .ex-status.chk2 { background:rgba(200,155,255,0.14); color:#c89bff; border-color:rgba(200,155,255,0.35); }
+  .expr-stab.chk1.active, .expr-stab.chk2.active { background:rgba(200,155,255,0.2); color:#c89bff; border-color:rgba(200,155,255,0.55); }
+  .expr-stab small { font-weight:600; opacity:.75; margin-left:3px; }
+  .expr-arrow { opacity:.35; font-size:12px; margin:0 -2px; }
+  .ex-when { display:block; font-size:10.5px; font-weight:600; opacity:.7; margin-top:3px; text-align:right; }
   .expr-practice-btn.off { opacity:0.4; cursor:not-allowed; }
   .expr-practice-btn.off:hover { background:rgba(200,155,255,0.2); }
   .ex-dirtag { display:inline-block; background:rgba(200,155,255,0.18); color:#c89bff; border-radius:6px; padding:0 6px; font-size:11px; font-weight:700; margin-left:4px; }
@@ -11484,6 +11491,42 @@ const EXPR_FILTERS = [
 ];
 // Порядок вкладок статусу = природний шлях картки: черга → вчу → вивчено.
 const EXPR_STATUS_TABS = ["queue", "learning", "learned"];
+// 💬 ЕТАПИ ФРАЗИ (29.11.2026, за запитом «щоби було чітко видно всі етапи і скільки де яких фраз») — замість
+// окремих статусів двох напрямків список показує один шлях (див. цикл фрази біля exprRateStatus):
+// Нові (US→UA ще не оцінена) → Вчу (US→UA «вчу») → Перевірка 1 / 2 (US→UA «знаю», UA→US ще ні) → Вивчено (обидва «знаю»).
+const EXPR_STAGES = [
+  { key:"new",  label:"● Нові",          tip:"Ще не траплялись (або скинуті): показуються в US→UA" },
+  { key:"learn",label:"↗ Вчу",           tip:"«Ще вчу»: повтор у US→UA через 30-70 фраз" },
+  { key:"chk1", label:"🔎 Перевірка 1",  tip:"«Знаю» в US→UA: перша перевірка в UA→US через 100-200 фраз" },
+  { key:"chk2", label:"🔎 Перевірка 2",  tip:"Перевірку 1 пройдено: друга в UA→US через 1000-1500 фраз" },
+  { key:"done", label:"✓ Вивчено",       tip:"Обидві перевірки пройдено — більше не трапляється" }
+];
+const EXPR_STAGE_CLS = { new:"queue", learn:"learning", chk1:"chk1", chk2:"chk2", done:"learned" };
+function exprStage(en, stE, stU, ck) {
+  stE = stE || loadExprStatus("en2ua"); stU = stU || loadExprStatus("ua2en");
+  if (stE[en] === "learned") {
+    if (stU[en] === "learned") return "done";
+    ck = ck || ((loadExprDue().chk || {}).ua2en || {});
+    return ck[en] && ck[en].k === 2 ? "chk2" : "chk1";
+  }
+  return stE[en] === "learning" ? "learn" : "new";
+}
+// коли фраза трапиться: «зараз» / «через N фраз» / null (нові й вивчені — без терміну)
+function exprWhen(en, stage, D) {
+  D = D || loadExprDue();
+  const n = D.n || 0, at = stage === "learn" ? (D.en2ua || {})[en] : (stage === "chk1" || stage === "chk2") ? (((D.chk || {}).ua2en || {})[en] || {}).at : undefined;
+  if (stage === "chk1" && at === undefined) return "стара «знаю»";
+  if (stage === "learn" && at === undefined) return "зараз";
+  if (at === undefined) return null;
+  return at <= n ? "зараз" : "через " + (at - n) + " " + plural(at - n, "фразу", "фрази", "фраз");
+}
+// ручна зміна етапу кліком у списку (без XP): Нові → Вчу → Вивчено → Нові; з перевірки — одразу «Вивчено»
+const EXPR_STAGE_CYCLE = { new:"learn", learn:"done", chk1:"done", chk2:"done", done:"new" };
+function exprSetStage(en, stage) {
+  if (stage === "new")   { setExprStatus(en, "queue", "en2ua"); setExprStatus(en, "queue", "ua2en"); }
+  if (stage === "learn") { setExprStatus(en, "learning", "en2ua"); setExprStatus(en, "queue", "ua2en"); }
+  if (stage === "done")  { setExprStatus(en, "learned", "en2ua"); setExprStatus(en, "learned", "ua2en"); }
+}
 const EXPR_DIRS = [
   { key:"en2ua", label:"US→UA", tip:"Показуємо англійський вираз — згадуєш переклад" },
   { key:"ua2en", label:"UA→US", tip:"Показуємо український переклад — згадуєш англійський вираз" }
@@ -11493,7 +11536,8 @@ const exprOverlay = document.getElementById("expr-overlay");
 const exprHead = document.getElementById("expr-head");
 const exprBody = document.getElementById("expr-body");
 let exprFilter = "all";        // all | idiom | slang
-let exprStatusFilter = "";     // "" = усі статуси | queue | learning | learned
+let exprStatusFilter = "";     // "" = усі етапи | new | learn | chk1 | chk2 | done (EXPR_STAGES)
+let exprDeckDir = [];          // напрямок кожної картки колоди (перевірки — UA→US, решта — US→UA)
 let exprView = "list";         // list | card
 let exprDeck = [];             // колода флеш-карток (відфільтрована + перемішана)
 let exprPos = 0;
@@ -11508,17 +11552,34 @@ function exprByCat() {
 // Те, що показує список: категорія + (необов'язковий) фільтр статусу поточного напрямку.
 function exprVisible() {
   const base = exprByCat();
-  return exprStatusFilter ? base.filter(x => getExprStatus(x.en) === exprStatusFilter) : base;
+  if (!exprStatusFilter) return base;
+  const stE = loadExprStatus("en2ua"), stU = loadExprStatus("ua2en"), ck = (loadExprDue().chk || {}).ua2en || {};
+  return base.filter(x => exprStage(x.en, stE, stU, ck) === exprStatusFilter);
 }
 // ⚠️ Колода = видиме МІНУС «вивчено» (сесія 47, за запитом «щоби вони мені більше не
 // попадалися»). Статус беремо для ПОТОЧНОГО напрямку, тож вивчене в US→UA спокійно
 // трапляється в UA→US — у цьому й був сенс розділення сховищ.
-function exprPracticeList() {
-  const c = exprVisible().filter(x => getExprStatus(x.en) !== "learned");
-  // UA→US — лише перевірки «Знаю» (настали → ще чекають → старі без перевірки); US→UA — «вчу», що чекають, поза колодою
-  if (exprDirKey() === "ua2en") { const k = exprChecks(exprCheckCands(exprVisible())); return k.due.concat(k.waiting, k.legacy); }
-  const { due, fresh } = exprDueSplit(c);
-  return due.concat(fresh);
+function exprPracticeList() { return exprBuildDeck(false).cards; }
+// Колода тренажера за вибраним етапом: «Усі» — перевірки, що настали (UA→US), далі US→UA: повтори «вчу», що настали,
+// упереміш з новими (частка — exprDueP, як у поході). Етап-фільтр — усі фрази етапу (настали — першими). Вивчено — порожньо.
+function exprBuildDeck(mix) {
+  const vis = exprVisible(), f = exprStatusFilter, stE = loadExprStatus("en2ua");
+  const cards = [], dirs = [], add = (a, d) => a.forEach(x => { cards.push(x); dirs.push(d); });
+  if (f === "done") return { cards, dirs };
+  const ck = exprChecks(exprCheckCands(vis));
+  add(f ? ck.due.concat(ck.waiting, ck.legacy) : ck.due, "ua2en");
+  if (f === "chk1" || f === "chk2") return { cards, dirs };
+  const { due, fresh, nLearn } = exprDueSplit(vis.filter(x => stE[x.en] !== "learned"));
+  if (f === "learn") {   // усі «вчу», навіть ті, що ще чекають: тренажер — свідомий вибір
+    const D = loadExprDue(), m = D.en2ua || {};
+    add(vis.filter(x => stE[x.en] === "learning").sort((a, b) => (m[a.en] || 0) - (m[b.en] || 0)), "en2ua");
+    return { cards, dirs };
+  }
+  const fr = mix ? shuffle(fresh.slice()) : fresh.slice(), pDue = exprDueP(nLearn), en = [];
+  if (f === "new") en.push(...fr);
+  else while (due.length || fr.length) en.push(due.length && (!fr.length || Math.random() < pDue) ? due.shift() : fr.shift());
+  add(en, "en2ua");
+  return { cards, dirs };
 }
 
 function openExpr() {
@@ -11553,15 +11614,13 @@ function exprFlushXpUi() {
 }
 
 function renderExprHead() {
-  const learned = EXPR_BANK.filter(x => getExprStatus(x.en) === "learned").length;
-  const dirLabel = EXPR_DIRS.find(d => d.key === exprDir).label;
+  const stE = loadExprStatus("en2ua"), stU = loadExprStatus("ua2en"), ck = (loadExprDue().chk || {}).ua2en || {};
+  const cnt = {}; EXPR_BANK.forEach(x => { const g = exprStage(x.en, stE, stU, ck); cnt[g] = (cnt[g] || 0) + 1; });
   exprHead.innerHTML =
     '<div><h2>💬 Вирази і сленг</h2> <span class="sh-sub">' + EXPR_BANK.length + ' ' +
-      plural(EXPR_BANK.length, "вираз", "вирази", "виразів") + ' · вивчено ' + learned +
-      ' <span class="ex-dirtag">' + dirLabel + '</span>' +
-      // сума обох напрямків — те саме число, що зелене ✓ у «Загальній статистиці» (30.10.2026: «розбіжність 9 і 13»)
-      ' · <span style="color:#7be07b" title="«Знаю» в обох напрямках разом (US→UA + UA→US) — як у «Загальній статистиці»">✓' +
-      ["en2ua", "ua2en"].reduce((n, d) => n + Object.values(loadExprStatus(d)).filter(v => v === "learned").length, 0) + '</span> разом' +
+      plural(EXPR_BANK.length, "вираз", "вирази", "виразів") + ' · <span style="color:#7be07b">✓ вивчено ' + (cnt.done || 0) + '</span>' +
+      ' · <span style="color:#c89bff">🔎 на перевірках ' + ((cnt.chk1 || 0) + (cnt.chk2 || 0)) + '</span>' +
+      ' · пройдено фраз ' + (loadExprDue().n || 0) +
       '</span></div>' +
     '<button class="songs-close" data-act="close">✕</button>';
 }
@@ -11576,6 +11635,8 @@ function renderExprList() {
   }
   const list = exprVisible();
   const practice = exprPracticeList().length;
+  const stE = loadExprStatus("en2ua"), stU = loadExprStatus("ua2en"), D = loadExprDue(), ck = (D.chk || {}).ua2en || {};
+  const stageOf = x => exprStage(x.en, stE, stU, ck);
   // Ряд 1 — категорії + кнопка тренування
   let html = '<div class="expr-tabs">';
   EXPR_FILTERS.forEach(f => {
@@ -11584,19 +11645,21 @@ function renderExprList() {
   });
   html += practice
     ? '<button class="expr-practice-btn" data-act="practice">▶ Тренувати картки (' + practice + ')</button>'
-    : '<button class="expr-practice-btn off" disabled title="Тут немає карток поза «Вивчено» — вивчені в тренування не потрапляють">▶ Тренувати картки (0)</button>';
+    : '<button class="expr-practice-btn off" disabled title="Тут немає карток для тренування (вивчені й ті, що ще чекають, у колоду не йдуть)">▶ Тренувати картки (0)</button>';
   html += '</div>';
-  // Ряд 2 — напрямок + статуси з лічильниками (у межах поточної категорії й напрямку)
-  html += '<div class="expr-tabs expr-tabs2"><span class="expr-dir">';
-  EXPR_DIRS.forEach(d => {
-    html += '<button class="expr-dirbtn' + (exprDir === d.key ? ' active' : '') + '" data-act="dir" data-dir="' + d.key + '" title="' + escAttr(d.tip) + '">' + d.label + '</button>';
-  });
-  html += '</span>';
-  const byCat = exprByCat();
-  EXPR_STATUS_TABS.forEach(st => {
-    const m = EXPR_STATUS_META[st];
-    const n = byCat.filter(x => getExprStatus(x.en) === st).length;
-    html += '<button class="expr-stab ' + m.cls + (exprStatusFilter === st ? ' active' : '') + '" data-act="status" data-status="' + st + '" title="Показати лише «' + esc(m.label.slice(2)) + '» (клік ще раз — скинути)">' + m.label + ' (' + n + ')</button>';
+  // Ряд 2 — ЕТАПИ фрази з лічильниками (у межах категорії): скільки всього і скільки вже настали
+  html += '<div class="expr-tabs expr-tabs2">';
+  const byCat = exprByCat(), n0 = D.n || 0;
+  EXPR_STAGES.forEach((g, gi) => {
+    const xs = byCat.filter(x => stageOf(x) === g.key);
+    const now = g.key === "learn" ? xs.filter(x => ((D.en2ua || {})[x.en] || 0) <= n0).length
+      : g.key === "chk1" || g.key === "chk2" ? xs.filter(x => ck[x.en] && ck[x.en].at <= n0).length : 0;
+    const old = g.key === "chk1" ? xs.filter(x => !ck[x.en]).length : 0;
+    const sub = (now ? ' · ' + now + ' зараз' : '') + (old ? ' · ' + old + ' старих' : '');
+    html += (gi ? '<span class="expr-arrow">→</span>' : '') +
+      '<button class="expr-stab ' + EXPR_STAGE_CLS[g.key] + (exprStatusFilter === g.key ? ' active' : '') + '" data-act="status" data-status="' + g.key + '" title="' +
+      escAttr(g.tip + (old ? ". «Старих» — «знаю» до 29.11, ще без перевірки: потрапляють на неї поступово" : "") + " (клік — показати лише цей етап, ще раз — скинути)") + '">' +
+      g.label + ' (' + xs.length + ')' + (sub ? '<small>' + sub.slice(3) + '</small>' : '') + '</button>';
   });
   if (exprStatusFilter) html += '<button class="expr-stab reset" data-act="status" data-status="">✕ Скинути</button>';
   html += '</div>';
@@ -11606,9 +11669,9 @@ function renderExprList() {
     return;
   }
   html += '<div class="expr-grid">' + list.map(x => {
-    const m = EXPR_STATUS_META[getExprStatus(x.en)];
+    const g = stageOf(x), cls = EXPR_STAGE_CLS[g], when = exprWhen(x.en, g, D);
     const srcLabel = x.cat === "idiom" ? "💬 Ідіома / вираз" : "🎵 " + esc(x.src);
-    return '<div class="expr-card ' + m.cls + '">' +
+    return '<div class="expr-card ' + cls + '">' +
       '<div class="ex-main">' +
         '<div class="ex-en">' + esc(x.en) +
           ' <button class="sl-speak" data-act="speak" data-line="' + escAttr(x.en) + '" title="Прослухати">🔊</button></div>' +
@@ -11616,7 +11679,8 @@ function renderExprList() {
         (x.note ? '<div class="ex-note">' + esc(x.note) + '</div>' : '') +
         '<div class="ex-src">' + srcLabel + '</div>' +
       '</div>' +
-      '<button class="ex-status ' + m.cls + '" data-act="cycle" data-id="' + escAttr(x.en) + '" title="Змінити статус (' + escAttr(EXPR_DIRS.find(d => d.key === exprDir).label) + ')">' + m.label + '</button>' +
+      '<div><button class="ex-status ' + cls + '" data-act="cycle" data-id="' + escAttr(x.en) + '" title="Змінити етап вручну (без XP): Нові → Вчу → Вивчено → Нові">' +
+        EXPR_STAGES.find(s => s.key === g).label + '</button>' + (when ? '<span class="ex-when">' + esc(when) + '</span>' : '') + '</div>' +
     '</div>';
   }).join("") + '</div>';
   exprBody.innerHTML = html;
@@ -11624,18 +11688,15 @@ function renderExprList() {
 }
 
 function startExprPractice() {
-  // UA→US — перевірки «Знаю»; US→UA — повтори «вчу» (найраніші першими) упереміш з новими, частка повторів — exprDueP
-  if (exprDirKey() === "ua2en") { exprDeck = exprPracticeList(); exprPos = 0; exprRevealed = false; exprView = "card"; renderExprCard(); return; }
-  const { due, fresh, nLearn } = exprDueSplit(exprVisible().filter(x => getExprStatus(x.en) !== "learned"));
-  const f = shuffle(fresh.slice()), pDue = exprDueP(nLearn);
-  exprDeck = [];
-  while (due.length || f.length) exprDeck.push(due.length && (!f.length || Math.random() < pDue) ? due.shift() : f.shift());
+  const d = exprBuildDeck(true);
+  exprDeck = d.cards; exprDeckDir = d.dirs;
   exprPos = 0; exprRevealed = false; exprView = "card";
   renderExprCard();
 }
 
 function renderExprCard() {
   exprView = "card";
+  if (exprDeckDir[exprPos]) exprDir = exprDeckDir[exprPos];   // напрямок — за карткою (перевірки — UA→US)
   const dir = EXPR_DIRS.find(d => d.key === exprDir);
   exprHead.innerHTML =
     '<button class="songs-back" data-act="list">← Список</button>' +
@@ -11648,7 +11709,7 @@ function renderExprCard() {
     return;
   }
   if (exprPos >= exprDeck.length) {
-    const learned = exprDeck.filter(x => getExprStatus(x.en) === "learned").length;
+    const learned = exprDeck.filter((x, i) => getExprStatus(x.en, exprDeckDir[i]) === "learned").length;
     exprBody.innerHTML = '<div class="exf-done"><div class="exd-big">🎉</div>' +
       '<div class="exd-sub">Колоду пройдено! Вивчено ' + learned + ' з ' + exprDeck.length + '.</div>' +
       '<div class="exf-controls">' +
@@ -11732,7 +11793,7 @@ exprOverlay.addEventListener("click", e => {
     // ⚠️ Статус із списку XP НЕ дає (на відміну від «Знаю» в тренажері) — кнопку-цикл
     // можна крутити по колу, це був би нескінченний фарм.
     const id = el.dataset.id;
-    setExprStatus(id, EXPR_STATUS_CYCLE[getExprStatus(id)]);
+    exprSetStage(id, EXPR_STAGE_CYCLE[exprStage(id)]);
     renderExprList();
   }
 });
