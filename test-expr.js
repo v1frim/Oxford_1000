@@ -86,24 +86,34 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
     return { inEn: a, inUa: b };
   }, frontEn);
   t("вивчена картка зникла з колоди US→UA", decks.inEn === false);
-  // ⚠️ 29.11.2026: «Знаю» → у UA→US фраза чекає ПЕРЕВІРКИ (EXPR_CHECK_DAYS), до того — поза колодою
-  t("у UA→US картка чекає перевірки «Знаю» (поза колодою)", decks.inUa === false && await p.evaluate(en => exprIsCheck(en, "ua2en"), frontEn));
+  // ⚠️ 29.11.2026: UA→US = лише перевірки «Знаю»: щойно вивчена в US→UA — там (перевірка 1, чекає 100-200 фраз)
+  t("та сама картка — в колоді UA→US як перевірка «Знаю»", decks.inUa === true && await p.evaluate(en => exprIsCheck(en, "ua2en") && exprCheckK(en) === 1, frontEn));
   const chk = await p.evaluate(en => {
-    const all = loadExprDue(); all.chk.ua2en[en] = "2000-01-01"; saveExprDue(all);   // перевірка настала
-    exprDir = "ua2en"; const first = exprPracticeList()[0].en; exprDir = "en2ua";
-    const back = JSON.stringify(localStorage.getItem("oxford_expr_due_v1"));
-    exprRateStatus(en, "learning", "ua2en");   // «ще вчу» на перевірці → випало зі «Знаю» в обох
-    const r = { first, a: getExprStatus(en, "en2ua"), b: getExprStatus(en, "ua2en"), still: exprIsCheck(en, "ua2en") };
-    // відкат, щоб решта тесту йшла як раніше
-    setExprStatus(en, "learned", "en2ua"); setExprStatus(en, "queue", "ua2en"); localStorage.setItem("oxford_expr_due_v1", JSON.parse(back));
-    const s2 = exprRateStatus(en, "learned", "ua2en");   // (окремо) «знаю» на перевірці → вивчено в обох, перевірку знято
-    const r2 = { a: getExprStatus(en, "en2ua"), b: getExprStatus(en, "ua2en"), still: exprIsCheck(en, "ua2en") };
-    setExprStatus(en, "queue", "ua2en"); localStorage.setItem("oxford_expr_due_v1", JSON.parse(back));
-    return { r, r2, p: [exprDueP(0), exprDueP(20), exprDueP(1000)] };
+    const snap = ["oxford_expr_due_v1", "oxford_expr_status_v1", "oxford_expr_status_ua_v1"].map(k => [k, localStorage.getItem(k)]);
+    const restore = () => snap.forEach(([k, v]) => v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v));
+    const D = loadExprDue(), at1 = D.chk.ua2en[en].at - D.n;
+    const pick = () => exprQuestPick(new Set());
+    const notYet = pick().c.en !== en;
+    D.n = D.chk.ua2en[en].at; saveExprDue(D);                       // настало 100-200 фраз
+    const p1 = pick();
+    exprRateStatus(en, "learned", "ua2en");                         // перевірка 1 ✓
+    const D2 = loadExprDue(), k2 = D2.chk.ua2en[en], at2 = k2.at - D2.n;
+    D2.n = k2.at; saveExprDue(D2);
+    const p2 = pick();
+    exprRateStatus(en, "learned", "ua2en");                         // перевірка 2 ✓ → назавжди
+    const done = { a: getExprStatus(en, "en2ua"), b: getExprStatus(en, "ua2en"), chk: !!loadExprDue().chk.ua2en[en] };
+    restore();
+    D.n = D.chk.ua2en[en].at; saveExprDue(D);
+    exprRateStatus(en, "learning", "ua2en");                        // перевірка ✗ → випала зі «Знаю»
+    const D3 = loadExprDue(), fail = { a: getExprStatus(en, "en2ua"), b: getExprStatus(en, "ua2en"), chk: !!D3.chk.ua2en[en], rep: D3.en2ua[en] - D3.n };
+    restore();
+    return { at1, notYet, p1: [p1.c.en === en, p1.dir, p1.kind, p1.k], at2, p2: [p2.c.en === en, p2.k], done, fail, p: [exprDueP(0), exprDueP(20), exprDueP(1000)] };
   }, frontEn);
-  t("перевірка, що настала, — першою в колоді UA→US", chk.r.first === frontEn, chk.r.first);
-  t("«ще вчу» на перевірці → «вчу» в обох напрямках", chk.r.a === "learning" && chk.r.b === "learning" && !chk.r.still, JSON.stringify(chk.r));
-  t("«знаю» на перевірці → вивчено в обох", chk.r2.a === "learned" && chk.r2.b === "learned" && !chk.r2.still, JSON.stringify(chk.r2));
+  t("перевірка 1 — через 100-200 фраз, раніше не трапляється", chk.at1 >= 100 && chk.at1 <= 200 && chk.notYet, String(chk.at1));
+  t("настала — похід дає її першою, UA→US, 1/2", chk.p1.join() === "true,ua2en,check,1", chk.p1.join());
+  t("перевірка 2 — через 1000-1500 фраз, 2/2", chk.at2 >= 1000 && chk.at2 <= 1500 && chk.p2.join() === "true,2", chk.at2 + " " + chk.p2.join());
+  t("після 2 перевірок — вивчено в обох, більше не трапляється", chk.done.a === "learned" && chk.done.b === "learned" && !chk.done.chk, JSON.stringify(chk.done));
+  t("«ще вчу» на перевірці → випала зі «Знаю», повтор у US→UA за 30-70 фраз", chk.fail.a === "learning" && chk.fail.b === "queue" && !chk.fail.chk && chk.fail.rep >= 30 && chk.fail.rep <= 70, JSON.stringify(chk.fail));
   t("частка повторів росте з кількістю «вчу» (0 / 50% / стеля 85%)", chk.p[0] === 0 && chk.p[1] === 0.5 && chk.p[2] === 0.85, chk.p.join("/"));
 
   // ── 8. Список: лічильники оновились, кнопка «Тренувати» рахує без вивчених ──
