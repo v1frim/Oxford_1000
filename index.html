@@ -11523,8 +11523,8 @@ function exprWhen(en, stage, D) {
   if (at === undefined) return null;
   return at <= n ? "зараз" : "через " + (at - n) + " " + plural(at - n, "фразу", "фрази", "фраз");
 }
-// ручна зміна етапу кліком у списку (без XP): Нові → Вчу → Вивчено → Нові; з перевірки — одразу «Вивчено»
-const EXPR_STAGE_CYCLE = { new:"learn", learn:"done", chk1:"done", chk2:"done", done:"new" };
+// ручна зміна етапу кліком у списку (без XP): Нові → Вчу → Вивчено → Нові; з перевірки — у «Вчу» (забрати зі «Знаю», 30.11.2026)
+const EXPR_STAGE_CYCLE = { new:"learn", learn:"done", chk1:"learn", chk2:"learn", done:"new" };
 function exprSetStage(en, stage) {
   if (stage === "new")   { setExprStatus(en, "queue", "en2ua"); setExprStatus(en, "queue", "ua2en"); }
   if (stage === "learn") { setExprStatus(en, "learning", "en2ua"); setExprStatus(en, "queue", "ua2en"); }
@@ -11682,7 +11682,7 @@ function renderExprList() {
         (x.note ? '<div class="ex-note">' + esc(x.note) + '</div>' : '') +
         '<div class="ex-src">' + srcLabel + '</div>' +
       '</div>' +
-      '<div><button class="ex-status ' + cls + '" data-act="cycle" data-id="' + escAttr(x.en) + '" title="Змінити етап вручну (без XP): Нові → Вчу → Вивчено → Нові">' +
+      '<div><button class="ex-status ' + cls + '" data-act="cycle" data-id="' + escAttr(x.en) + '" title="Змінити етап вручну (без XP): Нові → Вчу → Вивчено → Нові; з перевірки — назад у Вчу">' +
         EXPR_STAGES.find(s => s.key === g).label + '</button>' + (when ? '<span class="ex-when">' + esc(when) + '</span>' : '') + '</div>' +
     '</div>';
   }).join("") + '</div>';
