@@ -13875,7 +13875,7 @@ function qLogQuest(ts) {
   appendGamesLog(g);
   updateLatest(g);
   // ⏱ детальний журнал походу: кожен монстр (думав / картка / повторення / спроби) і кожен на арені
-  qSaveLog({ ts: g.ts, t0: Q.t0, dir: g.mode, time: ts.sec, n: ts.n, won: Q.won, fled: Q.fled.length, pts: Q.pts, answers: Q.answers,
+  qSaveLog({ ts: g.ts, t0: Q.t0, dir: g.mode, time: ts.sec, n: ts.n, won: Q.won, wonRep: Q.wonRep || 0, fled: Q.fled.length, pts: Q.pts, answers: Q.answers,
              xp: qXp(), xpBy: Q.xpBy, monsters: Q.mlog, arena: Q.alog,
              ...(Q.phr || Q.duo || Q.lh ? { phr: Q.phr, duo: Q.duo, lh: Q.lh, xPts: Q.xPts } : {}),   // сесія 65
              ...(Q.gpt ? { gpt: Q.gpt } : {}) });
@@ -13925,7 +13925,8 @@ function questFinal() {
     // Плитки — 4 в ряд (qc-fin), щоб «Словам походу» лишилось місця.
     '<div class="qc-stats qc-fin">' +
       // емодзі в плитках (сесія 66, за запитом: «не просто "1 фраза", а ще + 💬») — ті самі, що в шапці походу; стоять БІЛЯ ЧИСЛА («⚔️ 0» / правильних), не біля підпису — за запитом
-      '<div><b class="ok">⚔️ ' + Q.won + '</b>правильних</div><div><b class="bad">💨 ' + Q.fled.length + '</b>неправильних</div>' +
+      // 🔁 (01.12.2026, за запитом) під правильними — скільки з них повторені (не нові) слова, як у шапці
+      '<div><b class="ok">⚔️ ' + Q.won + '</b>правильних' + qRepSub(Q.wonRep) + '</div><div><b class="bad">💨 ' + Q.fled.length + '</b>неправильних</div>' +
       '<div><b>👾 ' + (Q.won + Q.fled.length) + '</b>монстрів' + (left ? '<small class="qc-pts">🏟️ ' + left + ' чекають на наступний похід</small>' : '') + '</div>' +
       // 🌡️ і пункти, і ОЧКИ (сесія 63, за запитом «невідомо скільки очок дало»): +зароблені цим походом
       // (без залишку з минулого). «ще N до пункту» прибрано за запитом (01.11.2026) — на фіналі походу зайве.
@@ -13944,13 +13945,14 @@ function questFinal() {
 }
 // 💬 фрази й 🗺️ побічні квести — плитками на фіналі й у минулому поході (сесія 65); r — Q або запис журналу
 // 🎯 ТОЧНІСТЬ ПОХОДУ (14.11.2026, за запитом): правильні / усі монстри дороги, цілим відсотком; без монстрів — ""
+function qRepSub(n) { return n ? '<small class="qc-pts">🔁 ' + n + ' ' + plural(n, "повторене слово", "повторені слова", "повторених слів") + '</small>' : ''; }
 function qAccPct(won, fled) { const t = (won || 0) + (fled || 0); return t ? Math.round((won || 0) * 100 / t) : null; }
 function qAccTile(won, fled) { const p = qAccPct(won, fled); return p == null ? '' : '<div><b class="' + (p >= 80 ? 'ok' : p >= 60 ? '' : 'bad') + '">🎯 ' + p + '%</b>точність</div>'; }
 function qSideTiles(r) {
   const t = (ic, v, lab) => '<div><b>' + ic + ' ' + v + '</b>' + lab + '</div>';   // емодзі — біля числа, не біля підпису
-  // ⭐ скільки фраз перейшло у «Знаю» (06.11.2026, за запитом) — з кошика XP `phrK` (рахує нарахування «у Знаю»)
+  // ✓ скільки фраз перейшло у «Знаю» (06.11.2026, за запитом) — з кошика XP `phrK` (рахує нарахування «у Знаю»); з 01.12 — ✓, як у шапці
   const phrK = (r.xpBy && r.xpBy.phrK && r.xpBy.phrK.n) || 0;
-  return (r.phr ? t("💬", r.phr, plural(r.phr, "фраза", "фрази", "фраз") + (phrK ? '<small class="qc-pts">⭐ ' + phrK + ' у «Знаю»</small>' : '')) : '') +
+  return (r.phr ? t("💬", r.phr, plural(r.phr, "фраза", "фрази", "фраз") + (phrK ? '<small class="qc-pts"><span style="color:#7be07b">✓</span> ' + phrK + ' у «Знаю»</small>' : '')) : '') +
     (r.duo || r.lh ? t("🗺️", (r.duo || 0) + (r.lh || 0), plural((r.duo || 0) + (r.lh || 0), "квест", "квести", "квестів") + '<small class="qc-pts">' +
       [r.duo ? "🦉 Duolingo " + r.duo : "", r.lh ? "📚 LingoHut " + r.lh : ""].filter(Boolean).join(" · ") + '</small>') : '') +
     (r.gpt ? t("🤖", r.gpt, "GPT" + '<small class="qc-pts">XP уже враховано</small>') : '');   // лише показ (qGptUpd)
@@ -14000,7 +14002,7 @@ function openQuestRecord(ts) {
   // емодзі біля числа — як у фіналі походу (30.10.2026, за запитом «синхронізуй»)
   const tile = (ic, v, lab, cls) => '<div><b' + (cls ? ' class="' + cls + '"' : '') + '>' + ic + ' ' + v + '</b>' + lab + '</div>';
   let html = '<div class="qc-title">⚔️ Похід · ' + fmtDate(ts) + ' · ' + hm + (g && g.cefr ? ' · ' + cefrLabelHtml(g.cefr) : '') + '</div>' +
-    '<div class="qc-stats qc-fin">' + tile("⚔️", won, "правильних", "ok") + tile("💨", fled, "неправильних", "bad") + tile("👾", won + fled, "монстрів") +
+    '<div class="qc-stats qc-fin">' + tile("⚔️", won, "правильних" + qRepSub(r && r.wonRep), "ok") + tile("💨", fled, "неправильних", "bad") + tile("👾", won + fled, "монстрів") +
       qAccTile(won, fled) + (sec && sec.total ? tile("⏱", qFmtT(sec.total * 1000), "тривалість") : '') +
       (r && r.xp != null ? tile("⚡", '+' + r.xp, "XP", "xp") : '') + (r && r.arena ? tile("🏟️", r.arena.length, "добито на арені") : '') + (r ? tile("📋", r.pts + (r.xPts || 0), "пунктів «Плани»") : '') + (r ? qSideTiles(r) : '') + '</div>';
   if (sec && n) {
