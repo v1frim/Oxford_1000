@@ -2741,6 +2741,7 @@ let correctionTimer = null;
 // відкриває модалку напрямку (сесія 35).
 // Сесія 44: кнопок напрямку/лаунчерів на старті більше НЕМА — набір і напрямок
 // обираються в модалці «Тренування». Підсвічувати лишилось тільки English-only.
+const EN_ONLY_MODES = new Set(["en-def", "en-syn", "en-ant", "en-cloze", "en-irr"]);
 const MODE_BTNS  = { "en-def": btnEnDef, "en-syn": btnEnSyn, "en-ant": btnEnAnt, "en-cloze": btnEnCloze, "en-irr": btnEnIrr };
 const MODE_HINTS = {
   "ua-en":    "Перекладіть англійською:",
@@ -3828,7 +3829,10 @@ function recordAnswer(userVal, status) {
     // today's mistakes. User wants tainted words to stay for further review.
     if (reviewTaintedIndices) reviewTaintedIndices.add(currentWordIndex);
     if (mode === "en-irr") { if (!reviewRemaining) irrMark(currentWordIndex, false); }   // 🔤 картка лишається у «Знаю»
-    else if (!reviewRemaining) updateMastery(currentWordIndex, false);
+    // 📖🔁↔📝 (01.12.2026, за запитом) English-only режими (Def/Syn/Ant/Cloze) НЕ викидають слово зі «Знаю»: помилка
+    // зараховується (рахунок гри, помилки дня), але mastery слова зі «Знаю» не мінусується — як і в поході (qTaskMiss).
+    // Слово ще не у «Знаю» — як було (серія з нуля).
+    else if (!reviewRemaining && !(EN_ONLY_MODES.has(mode) && isKnownIdx(currentWordIndex))) updateMastery(currentWordIndex, false);
   }
   updateWrongBadge();   // live ✗N = неправильні + пропущені, у всіх режимах
 }
