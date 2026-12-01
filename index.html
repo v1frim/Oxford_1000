@@ -409,7 +409,7 @@
   #daily-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
   #daily-row > * { min-width: 0; }
   #duo-wrap, #songsess-wrap, #lh-btn, #expr-btn, #movie-wrap, #daily-row #gpt-wrap { grid-column: span 2; }
-  #eng-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #eng-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
   #daily-row button, #eng-row button {
     width: 100%; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.11);
     color: #fff; border-radius: 12px; padding: 9px 6px; font-size: 12px;
@@ -2227,6 +2227,7 @@
         <button id="btn-en-syn" class="mode-btn">🔁 Syn<small>синоніми</small></button>
         <button id="btn-en-ant" class="mode-btn">↔ Ant<small>антоніми</small></button>
         <button id="btn-en-cloze" class="mode-btn">📝 Cloze<small>в реченні</small></button>
+        <button id="btn-en-irr" class="mode-btn" title="Неправильні дієслова: see → saw, seen">🔤 Irr<small>дієслова</small></button>
       </div>
     </div>
     </div>
@@ -2587,6 +2588,7 @@ const tabAll         = document.getElementById("tab-all");
 const tabBad         = document.getElementById("tab-bad");
 const btnEnDef       = document.getElementById("btn-en-def");
 const btnEnSyn       = document.getElementById("btn-en-syn");
+const btnEnIrr       = document.getElementById("btn-en-irr");
 const btnEnAnt       = document.getElementById("btn-en-ant");
 const btnEnCloze     = document.getElementById("btn-en-cloze");
 const correctionEl   = document.getElementById("correction");
@@ -2717,18 +2719,37 @@ let correctionTimer = null;
 // відкриває модалку напрямку (сесія 35).
 // Сесія 44: кнопок напрямку/лаунчерів на старті більше НЕМА — набір і напрямок
 // обираються в модалці «Тренування». Підсвічувати лишилось тільки English-only.
-const MODE_BTNS  = { "en-def": btnEnDef, "en-syn": btnEnSyn, "en-ant": btnEnAnt, "en-cloze": btnEnCloze };
+const MODE_BTNS  = { "en-def": btnEnDef, "en-syn": btnEnSyn, "en-ant": btnEnAnt, "en-cloze": btnEnCloze, "en-irr": btnEnIrr };
 const MODE_HINTS = {
   "ua-en":    "Перекладіть англійською:",
   "en-ua":    "Перекладіть українською:",
   "en-def":   "Напишіть слово за визначенням:",
   "en-syn":   "Напишіть синонім слова:",
   "en-ant":   "Напишіть антонім слова:",
-  "en-cloze": "Заповніть пропуск у реченні:"
+  "en-cloze": "Заповніть пропуск у реченні:",
+  "en-irr":   "Напишіть 2-гу і 3-тю форми через пробіл:"
 };
 
 // Build valid word pools for EN→EN modes
 function buildEnDefPool()   { return WORDS.map((_,i)=>i).filter(i=>DEFS[getEn(WORDS[i])[0]]); }
+// 🔤 НЕПРАВИЛЬНІ ДІЄСЛОВА (сесія 79): індекс картки-дієслова → { v1, v2[], v3[], ua } з IRREGULAR_VERBS (dict.js).
+// Картка: спершу `to v1`, інакше `v1` з дієслівним укр. глосом (-ти/-тися/-ться). Нема — дієслово в гру не йде.
+let _irrMap = null;
+function irrVerbMap() {
+  if (_irrMap) return _irrMap;
+  _irrMap = new Map();
+  const isVerbUa = u => /(ти|тися|тись|ться)(\s*\(.*\))?$/.test(String(u || ""));
+  (typeof IRREGULAR_VERBS !== "undefined" ? IRREGULAR_VERBS : []).forEach(v => {
+    let i = WORDS.findIndex(w => getEn(w).includes("to " + v.v1));
+    if (i < 0) i = WORDS.findIndex(w => getEn(w).includes(v.v1) && isVerbUa(getUa(w)[0]));
+    if (i >= 0 && !_irrMap.has(i)) _irrMap.set(i, v);
+  });
+  return _irrMap;
+}
+function irrVerbOf(idx) { return irrVerbMap().get(idx) || null; }
+function irrUa(idx) { const v = irrVerbOf(idx); return v && v.ua ? v.ua : getUa(WORDS[idx])[0]; }
+function irrAnswer(v) { return v.v2.join("/") + " – " + v.v3.join("/"); }
+function buildEnIrrPool()   { return [...irrVerbMap().keys()]; }
 function buildEnSynPool()   { return WORDS.map((_,i)=>i).filter(i=>{ const e=getEn(WORDS[i])[0]; return SYNS[e] && SYNS[e].length > 0; }); }
 function buildEnAntPool()   { return WORDS.map((_,i)=>i).filter(i=>{ const e=getEn(WORDS[i])[0]; return ANTS[e] && ANTS[e].length > 0; }); }
 // ── CLOZE: пропуск у реченні (25–26.11.2026, за запитом «адаптуй Cloze під нові слова») ──
@@ -2906,6 +2927,7 @@ function nextWord() {
   currentWord = WORDS[currentWordIndex];
   wordDisplay.classList.remove("multiline");
   modeHintEl.textContent = MODE_HINTS[mode] || "";   // оновлюємо щослова — для міксу та випадкових повторень
+  answerEl.placeholder = "Переклад";   // 🔤 en-irr ставить свій нижче — інші режими повертають звичайний
   if (currentExtra && !reviewRemaining) modeHintEl.textContent += " · ⭐ рідкісне слово " + cefrLvName(currentExtra);
   else if (!reviewRemaining && isKnownIdx(currentWordIndex)) modeHintEl.textContent += " · ✓ повторення зі «Знаю»";
 
@@ -2936,6 +2958,12 @@ function nextWord() {
     currentShown = enWord;
     wordDisplay.textContent = enWord;
     wordTrans.textContent = "";
+  } else if (mode === "en-irr") {
+    const v = irrVerbOf(currentWordIndex);
+    currentShown = v ? v.v1 : getEn(currentWord)[0].replace(/^to /, "");
+    wordDisplay.textContent = currentShown;
+    wordTrans.textContent = irrUa(currentWordIndex);
+    answerEl.placeholder = "2-га і 3-тя форми: saw seen";
   } else if (mode === "en-cloze") {
     const enWord = getEn(currentWord)[0];
     const uaWord = getUa(currentWord)[0];
@@ -3099,6 +3127,11 @@ function isCorrect(input) {
     const dh = x => x.replace(/[-\s]+/g, " ").trim();
     return !cands.length && /[-\s]/.test(inpNorm) &&
       getEn(currentWord).concat(currentWord.enAlt || []).some(e => dh(normEn(e)) === dh(inpNorm));
+  } else if (mode === "en-irr") {
+    // 🔤 дві форми через пробіл/кому: V2 і V3; будь-який варіант зі списку (was/were, gotten/got)
+    const v = irrVerbOf(currentWordIndex);
+    const t = inp.split(/[\s,;/–-]+/).filter(Boolean);
+    return !!v && t.length === 2 && v.v2.includes(t[0]) && v.v3.includes(t[1]);
   } else if (mode === "en-def" || mode === "en-cloze") {
     // Відповідь — саме англійське слово. + enAlt: Cloze може ставити пропуск на місці синоніма картки
     return getEn(currentWord).concat(currentWord.enAlt || []).some(e => normEn(e) === inpNorm);
@@ -3426,6 +3459,9 @@ function getCorrectAnswer() {
     // читається, а всі вони лишаються прийнятними відповідями (сесія 54).
     const CAP = 3;
     return uniq.length > CAP ? uniq.slice(0, CAP).join(" / ") + " …" : uniq.join(" / ");
+  } else if (mode === "en-irr") {
+    const v = irrVerbOf(currentWordIndex);
+    return v ? irrAnswer(v) : "";
   } else if (mode === "en-def" || mode === "en-cloze") {
     return getEn(currentWord).join(" / ");
   } else if (mode === "en-syn") {
@@ -3443,7 +3479,9 @@ function showCorrection(answer) {
   const uaWord = getUa(currentWord)[0];
   // For Def/Cloze: append UA translation so user sees both word and meaning.
   // For Syn/Ant/ua-en: wrap each EN word with hover/TTS spans so user can click to hear & hover for translation.
-  if ((mode === "en-def" || mode === "en-cloze") && uaWord) {
+  if (mode === "en-irr") {
+    corrAnswerEl.innerHTML = esc(currentShown + " – " + answer) + " — " + esc(irrUa(currentWordIndex));
+  } else if ((mode === "en-def" || mode === "en-cloze") && uaWord) {
     corrAnswerEl.innerHTML = wrapSentence(answer) + " — " + esc(uaWord);
   } else if (mode === "en-syn" || mode === "en-ant" || mode === "ua-en") {
     corrAnswerEl.innerHTML = wrapEnWord(answer);
@@ -3981,12 +4019,12 @@ function startGame(pool, opts) {
     sourcePool = timedPool;
   } else if (activePool) {
     sourcePool = activePool;
-  } else if (mode === "en-def" || mode === "en-syn" || mode === "en-ant" || mode === "en-cloze") {
+  } else if (mode === "en-def" || mode === "en-syn" || mode === "en-ant" || mode === "en-cloze" || mode === "en-irr") {
     // ⚠️ English-only ЗВАЖАЮТЬ на набір з «⚙️ Режим» (26.11.2026, за запитом): раніше брали всі слова з
     // даними — при A1+A2+B1 Cloze підсовував C2. Перетин із trainPool(); якщо він порожній (Syn/Ant/Def
     // мають дані майже лише для A1–A2) — граємо по всіх словах режиму, ніж показати порожню гру.
     const all = mode === "en-def" ? buildEnDefPool() : mode === "en-syn" ? buildEnSynPool()
-              : mode === "en-ant" ? buildEnAntPool() : buildEnClozePool();
+              : mode === "en-ant" ? buildEnAntPool() : mode === "en-irr" ? buildEnIrrPool() : buildEnClozePool();
     const tp = trainPool();
     if (tp) { const inSet = new Set(tp); const f = all.filter(i => inSet.has(i)); sourcePool = f.length ? f : all; }
     else sourcePool = all;
@@ -5957,6 +5995,8 @@ function renderList() {
       pair = wrapSentence(r.enWord) + " — " + esc(r.uaWord);
     } else if (r.mode === "en-syn" || r.mode === "en-ant") {
       pair = wrapSentence(r.shown) + " = " + wrapSentence(r.correct);
+    } else if (r.mode === "en-irr") {
+      pair = esc(r.shown + " – " + r.correct) + (r.uaWord ? " — " + esc(r.uaWord) : "");
     } else if (r.mode === "ua-en") {
       pair = esc(r.shown) + " = " + wrapEnWord(r.correct);
     } else if (r.mode === "en-ua") {
@@ -6112,7 +6152,7 @@ document.addEventListener("mouseover", e => {
 });
 
 // English-only: клік = одразу гра (кнопка «Почати» тепер веде в модалку «Тренування»)
-[["en-def",btnEnDef],["en-syn",btnEnSyn],["en-ant",btnEnAnt],["en-cloze",btnEnCloze]]
+[["en-def",btnEnDef],["en-syn",btnEnSyn],["en-ant",btnEnAnt],["en-cloze",btnEnCloze],["en-irr",btnEnIrr]]
   .forEach(([m,btn]) => btn.addEventListener("click", () => { setMode(m); startGame(); }));
 
 // ── «Чисте» натискання Shift = цикл режимів ──
@@ -6255,8 +6295,8 @@ document.addEventListener("keydown", e => {
       // озвучує англійське слово (це не чит). Та сама логіка, що й кнопка 🔊:
       // en-ua → показане англ слово; решта → правильне англ слово getEn()[0].
       speak((mode === "en-ua") ? currentShown : getEn(currentWord)[0]);
-    } else if (mode === "en-ua" || mode === "en-syn" || mode === "en-ant") {
-      // Питання активне: озвучуємо ЛИШЕ ПОКАЗАНЕ англ слово (en-ua/syn/ant).
+    } else if (mode === "en-ua" || mode === "en-syn" || mode === "en-ant" || mode === "en-irr") {
+      // Питання активне: озвучуємо ЛИШЕ ПОКАЗАНЕ англ слово (en-ua/syn/ant; en-irr — 1-ша форма).
       // У ua-en/def/cloze англ слово — прихована ВІДПОВІДЬ, Tab мовчить.
       speak(currentShown);
     }
@@ -7655,6 +7695,7 @@ function modeValidPool() {
   if (mode === "en-syn")   return buildEnSynPool();
   if (mode === "en-ant")   return buildEnAntPool();
   if (mode === "en-cloze") return buildEnClozePool();
+  if (mode === "en-irr")   return buildEnIrrPool();
   return [...Array(WORDS.length).keys()];
 }
 let catModalCat = null;
@@ -8659,7 +8700,8 @@ function renderGameRow(s, cls, rank, ctx) {
       "en-def":   "Definition",
       "en-syn":   "Synonym",
       "en-ant":   "Antonym",
-      "en-cloze": "Cloze"
+      "en-cloze": "Cloze",
+      "en-irr":   "Irregular"
     };
     // ⚠️ `wrong` — САМ значок, без підпису (сесія 51, за запитом «можна просто скоротити
     // до 🔁»): рядок і так має дату й рахунок, а довгий підпис їх підтискав.
