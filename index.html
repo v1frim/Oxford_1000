@@ -1952,7 +1952,7 @@
   .qf-w.say:hover { text-decoration: underline dotted; }
   .qf-row:not(:first-child) { opacity: .78; }
   .qf-w { font-weight: 700; margin-right: 2px; }
-  .q-hud-sub { font-size: .82em; font-weight: 600; opacity: .8; }   /* (🔁 N) / (⭐ N) у шапці походу */
+  .q-hud-sub { font-size: .82em; font-weight: 600; opacity: .8; }   /* (🔁 N) / (✓ N) у шапці походу */
   .qf-sep { opacity: .55; margin: 0 -2px; }   /* 🔁 smart / clever — синонім і дописане в одному рядку */
   .qf-w.qf-blur { filter: blur(5px); user-select: none; }   /* 🙈 слово-відповідь під час повтору */
   .qf-it { color: #06d6a0; } .qf-it.neg { color: #ff8a8a; } .qf-it.zero { color: rgba(255,255,255,.5); }
@@ -12776,15 +12776,15 @@ function qXp() { return Q ? Math.max(0, loadXp() - Q.xp0) : 0; }   // реаль
 function qHud() {
   if (!Q) return;
   qEl("q-hud-stats").innerHTML =
-    // (01.12.2026, за запитом) у дужках: 🔁 скільки перемог — над уже знайомими словами (не новими); ⭐ фраз у «Знаю»
+    // (01.12.2026, за запитом) у дужках: 🔁 скільки перемог — над уже знайомими словами (не новими); ✓ фраз у «Знаю» (як у «Загальній статистиці»)
     '<span class="ok" title="Правильних — монстрів переможено з першої спроби' + (Q.wonRep ? '; 🔁 ' + Q.wonRep + ' з них — повторені слова (не нові)' : '') + '">⚔️ ✓ <b>' + Q.won + '</b>' +
       (Q.wonRep ? ' <small class="q-hud-sub">(🔁 ' + Q.wonRep + ')</small>' : '') + '</span>' +
     '<span class="bad" title="Неправильних — від стількох монстрів утік (чекають на арені)">💨 ✗ <b>' + Q.fled.length + '</b></span>' +
     (Q.arena ? '<span title="Добито на арені">🏟️ <b>' + Q.arenaWon + '</b></span>' : '') +
     // ⭐ у «Знаю» — те саме джерело, що плитка «у «Знаю»» на фіналі (сесія 65, за запитом)
     ((n => n ? '<span title="Слів перейшло у «Знаю» за цей похід">⭐ <b>' + n + '</b></span>' : '')(((loadLastGameTrans() || {}).k || []).length)) +
-    (Q.phr ? '<span title="Фраз «Вирази і сленг» у цьому поході' + (Q.phrK ? '; ⭐ ' + Q.phrK + ' з них — у «Знаю»' : '') + '">💬 <b>' + Q.phr + '</b>' +
-      (Q.phrK ? ' <small class="q-hud-sub">(⭐ ' + Q.phrK + ')</small>' : '') + '</span>' : '') +
+    (Q.phr ? '<span title="Фраз «Вирази і сленг» у цьому поході' + (Q.phrK ? '; ✓ ' + Q.phrK + ' з них — у «Знаю»' : '') + '">💬 <b>' + Q.phr + '</b>' +
+      (Q.phrK ? ' <small class="q-hud-sub">(<span style="color:#7be07b">✓</span> ' + Q.phrK + ')</small>' : '') + '</span>' : '') +
     (Q.duo + Q.lh ? '<span title="Побічних квестів: Duolingo ' + Q.duo + ' · LingoHut ' + Q.lh + '">🗺️ <b>' + (Q.duo + Q.lh) + '</b></span>' : '') +
     '<span title="XP за похід (разом із бонусами за переходи Нові → Вивчаю → Знаю)">⚡ +' + qXp() + '</span>' +
     qPtsHtml();
@@ -13012,7 +13012,7 @@ function qPhraseRate(status) {
   const P = Q.phrase; if (!P || !P.open) return;
   const prev = exprRateStatus(P.c.en, status, P.dir);   // 🔎 перевірка «Знаю» / випадання — там
   const know = status === "learned" && prev !== "learned";
-  if (know) Q.phrK = (Q.phrK || 0) + 1;   // ⭐ фраз у «Знаю» за похід — для шапки
+  if (know) Q.phrK = (Q.phrK || 0) + 1;   // ✓ фраз у «Знаю» за похід — для шапки
   if (know) { awardExprXp("k"); qFloat("+" + EXPR_KNOW_XP + " XP", "xp", 50); }
   Q.lastEn = P.c.en;   // Tab на дорозі після фрази — озвучує її
   qFeedRaw("💬 " + P.c.en, [[EXPR_CARD_XP, "фраза"]].concat(know ? [[EXPR_KNOW_XP, "у «Знаю»"]] : status === "learning" ? [[0, P.kind === "check" ? "випало зі «Знаю»" : "ще вчу"]] : []));
