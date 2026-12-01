@@ -61,6 +61,17 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   await p.evaluate(() => { setMode("en-ua"); });
   t("інші режими повертають плейсхолдер «Переклад»", await p.evaluate(() => { nextWord && nextWord(); return answerEl.placeholder; }) === "Переклад");
 
+  // 01.12: прогрес форм — окремо (oxford_irr_v1); помилка у формах НЕ викидає картку зі «Знаю»
+  const sep = await p.evaluate(() => {
+    const i = [...irrVerbMap()].find(([, v]) => v.v1 === "go")[0];
+    for (let k = 0; k < 3; k++) updateMastery(i, true);
+    setMode("en-irr"); currentWordIndex = i; currentWord = WORDS[i]; currentShown = "go"; irrGot = []; awaitingAfterWrong = false;
+    recordAnswer("goed goed", "wrong");
+    return { known: isKnownIdx(i), irr: loadIrr().go, backup: BACKUP_KEYS.includes("oxford_irr_v1") };
+  });
+  t("помилка у формах: картка лишається у «Знаю», серія форм — 0", sep.known && sep.irr && sep.irr.s === 0 && sep.irr.w === 1, JSON.stringify(sep));
+  t("ключ oxford_irr_v1 — у бекапі", sep.backup);
+
   console.log(bad.length ? "❌ " + bad.length + " помилок:\n" + bad.map(x => "   • " + x).join("\n") : "");
   console.log("✅ " + ok.length + " перевірок пройдено");
   console.log(errs.length ? "❌ помилки сторінки:\n" + errs.join("\n") : "✅ 0 помилок сторінки");

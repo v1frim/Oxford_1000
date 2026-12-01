@@ -2825,6 +2825,18 @@ function irrTryStep(val) {
   irrGot[k] = t; answerEl.value = ""; irrLastAuto = Date.now(); irrRender();
   return true;
 }
+// 🔤 ПРОГРЕС ФОРМ — ОКРЕМО ВІД КАРТКИ (01.12.2026, за запитом: «можу знати 1-шу форму, а 2 наступні — ні»).
+// `oxford_irr_v1` = { v1: { s: серія правильних, c: правильних, w: помилок } }; форми «вивчені» — s ≥ 3 (як «Знаю»).
+// Режим Irr НЕ чіпає mastery картки-дієслова: помилка у формах не викидає to see зі «Знаю». Ключ — у BACKUP_KEYS.
+const IRR_KEY = "oxford_irr_v1";
+function loadIrr() { try { return JSON.parse(localStorage.getItem(IRR_KEY) || "{}"); } catch (e) { return {}; } }
+function irrMark(idx, ok) {
+  const v = irrVerbOf(idx); if (!v) return;
+  const all = loadIrr(), r = all[v.v1] || (all[v.v1] = { s: 0, c: 0, w: 0 });
+  if (ok) { r.s++; r.c++; } else { r.s = 0; r.w++; }
+  localStorage.setItem(IRR_KEY, JSON.stringify(all));
+}
+function irrFormsKnown(idx, all) { const v = irrVerbOf(idx), r = v && (all || loadIrr())[v.v1]; return !!r && r.s >= 3; }
 function buildEnIrrPool()   { return [...irrVerbMap().keys()]; }
 function buildEnSynPool()   { return WORDS.map((_,i)=>i).filter(i=>{ const e=getEn(WORDS[i])[0]; return SYNS[e] && SYNS[e].length > 0; }); }
 function buildEnAntPool()   { return WORDS.map((_,i)=>i).filter(i=>{ const e=getEn(WORDS[i])[0]; return ANTS[e] && ANTS[e].length > 0; }); }
@@ -3779,7 +3791,8 @@ function recordAnswer(userVal, status) {
     } else {
       addXp(1);
       const mTarget = masteryTargetIndex(userVal);
-      updateMastery(mTarget, true);                        // ua-en: прогрес введеному слову
+      if (mode === "en-irr") irrMark(currentWordIndex, true);   // 🔤 прогрес форм — окремо, картку не чіпаємо
+      else updateMastery(mTarget, true);                   // ua-en: прогрес введеному слову
       synPending = isSynonymHit(mTarget, currentWordIndex); // 🔁 → дограти очікуване (submitAnswer/handleInput)
       if (mTarget !== currentWordIndex) schedTouch(currentWordIndex);   // показану картку — не завтра
       // підмішане боргове слово вгадане — борг закрито (одного разу досить)
@@ -3814,7 +3827,8 @@ function recordAnswer(userVal, status) {
     // In review: mark this word so even a later 3-correct won't remove it from
     // today's mistakes. User wants tainted words to stay for further review.
     if (reviewTaintedIndices) reviewTaintedIndices.add(currentWordIndex);
-    if (!reviewRemaining) updateMastery(currentWordIndex, false);
+    if (mode === "en-irr") { if (!reviewRemaining) irrMark(currentWordIndex, false); }   // 🔤 картка лишається у «Знаю»
+    else if (!reviewRemaining) updateMastery(currentWordIndex, false);
   }
   updateWrongBadge();   // live ✗N = неправильні + пропущені, у всіх режимах
 }
@@ -4121,6 +4135,10 @@ function startGame(pool, opts) {
   // й English-only лишаються повним шафлом заданого пулу (він і так вузький).
   schedThisGame = !!opts.sched && !activePool;
   shuffledIndices = schedThisGame ? buildSchedQueue(sourcePool) : shuffle([...sourcePool]);
+  if (mode === "en-irr" && !activePool) {   // 🔤 спершу дієслова з ще не вивченими формами, вивчені (серія ≥ 3) — у кінці
+    const all = loadIrr();
+    shuffledIndices = shuffledIndices.filter(i => !irrFormsKnown(i, all)).concat(shuffledIndices.filter(i => irrFormsKnown(i, all)));
+  }
   shufflePos = 0;
   gameExtra = (timedPoolTag && timedPoolTag.indexOf("cefr:") === 0) ? extraInit() : null;   // ⭐ лише гра рівнями
   recentIndices = [];   // анти-повтор рахується в межах ОДНІЄЇ гри
@@ -6852,7 +6870,7 @@ const BACKUP_KEYS = [
   "oxford_expr_status_v1","oxford_games_log_v1","oxford_movies_v1","oxford_mastery_trans_v1","oxford_words_added_v1",
   "oxford_self_reviews_v1","oxford_due_v1","oxford_day_wrong_v1",
   "oxford_expr_status_ua_v1","oxford_expr_xp_v1","oxford_seen_v1","oxford_quest_arena_v1","oxford_quest_log_v1","oxford_quest_carry_v1","oxford_quest_side_v1",
-  "oxford_expr_due_v1"
+  "oxford_expr_due_v1","oxford_irr_v1"
 ];
 const BACKUP_IDB = "oxford_backup";
 const BACKUP_IDB_STORE = "handles";
@@ -13227,11 +13245,16 @@ function qSideSkip() { if (!Q || !Q.sideQ) return; Q.sideQ = null; qEl("q-card")
 // Кидок ОДИН на всі режими: сума ймовірностей ≤ 1. Разом 60% монстрів-«Знаю» (по 15% на кожен режим; 01.12.2026; 29.11 — по 10%, ще раніше по 7,5%).
 // 28.11.2026 (за запитом): рівно 30%, порівну на 4 режими. Було: Cloze 20 + Def/Syn/Ant по 5 (27.11.2026).
 const QUEST_EN_CHANCE = window.__QUEST_EN_CHANCE || { "en-cloze": 0.15, "en-def": 0.15, "en-syn": 0.15, "en-ant": 0.15 };   // тести підставляють свої (addInitScript)
-const QUEST_EN_TAG = { "en-cloze": "📝 Cloze", "en-def": "📖 Def", "en-syn": "🔁 Syn", "en-ant": "↔ Ant" };
-const QUEST_EN_TITLE = { "en-cloze": "слово зі «Знаю» в реченні", "en-def": "слово зі «Знаю» за тлумаченням", "en-syn": "синонім до слова зі «Знаю»", "en-ant": "антонім до слова зі «Знаю»" };
+const QUEST_EN_TAG = { "en-cloze": "📝 Cloze", "en-def": "📖 Def", "en-syn": "🔁 Syn", "en-ant": "↔ Ant", "en-irr": "🔤 Irr" };
+const QUEST_EN_TITLE = { "en-cloze": "слово зі «Знаю» в реченні", "en-def": "слово зі «Знаю» за тлумаченням", "en-syn": "синонім до слова зі «Знаю»", "en-ant": "антонім до слова зі «Знаю»", "en-irr": "форми неправильного дієслова зі «Знаю»" };
+// 🔤 (01.12.2026, за запитом) неправильне дієслово зі «Знаю» — ОКРЕМИЙ кидок ПЕРШИМ: 50% просить форми (минулий + 3-тя),
+// інакше — звичайний кидок Cloze/Def/Syn/Ant. Окремо, бо сума QUEST_EN_CHANCE уже 60% (+50% > 1).
+const QUEST_IRR_CHANCE = window.__QUEST_IRR_CHANCE != null ? window.__QUEST_IRR_CHANCE : 0.5;
 // → { task, text } або null. text — промпт завдання (речення з пропуском / тлумачення / саме слово)
 function qEnTask(idx) {
   if (Q.extraL || !isKnownIdx(idx)) return null;
+  const iv = irrVerbOf(idx);
+  if (iv && Math.random() < QUEST_IRR_CHANCE) return { task: "en-irr", text: iv.v1 };
   let r = Math.random();
   for (const m in QUEST_EN_CHANCE) {
     const p = QUEST_EN_CHANCE[m] || 0;
@@ -13256,6 +13279,7 @@ function qFight(noPhrase) {
   // 📝 англійське завдання: глобали гри — як у режимі en-cloze (isCorrect приймає en + enAlt картки)
   Q.cur = en ? { idx, dir, shown: qAsk(idx, "en-ua"), task: en.task, text: en.text } : { idx, dir, shown: qAsk(idx, dir) };
   if (en) mode = en.task;
+  if (en && en.task === "en-irr") { irrGot = []; Q.cur.got = irrGot; }   // 🔤 форми, вже вписані цьому монстру
   Q.mon = qSpawnMonster(idx, Q.side);
   if (Q.extraL) { Q.mon.classList.add("extra"); Q.mon.title = "⭐ рідкісне слово з рівня поза вибором · " + cefrLvName(Q.extraL); }
   else if (isKnownIdx(idx)) { Q.mon.classList.add("known"); Q.mon.title = "✓ повторення слова зі «Знаю»"; }
@@ -13263,7 +13287,8 @@ function qFight(noPhrase) {
   if (en) {
     Q.mon.classList.add("task");
     Q.mon.title = QUEST_EN_TAG[en.task] + " — " + QUEST_EN_TITLE[en.task];
-    Q.mon.querySelector(".qm-word").innerHTML = '<span class="qm-task">' + QUEST_EN_TAG[en.task] + '</span>' + clozeHtml(en.text);
+    if (en.task === "en-irr") qIrrBubble();
+    else Q.mon.querySelector(".qm-word").innerHTML = '<span class="qm-task">' + QUEST_EN_TAG[en.task] + '</span>' + clozeHtml(en.text);
   } else Q.mon.querySelector(".qm-word").textContent = Q.cur.shown;
   qRoadFitWord();
   Q.speedTo = 0;
@@ -13376,10 +13401,11 @@ function qMultiNext() {
 function qTaskMiss(val) {
   const c = Q.cur, t = c.task;
   schedTouch(c.idx);
+  if (t === "en-irr") irrMark(c.idx, false);   // 🔤 картка лишається у «Знаю», серія форм — з нуля
   qFeed(c.idx, [["0", "не вгадав · без штрафу"]], "fight");
   qHud();
-  c.taskLine = '<span class="qc-task">' + QUEST_EN_TAG[t] + '</span> ' +
-    (t === "en-def" ? "«" + esc(c.text) + "»" : wrapSentence(clozePlain(c.text))) + " → " + wrapEnWord(getEn(WORDS[c.idx])[0]);
+  c.taskLine = '<span class="qc-task">' + QUEST_EN_TAG[t] + '</span> ' + (t === "en-irr" ? irrResHtml(c.idx) :
+    (t === "en-def" ? "«" + esc(c.text) + "»" : wrapSentence(clozePlain(c.text))) + " → " + wrapEnWord(getEn(WORDS[c.idx])[0]));
   c.dir = "ua-en"; c.shown = qAsk(c.idx, "ua-en");
   Q.phase = "taskMiss";
   qT("study");
@@ -13562,7 +13588,29 @@ function qSynAnswer(val, auto) {
   qFeed(c.idx, [["0", "не дописав"]], "syn");   // у тому ж рядку, що й синонім (див. qFeed «syn»)
   Q.timer = setTimeout(() => { if (Q && Q.phase === "kill") qKillMon(900); }, 2800);
 }
+// 🔤 бульбашка монстра-дієслова: «eat → ate · …» (вписані форми зеленим)
+function qIrrBubble() {
+  const c = Q.cur, w = Q.mon && Q.mon.querySelector(".qm-word"); if (!w) return;
+  const f = x => x ? '<b style="color:#7be07b">' + esc(x) + '</b>' : '…';
+  w.innerHTML = '<span class="qm-task">' + QUEST_EN_TAG["en-irr"] + '</span>' + esc(c.text) + ' → ' + f(c.got[0]) + ' · ' + f(c.got[1]) +
+    '<small style="display:block;font-size:11px;opacity:.7;font-weight:600">' + esc(irrUa(c.idx)) + ' · минулий і 3-тя форма</small>';
+  qRoadFitWord();
+}
+// 🔤 перша вписана форма (будь-яка з двох) — у бульбашку, ще не перемога. true — оброблено.
+function qIrrStep(val) {
+  const c = Q.cur, v = irrVerbOf(c.idx), t = String(val || "").toLowerCase().trim();
+  if (!v || !t || /[\s,;]/.test(t) || c.got[0] || c.got[1]) return false;
+  const k = v.v2.includes(t) ? 0 : v.v3.includes(t) ? 1 : -1;
+  if (k < 0) return false;
+  c.got[k] = t; qAnswerEl.value = ""; irrLastAuto = Date.now(); qIrrBubble();
+  qSfx("hit");
+  return true;
+}
 function qFightAnswer(val, auto) {
+  if (Q.cur && Q.cur.task === "en-irr") {
+    if (!val.trim() && Date.now() - irrLastAuto < IRR_ENTER_GRACE) return;   // Enter одразу після вписаної форми — не «показати»
+    if (qIrrStep(val)) return;
+  }
   const ok = val.trim() !== "" && isCorrect(val);
   if (auto && !ok) return;                       // друк — лише автозарахування правильного
   const c = Q.cur;
@@ -13580,6 +13628,7 @@ function qFightAnswer(val, auto) {
     addXp(winXp); Q.won++;
     const t = masteryTargetIndex(val);
     const wasKnown = isKnownIdx(t);   // ДО updateMastery: слово вже було у «Знаю»
+    if (c.task === "en-irr") irrMark(c.idx, true);   // 🔤 прогрес форм
     updateMastery(t, true);
     if (t !== c.idx) schedTouch(c.idx);
     const bonus = loadXp() - xpA - winXp;
