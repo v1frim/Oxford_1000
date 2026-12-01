@@ -10,7 +10,7 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
 (async () => {
   const b = await chromium().launch({ executablePath: process.env.PW_CHROME || exe(), args:["--no-sandbox"] });
   const p = await b.newPage({ viewport:{width:1500,height:900} }); const errs=[];
-  p.addInitScript(() => { window.__QUEST_CHANCE = { phrase: 0, side: 0 }; });   // сесія 64: фраза/квест — випадкові, тут вимкнено
+  p.addInitScript(() => { window.__QUEST_CHANCE = { phrase: 0, side: 0 }; window.__QUEST_SIDE_MIN = { duo: 0, lh: 0 }; });   // 01.12: пороги 10/15 монстрів — окремо нижче   // сесія 64: фраза/квест — випадкові, тут вимкнено
   p.on("pageerror", e=>errs.push(e.message));
   p.on("console", m=>{ if (m.type()==="error") errs.push(m.text()); });
   await p.goto(PAGE); await p.evaluate(()=>localStorage.clear()); await p.reload(); await p.waitForTimeout(1200);
@@ -408,6 +408,17 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   const ph3 = await p.evaluate(() => { clearTimeout(Q.timer); QUEST_CHANCE.phrase = 1; qFight(); QUEST_CHANCE.phrase = 0; return Q.phrase.c.en; });
   await p.keyboard.press(" "); await p.waitForTimeout(100); await p.keyboard.press(" "); await p.waitForTimeout(150);
   t("💬 Пробіл, Пробіл — показати й «ще вчу»", await p.evaluate(en => getExprStatus(en, "en2ua") === "learning" && Q.phase === "walk", ph3));
+
+  // ⏳ 01.12.2026: Duolingo — лише після 10 монстрів, LingoHut — після 15 (QUEST_SIDE_MIN); тут перевіряємо самі пороги
+  const sideMin = await p.evaluate(() => {
+    const keep = Object.assign({}, QUEST_SIDE_MIN), log = Q.mlog, cd = QUEST_CHANCE.duo, cl = QUEST_CHANCE.lh;
+    QUEST_SIDE_MIN.duo = 10; QUEST_SIDE_MIN.lh = 15;
+    const at = (n, d, l) => { Q.mlog = Array(n).fill({}); QUEST_CHANCE.duo = d; QUEST_CHANCE.lh = l; return qSideRoll(); };
+    const r = [at(9, 1, 0), at(10, 1, 0), at(14, 0, 1), at(15, 0, 1) || "lh-done"];
+    Q.mlog = log; QUEST_CHANCE.duo = cd; QUEST_CHANCE.lh = cl; Object.assign(QUEST_SIDE_MIN, keep);
+    return r;
+  });
+  t("🗺️ Duolingo не раніше 10 монстрів, LingoHut — 15", sideMin[0] === null && sideMin[1] === "duo" && sideMin[2] === null && sideMin[3] !== null, sideMin.join(","));
 
   // 🗺️ ПОБІЧНИЙ КВЕСТ: пропозиція посеред паузи, Enter — битися далі; «Іти» → «Виконав» = заняття + бонус
   await p.evaluate(() => { clearTimeout(Q.timer); QUEST_CHANCE.duo = 1; Q.phase = "walk"; qWalk(); QUEST_CHANCE.duo = 0; });   // сесія 65: шанси duo/lh окремо
