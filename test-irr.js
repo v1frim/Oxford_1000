@@ -56,7 +56,7 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   await p.evaluate(() => { const i = [...irrVerbMap()].find(([, v]) => v.v1 === "see")[0]; currentWordIndex = i; currentWord = WORDS[i]; currentShown = "see"; });
   await p.fill("#answer", "seed seed"); await p.keyboard.press("Enter"); await p.waitForTimeout(400);
   const corr = await p.evaluate(() => (document.getElementById("correction-answer") || {}).textContent || "");
-  t("панель помилки: see – saw – seen — бачити", /see – saw – seen/.test(corr) && /бачити/.test(corr), corr);
+  t("панель помилки: 3 форми з підписами й перекладом", /Теперішній/.test(corr) && /saw/.test(corr) && /seen/.test(corr) && /бачив/.test(corr), corr);
 
   await p.evaluate(() => { setMode("en-ua"); });
   t("інші режими повертають плейсхолдер «Переклад»", await p.evaluate(() => { nextWord && nextWord(); return answerEl.placeholder; }) === "Переклад");

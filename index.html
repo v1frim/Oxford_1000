@@ -422,6 +422,15 @@
   .irr-row.on { opacity: 1; background: rgba(255,209,102,.12); box-shadow: inset 0 0 0 1px rgba(255,209,102,.45); }
   .irr-row.done { opacity: 1; }
   .irr-row.done b { color: #7be07b; }
+  /* 🔤 ті самі 3 форми з підписами в результатах і на панелі «Правильна відповідь» (irrResHtml) */
+  .irr-res { display: grid; gap: 1px; font-size: 13px; text-align: left; margin: 2px 0; }
+  .irr-res-row { display: grid; grid-template-columns: 86px auto 1fr; gap: 8px; align-items: baseline; }
+  .irr-res-row > span { opacity: .6; font-size: 11.5px; }
+  .irr-res-row b { color: #ffd166; font-weight: 700; white-space: nowrap; }
+  .irr-res-row i { font-style: normal; font-weight: 400; opacity: .55; font-size: 11.5px; }
+  .irr-res-row em { font-style: italic; opacity: .85; text-align: left; min-width: 0; }
+  .irr-res, .irr-res-row { min-width: 0; }
+  .irr-res.short .irr-res-row { grid-template-columns: 34px auto 1fr; gap: 6px; }
   #daily-row button, #eng-row button {
     width: 100%; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.11);
     color: #fff; border-radius: 12px; padding: 9px 6px; font-size: 12px;
@@ -2776,6 +2785,19 @@ function irrFormUa(idx, k) {
   const x = u ? u[k - 1] : "";
   return x && x[0] === "+" ? "(have) " + x.slice(1) : x;
 }
+// 3-тя форма = дієприкметник минулого часу: have + V3 (I have eaten — я (вже) з'їв) і пасив (was eaten — був з'їдений).
+// Майбутнього часу як форми нема: will + 1-ша форма (will eat — їстиму).
+const IRR_V3_LABEL = "3-тя (have…)";
+const IRR_V3_TIP = "3-тя форма — дієприкметник: have eaten = (вже) з'їв, was eaten = був з'їдений. Майбутнє — will + 1-ша форма (will eat).";
+function irrResHtml(idx, short) {   // short — вузький рядок результатів: «Теп. / Мин. / 3-тя»
+  const v = irrVerbOf(idx);
+  if (!v) return "";
+  const line = (lab, forms, k, tip) => '<div class="irr-res-row"' + (tip ? ' title="' + escAttr(tip) + '"' : '') + '><span>' + lab + '</span><b>' +
+    forms.map(f => { const ip = irrIpa(f); return '<span class="hw" data-say="' + escAttr(f) + '"' + (ip ? ' data-ipa="' + escAttr(ip) + '"' : '') + '>' + esc(f) + '</span>' + (ip ? ' <i>' + esc(ip) + '</i>' : ''); }).join(" / ") +
+    '</b><em>' + esc(irrFormUa(idx, k) || "") + '</em></div>';
+  return '<div class="irr-res' + (short ? ' short' : '') + '">' + line(short ? "Теп." : "Теперішній", [v.v1], 0) + line(short ? "Мин." : "Минулий", v.v2, 1) +
+    line(short ? "3-тя" : IRR_V3_LABEL, v.v3, 2, IRR_V3_TIP) + '</div>';
+}
 function irrRender() {
   const el = document.getElementById("irr-forms");
   const v = mode === "en-irr" ? irrVerbOf(currentWordIndex) : null;
@@ -2788,7 +2810,8 @@ function irrRender() {
         : '<b>…</b>') +
       '</div><em>' + esc(ua || "") + '</em></div>';
   };
-  el.innerHTML = row("Теперішній", v.v1, 0) + row("Минулий", irrGot[0], 1) + row("3-тя форма", irrGot[1], 2);
+  el.innerHTML = row("Теперішній", v.v1, 0) + row("Минулий", irrGot[0], 1) + row(IRR_V3_LABEL, irrGot[1], 2);
+  el.lastElementChild.title = IRR_V3_TIP;
   el.classList.remove("hidden");
   answerEl.placeholder = !irrGot[0] && !irrGot[1] ? "минулий або 3-тя форма…" : !irrGot[0] ? "минулий час…" : "3-тя форма…";
 }
@@ -3538,7 +3561,7 @@ function showCorrection(answer) {
   // For Def/Cloze: append UA translation so user sees both word and meaning.
   // For Syn/Ant/ua-en: wrap each EN word with hover/TTS spans so user can click to hear & hover for translation.
   if (mode === "en-irr") {
-    corrAnswerEl.innerHTML = esc(currentShown + " – " + answer) + " — " + esc(irrUa(currentWordIndex));
+    corrAnswerEl.innerHTML = irrResHtml(currentWordIndex) || esc(currentShown + " – " + answer);
   } else if ((mode === "en-def" || mode === "en-cloze") && uaWord) {
     corrAnswerEl.innerHTML = wrapSentence(answer) + " — " + esc(uaWord);
   } else if (mode === "en-syn" || mode === "en-ant" || mode === "ua-en") {
@@ -6058,7 +6081,7 @@ function renderList() {
     } else if (r.mode === "en-syn" || r.mode === "en-ant") {
       pair = wrapSentence(r.shown) + " = " + wrapSentence(r.correct);
     } else if (r.mode === "en-irr") {
-      pair = esc(r.shown + " – " + r.correct) + (r.uaWord ? " — " + esc(r.uaWord) : "");
+      pair = irrResHtml(r.wordIndex, true) || esc(r.shown + " – " + r.correct);   // 🔤 3 форми з підписами, транскрипцією й перекладом
     } else if (r.mode === "ua-en") {
       pair = esc(r.shown) + " = " + wrapEnWord(r.correct);
     } else if (r.mode === "en-ua") {
