@@ -12776,8 +12776,8 @@ function qXp() { return Q ? Math.max(0, loadXp() - Q.xp0) : 0; }   // реаль
 function qHud() {
   if (!Q) return;
   qEl("q-hud-stats").innerHTML =
-    // (01.12.2026, за запитом) у дужках: 🔁 скільки перемог — над уже знайомими словами (не новими); ✓ фраз у «Знаю» (як у «Загальній статистиці»)
-    '<span class="ok" title="Правильних — монстрів переможено з першої спроби' + (Q.wonRep ? '; 🔁 ' + Q.wonRep + ' з них — повторені слова (не нові)' : '') + '">⚔️ ✓ <b>' + Q.won + '</b>' +
+    // (01.12.2026, за запитом) у дужках: 🔁 скільки перемог — над словами, що вже були у «Знаю» (повторення; «Вивчаю» — ні); ✓ фраз у «Знаю» (як у «Загальній статистиці»)
+    '<span class="ok" title="Правильних — монстрів переможено з першої спроби' + (Q.wonRep ? '; 🔁 ' + Q.wonRep + ' з них — повторення слів зі «Знаю»' : '') + '">⚔️ ✓ <b>' + Q.won + '</b>' +
       (Q.wonRep ? ' <small class="q-hud-sub">(🔁 ' + Q.wonRep + ')</small>' : '') + '</span>' +
     '<span class="bad" title="Неправильних — від стількох монстрів утік (чекають на арені)">💨 ✗ <b>' + Q.fled.length + '</b></span>' +
     (Q.arena ? '<span title="Добито на арені">🏟️ <b>' + Q.arenaWon + '</b></span>' : '') +
@@ -13203,9 +13203,10 @@ function qMultiAnswer(val, auto) {
     const xpA = loadXp();
     const winXp = c.got.length * QUEST_EN_XP;
     addXp(winXp); Q.won++;
+    const wasKnown = isKnownIdx(c.idx);   // ДО updateMastery: слово вже було у «Знаю»
     updateMastery(c.idx, true);
     const bonus = loadXp() - xpA - winXp;
-    if (bonus !== 3 && bonus !== 8) Q.wonRep = (Q.wonRep || 0) + 1;   // 🔁 повторене (не нове) слово — для шапки
+    if (wasKnown) Q.wonRep = (Q.wonRep || 0) + 1;   // 🔁 повторення слова зі «Знаю» (01.12.2026: лише «Знаю», не «Вивчаю») — для шапки й фіналу
     Q.lastEn = c.text;
     qFeed(c.idx, [["+" + winXp, "перемога · " + lbl]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "fight", c.got.join(" / "));
     qDayAdd("correct");
@@ -13410,9 +13411,10 @@ function qSynAnswer(val, auto) {
     Q.mlog.push({ w: wordKey(WORDS[c.idx]), dir: c.dir, ok: true, t: qNow() - (Q.synAt || Q.mAt), syn: 1 });
     Q.log.push({ idx: c.idx, ok: true });
     bumpSeen();
+    const wasKnown = isKnownIdx(c.idx);   // ДО updateMastery: слово вже було у «Знаю»
     updateMastery(c.idx, true);
     const bonus = loadXp() - xpA - 1;
-    if (bonus !== 3 && bonus !== 8) Q.wonRep = (Q.wonRep || 0) + 1;   // 🔁 повторене (не нове) слово — для шапки
+    if (wasKnown) Q.wonRep = (Q.wonRep || 0) + 1;   // 🔁 повторення слова зі «Знаю» (01.12.2026: лише «Знаю», не «Вивчаю») — для шапки й фіналу
     qFeed(c.idx, [["+1", "дописав"]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "syn", val);
     qCountAnswer(QUEST_PTS.fight);
     qDayAdd("correct");
@@ -13446,10 +13448,11 @@ function qFightAnswer(val, auto) {
   if (ok) {
     addXp(winXp); Q.won++;
     const t = masteryTargetIndex(val);
+    const wasKnown = isKnownIdx(t);   // ДО updateMastery: слово вже було у «Знаю»
     updateMastery(t, true);
     if (t !== c.idx) schedTouch(c.idx);
     const bonus = loadXp() - xpA - winXp;
-    if (bonus !== 3 && bonus !== 8) Q.wonRep = (Q.wonRep || 0) + 1;   // 🔁 повторене (не нове) слово — для шапки
+    if (wasKnown) Q.wonRep = (Q.wonRep || 0) + 1;   // 🔁 повторення слова зі «Знаю» (01.12.2026: лише «Знаю», не «Вивчаю») — для шапки й фіналу
     qSayWon(c.idx, val, c.dir);
     // ⚠️ у стрічці — картка, ЯКУ ЗАРАХОВАНО (`t`), а не картка монстра (04.11.2026, скарга: на «піднімати» відповів
     // raise, а в стрічці стояло lift). Mastery й бонус «у Знаю» теж ідуть на `t`, тож так і чесніше.
@@ -13945,7 +13948,7 @@ function questFinal() {
 }
 // 💬 фрази й 🗺️ побічні квести — плитками на фіналі й у минулому поході (сесія 65); r — Q або запис журналу
 // 🎯 ТОЧНІСТЬ ПОХОДУ (14.11.2026, за запитом): правильні / усі монстри дороги, цілим відсотком; без монстрів — ""
-function qRepSub(n) { return n ? '<small class="qc-pts">🔁 ' + n + ' ' + plural(n, "повторене слово", "повторені слова", "повторених слів") + '</small>' : ''; }
+function qRepSub(n) { return n ? '<small class="qc-pts" title="Перемоги над словами, що вже були у «Знаю»">🔁 ' + n + ' ' + plural(n, "повторення", "повторення", "повторень") + ' «Знаю»</small>' : ''; }
 function qAccPct(won, fled) { const t = (won || 0) + (fled || 0); return t ? Math.round((won || 0) * 100 / t) : null; }
 function qAccTile(won, fled) { const p = qAccPct(won, fled); return p == null ? '' : '<div><b class="' + (p >= 80 ? 'ok' : p >= 60 ? '' : 'bad') + '">🎯 ' + p + '%</b>точність</div>'; }
 function qSideTiles(r) {
