@@ -411,12 +411,16 @@
   #duo-wrap, #songsess-wrap, #lh-btn, #expr-btn, #movie-wrap, #daily-row #gpt-wrap { grid-column: span 2; }
   #eng-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
   /* 🔤 таблиця форм неправильного дієслова (en-irr, 01.12.2026): дописуєш по одній */
-  #irr-forms { display: grid; gap: 3px; max-width: 320px; margin: 4px auto 12px; font-size: 14px; }
+  #irr-forms { display: grid; gap: 3px; max-width: 460px; margin: 4px auto 12px; font-size: 14px; }
   #irr-forms.hidden { display: none; }
-  .irr-row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 12px; border-radius: 8px; opacity: .7; }
-  .irr-row span { opacity: .75; }
+  .irr-row { display: grid; grid-template-columns: 92px 1fr auto; align-items: center; gap: 10px; padding: 4px 12px; border-radius: 8px; opacity: .72; text-align: left; }
+  .irr-row > span { opacity: .75; font-size: 12.5px; }
   .irr-row b { color: #ffd166; letter-spacing: .02em; }
+  .irr-row i { font-style: normal; opacity: .6; font-size: 12px; margin-left: 6px; }
+  .irr-row em { font-style: italic; opacity: .85; font-size: 13px; text-align: right; }
+  .irr-row .irr-say { background: none; border: none; cursor: pointer; font-size: 13px; padding: 0 2px; margin-left: 4px; opacity: .8; }
   .irr-row.on { opacity: 1; background: rgba(255,209,102,.12); box-shadow: inset 0 0 0 1px rgba(255,209,102,.45); }
+  .irr-row.done { opacity: 1; }
   .irr-row.done b { color: #7be07b; }
   #daily-row button, #eng-row button {
     width: 100%; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.11);
@@ -2736,7 +2740,7 @@ const MODE_HINTS = {
   "en-syn":   "Напишіть синонім слова:",
   "en-ant":   "Напишіть антонім слова:",
   "en-cloze": "Заповніть пропуск у реченні:",
-  "en-irr":   "Допишіть форми дієслова (Enter після кожної):"
+  "en-irr":   "Допишіть дві форми — у будь-якому порядку:"
 };
 
 // Build valid word pools for EN→EN modes
@@ -2758,27 +2762,44 @@ function irrVerbMap() {
 function irrVerbOf(idx) { return irrVerbMap().get(idx) || null; }
 function irrUa(idx) { const v = irrVerbOf(idx); return v && v.ua ? v.ua : getUa(WORDS[idx])[0]; }
 function irrAnswer(v) { return v.v2.join("/") + " – " + v.v3.join("/"); }
-// 🔤 ПОКРОКОВИЙ ВВІД (01.12.2026, за запитом: «вписав ate — і нічого»): таблиця Теперішній / Минулий / 3-тя форма під словом;
-// irrStep 0 — чекаємо V2, 1 — V3. Вписав вірну V2 (Enter або просто набрав) — вона стає в таблицю, далі V3. Обидві через
-// пробіл одним рядком — теж зараховується. Помилка на будь-якому кроці — звичайна помилка слова.
-let irrStep = 0, irrGot = [];
+// 🔤 ПОКРОКОВИЙ ВВІД (01.12.2026, за запитом: «вписав ate — і нічого»; уточнено того ж дня): таблиця Теперішній / Минулий /
+// 3-тя форма під словом, біля кожної — переклад; транскрипція й 🔊 — коли форма відкрита (до того видали б відповідь).
+// Форми — у БУДЬ-ЯКОМУ порядку й БЕЗ Enter, як у решті гри: набрав вірну форму — вона стає в таблицю; друга — слово зараховано.
+// Обидві через пробіл — теж ✓. ⚠️ Enter на порожньому полі одразу після автозарахування (IRR_ENTER_GRACE) ігнорується —
+// інакше звичка «слово + Enter» пропускала б наступне слово.
+let irrGot = [], irrLastAuto = 0;
+const IRR_ENTER_GRACE = 1500;
+function irrIpa(f) { return (typeof IRR_IPA !== "undefined" && IRR_IPA[f]) || TRANS[f] || TRANS["to " + f] || ""; }
+function irrFormUa(idx, k) {
+  if (k === 0) return irrUa(idx);
+  const v = irrVerbOf(idx), u = v && typeof IRR_UA !== "undefined" && IRR_UA[v.v1];
+  const x = u ? u[k - 1] : "";
+  return x && x[0] === "+" ? "(have) " + x.slice(1) : x;
+}
 function irrRender() {
   const el = document.getElementById("irr-forms");
   const v = mode === "en-irr" ? irrVerbOf(currentWordIndex) : null;
   if (!v) { el.classList.add("hidden"); el.innerHTML = ""; return; }
-  const row = (lab, val, st) => '<div class="irr-row' + (st ? " " + st : "") + '"><span>' + lab + '</span><b>' + (val ? esc(val) : "…") + '</b></div>';
-  el.innerHTML = row("Теперішній", v.v1, "done") +
-    row("Минулий", irrGot[0], irrGot[0] ? "done" : irrStep === 0 ? "on" : "") +
-    row("3-тя форма", irrGot[1], irrGot[1] ? "done" : irrStep === 1 ? "on" : "");
+  const row = (lab, form, k) => {
+    const ua = irrFormUa(currentWordIndex, k), ip = form ? irrIpa(form) : "";
+    return '<div class="irr-row' + (form ? " done" : " on") + '"><span>' + lab + '</span><div>' +
+      (form ? '<b class="hw" data-say="' + escAttr(form) + '"' + (ip ? ' data-ipa="' + escAttr(ip) + '"' : '') + '>' + esc(form) + '</b>' +
+        (ip ? '<i>' + esc(ip) + '</i>' : '') + '<button class="irr-say" data-say="' + escAttr(form) + '" title="Озвучити">🔊</button>'
+        : '<b>…</b>') +
+      '</div><em>' + esc(ua || "") + '</em></div>';
+  };
+  el.innerHTML = row("Теперішній", v.v1, 0) + row("Минулий", irrGot[0], 1) + row("3-тя форма", irrGot[1], 2);
   el.classList.remove("hidden");
-  answerEl.placeholder = irrStep === 0 ? "минулий час…" : "3-тя форма…";
+  answerEl.placeholder = !irrGot[0] && !irrGot[1] ? "минулий або 3-тя форма…" : !irrGot[0] ? "минулий час…" : "3-тя форма…";
 }
-// Вписана V2 на кроці 0 → у таблицю, крок 1. true — крок зараховано (відповідь ще не завершена).
+// Набрана форма, що відкриває ОДИН рядок (другий ще порожній) → у таблицю. Завершальну форму віддаємо isCorrect.
 function irrTryStep(val) {
-  if (mode !== "en-irr" || irrStep !== 0) return false;
+  if (mode !== "en-irr") return false;
   const v = irrVerbOf(currentWordIndex), t = String(val || "").toLowerCase().trim();
-  if (!v || !t || /[\s,;]/.test(t) || !v.v2.includes(t)) return false;
-  irrGot[0] = t; irrStep = 1; answerEl.value = ""; irrRender();
+  if (!v || !t || /[\s,;]/.test(t) || irrGot[0] || irrGot[1]) return false;
+  const k = v.v2.includes(t) ? 0 : v.v3.includes(t) ? 1 : -1;
+  if (k < 0) return false;
+  irrGot[k] = t; answerEl.value = ""; irrLastAuto = Date.now(); irrRender();
   return true;
 }
 function buildEnIrrPool()   { return [...irrVerbMap().keys()]; }
@@ -2960,7 +2981,7 @@ function nextWord() {
   wordDisplay.classList.remove("multiline");
   modeHintEl.textContent = MODE_HINTS[mode] || "";   // оновлюємо щослова — для міксу та випадкових повторень
   answerEl.placeholder = "Переклад";   // 🔤 en-irr ставить свій (irrRender) — інші режими повертають звичайний
-  irrStep = 0; irrGot = []; irrRender();   // ховає таблицю форм поза en-irr
+  irrGot = []; irrRender();   // ховає таблицю форм поза en-irr
   if (currentExtra && !reviewRemaining) modeHintEl.textContent += " · ⭐ рідкісне слово " + cefrLvName(currentExtra);
   else if (!reviewRemaining && isKnownIdx(currentWordIndex)) modeHintEl.textContent += " · ✓ повторення зі «Знаю»";
 
@@ -3165,8 +3186,10 @@ function isCorrect(input) {
     const v = irrVerbOf(currentWordIndex);
     const t = inp.split(/[\s,;/–-]+/).filter(Boolean);
     if (!v) return false;
-    if (irrStep === 1) return t.length === 1 && v.v3.includes(t[0]);   // V2 уже в таблиці — лишилась 3-тя форма
-    return t.length === 2 && v.v2.includes(t[0]) && v.v3.includes(t[1]);
+    const pair = (a, b) => (v.v2.includes(a) && v.v3.includes(b)) || (v.v3.includes(a) && v.v2.includes(b));   // порядок довільний
+    const have = irrGot[0] || irrGot[1];
+    if (have) return t.length === 1 && pair(have, t[0]);   // одна форма вже в таблиці — лишилась друга
+    return t.length === 2 && pair(t[0], t[1]);
   } else if (mode === "en-def" || mode === "en-cloze") {
     // Відповідь — саме англійське слово. + enAlt: Cloze може ставити пропуск на місці синоніма картки
     return getEn(currentWord).concat(currentWord.enAlt || []).some(e => normEn(e) === inpNorm);
@@ -3595,10 +3618,9 @@ function advanceAfterCorrection() {
 function handleInput() {
   if (awaitingAfterWrong || answerEl.value === "" || synTimer) return;
   if (synRetry) { if (ownEnMatch(currentWordIndex, answerEl.value)) synResolve(true); return; }
-  // 🔤 en-irr — БЕЗ автозарахування під час набору, лише Enter: інакше «ate» зараховувалось на льоту,
-  // а Enter, натиснутий слідом, на порожньому полі ПРОПУСКАВ слово (skipWord).
-  if (mode === "en-irr") return;
+  if (irrTryStep(answerEl.value)) return;   // 🔤 перша форма набрана — у таблицю, далі друга
   if (isCorrect(answerEl.value)) {
+    if (mode === "en-irr") irrLastAuto = Date.now();   // Enter слідом не пропустить наступне слово (IRR_ENTER_GRACE)
     recordAnswer(answerEl.value, "correct");
     if (synPending) { startSynRetry(answerEl.value); return; }
     if (waitingForLastAnswer) endGame();
@@ -3654,8 +3676,9 @@ function synResolve(ok) {
 function submitAnswer() {
   if (synRetry || synTimer) { synResolve(ownEnMatch(currentWordIndex, answerEl.value)); return; }
   if (awaitingAfterWrong) { advanceAfterCorrection(); return; }
+  if (mode === "en-irr" && answerEl.value.trim() === "" && Date.now() - irrLastAuto < IRR_ENTER_GRACE) return;   // 🔤 Enter після автозарахування
   if (answerEl.value.trim() === "") { skipWord(); return; }
-  if (irrTryStep(answerEl.value)) return;   // 🔤 Enter після V2 — у таблицю, далі V3
+  if (irrTryStep(answerEl.value)) return;   // 🔤 Enter після першої форми — у таблицю
   const correct = isCorrect(answerEl.value);
   recordAnswer(answerEl.value, correct ? "correct" : "wrong");
   if (correct && synPending) { startSynRetry(answerEl.value); return; }
@@ -6149,6 +6172,10 @@ listEl.addEventListener("click", e => {
 document.getElementById("corr-example").addEventListener("click", e => {
   const hw = e.target.closest(".hw");
   if (hw) speak(hw.textContent);
+});
+document.getElementById("irr-forms").addEventListener("mousedown", e => {   // 🔤 🔊 / клік по формі — озвучити, фокус лишається в полі
+  const b = e.target.closest("[data-say]");
+  if (b) { e.preventDefault(); speak(b.dataset.say); }
 });
 corrAnswerEl.addEventListener("click", e => {
   const hw = e.target.closest(".hw");

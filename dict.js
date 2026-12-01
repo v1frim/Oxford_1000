@@ -80889,3 +80889,277 @@ wind|wound|wound
 withdraw|withdrew|withdrawn
 write|wrote|written
 `.trim().split("\n").map(l => { const [v1, v2, v3, ua] = l.split("|"); return { v1, v2: v2.split("/"), v3: v3.split("/"), ua: ua || "" }; });
+
+// 🔤 Переклади форм для таблиці режиму Irr (01.12.2026): "v1|минулий|3-тя форма". «+» = форма вживається з have
+// (дієприкметника нема: gone → «(have) пішов»). Лише показ біля форми — НЕ глоси словника (правило сесії 40 лишається).
+const IRR_UA = Object.fromEntries(`
+arise|виник|виниклий
+be|був|+був
+bear|терпів|витерплений
+beat|переміг|переможений
+become|став|+став
+begin|почав|початий
+bet|заклався|+заклався
+bind|зв'язав|зв'язаний
+bite|вкусив|покусаний
+bleed|кровоточив|+кровоточив
+blow|дув|роздутий
+break|зламав|зламаний
+bring|приніс|принесений
+build|збудував|збудований
+burst|лопнув|лопнутий
+buy|купив|куплений
+catch|спіймав|спійманий
+choose|вибрав|вибраний
+cling|вчепився|+вчепився
+come|прийшов|+прийшов
+cost|коштував|+коштував
+creep|крався|+крався
+cut|різав|порізаний
+dig|копав|викопаний
+do|робив|зроблений
+draw|малював|намальований
+drink|пив|випитий
+drive|їздив|+їздив
+eat|їв|з'їдений
+fall|впав|+впав
+feed|годував|нагодований
+feel|відчував|+відчув
+fight|бився|+бився
+find|знайшов|знайдений
+flee|утік|+утік
+fly|літав|+літав
+forbid|заборонив|заборонений
+forget|забув|забутий
+forgive|пробачив|пробачений
+freeze|замерз|заморожений
+get|отримав|отриманий
+give|дав|даний
+go|пішов|+пішов
+grind|молов|змелений
+grow|ріс|вирощений
+hang|повісив|повішений
+have|мав|+мав
+hear|чув|почутий
+hide|сховався|схований
+hit|вдарив|вдарений
+hold|тримав|+тримав
+hurt|завдав болю|поранений
+keep|тримав|збережений
+kneel|став навколішки|+став навколішки
+know|знав|відомий
+lead|вів|+вів
+leap|стрибнув|+стрибнув
+leave|залишив|залишений
+lend|позичив|позичений
+let|дозволив|+дозволив
+lie|лежав|+лежав
+lose|загубив|загублений
+make|зробив|зроблений
+mean|означав|+означав
+meet|зустрів|+зустрів
+mislead|ввів в оману|введений в оману
+overcome|подолав|подоланий
+overtake|обігнав|+обігнав
+pay|заплатив|оплачений
+prove|довів|доведений
+put|поклав|покладений
+quit|кинув|+кинув
+read|читав|прочитаний
+ride|їздив|+їздив
+ring|дзвонив|+дзвонив
+rise|піднявся|+піднявся
+run|біг|+біг
+say|сказав|сказаний
+see|бачив|побачений
+seek|шукав|+шукав
+sell|продав|проданий
+send|надіслав|надісланий
+set|поставив|поставлений
+sew|шив|пошитий
+shake|трусив|струшений
+shine|сяяв|+сяяв
+shoot|стріляв|застрелений
+show|показав|показаний
+shrink|зменшився|+зменшився
+shut|закрив|закритий
+sing|співав|заспіваний
+sink|занурився|затоплений
+sit|сидів|+сидів
+sleep|спав|+спав
+slide|ковзав|+ковзав
+speak|говорив|сказаний
+spend|витратив|витрачений
+spin|крутився|+крутився
+split|розділив|розділений
+spread|поширився|поширений
+stand|стояв|+стояв
+steal|вкрав|вкрадений
+strike|страйкував|уражений
+swear|клявся|+клявся
+sweep|підмітав|підметений
+swim|плавав|+плавав
+swing|махав|+махав
+take|взяв|взятий
+teach|навчав|навчений
+tear|порвав|порваний
+tell|розповів|розказаний
+think|думав|+думав
+throw|кинув|кинутий
+understand|зрозумів|+зрозумів
+undertake|взявся|+взявся
+wake|розбудив|+розбудив
+wear|носив|ношений
+weave|ткав|витканий
+weep|плакав|+плакав
+win|виграв|виграний
+withdraw|зняв|знятий
+write|писав|написаний
+`.trim().split("\n").map(l => { const [v1, p2, p3] = l.split("|"); return [v1, [p2, p3]]; }));
+// 🔤 Транскрипції форм, яких нема в TRANS (US-норма, як TRANS) — для таблиці Irr. НЕ в TRANS навмисно: форми — не картки.
+const IRR_IPA = Object.fromEntries(`
+arose əˈroʊz
+arisen əˈrɪzən
+was wʌz
+were wɝ
+been bɪn
+bore bɔr
+borne bɔrn
+beaten ˈbitən
+became bɪˈkeɪm
+began bɪˈɡæn
+begun bɪˈɡʌn
+bitten ˈbɪtən
+bled blɛd
+blew blu
+blown bloʊn
+brought brɔt
+built bɪlt
+bought bɔt
+caught kɔt
+chose tʃoʊz
+chosen ˈtʃoʊzən
+clung klʌŋ
+came keɪm
+crept krɛpt
+dug dʌɡ
+did dɪd
+done dʌn
+drew dru
+drawn drɔn
+drank dræŋk
+drunk drʌŋk
+drove droʊv
+driven ˈdrɪvən
+ate eɪt
+eaten ˈitən
+fell fɛl
+fallen ˈfɔlən
+fed fɛd
+felt fɛlt
+fought fɔt
+found faʊnd
+fled flɛd
+flew flu
+flown floʊn
+forbade fərˈbæd
+forgot fərˈɡɑt
+forgotten fərˈɡɑtən
+forgave fərˈɡeɪv
+forgiven fərˈɡɪvən
+froze froʊz
+got ɡɑt
+gotten ˈɡɑtən
+gave ɡeɪv
+given ˈɡɪvən
+went wɛnt
+gone ɡɔn
+grew ɡru
+grown ɡroʊn
+hung hʌŋ
+had hæd
+heard hɝd
+hid hɪd
+hidden ˈhɪdən
+held hɛld
+kept kɛpt
+knelt nɛlt
+kneeled nild
+knew nu
+known noʊn
+led lɛd
+leaped lipt
+leapt lɛpt
+lent lɛnt
+lay leɪ
+lain leɪn
+made meɪd
+meant mɛnt
+met mɛt
+misled mɪsˈlɛd
+overcame ˌoʊvərˈkeɪm
+overtook ˌoʊvərˈtʊk
+overtaken ˌoʊvərˈteɪkən
+paid peɪd
+proved pruvd
+proven ˈpruvən
+rode roʊd
+ridden ˈrɪdən
+rang ræŋ
+risen ˈrɪzən
+ran ræn
+said sɛd
+seen sin
+sought sɔt
+sold soʊld
+sent sɛnt
+sewed soʊd
+sewn soʊn
+shook ʃʊk
+shaken ˈʃeɪkən
+shone ʃoʊn
+shined ʃaɪnd
+showed ʃoʊd
+shown ʃoʊn
+shrank ʃræŋk
+shrunk ʃrʌŋk
+sang sæŋ
+sung sʌŋ
+sank sæŋk
+sunk sʌŋk
+sat sæt
+slept slɛpt
+slid slɪd
+spoken ˈspoʊkən
+spent spɛnt
+spun spʌn
+stood stʊd
+stole stoʊl
+stolen ˈstoʊlən
+struck strʌk
+swore swɔr
+sworn swɔrn
+swept swɛpt
+swam swæm
+swum swʌm
+swung swʌŋ
+took tʊk
+taken ˈteɪkən
+taught tɔt
+tore tɔr
+told toʊld
+threw θru
+thrown θroʊn
+understood ˌʌndərˈstʊd
+undertook ˌʌndərˈtʊk
+undertaken ˌʌndərˈteɪkən
+woke woʊk
+woken ˈwoʊkən
+wore wɔr
+wove woʊv
+woven ˈwoʊvən
+won wʌn
+withdrew wɪðˈdru
+wrote roʊt
+written ˈrɪtən
+`.trim().split("\n").map(l => { const i = l.indexOf(" "); return [l.slice(0, i), "/" + l.slice(i + 1) + "/"]; }));
