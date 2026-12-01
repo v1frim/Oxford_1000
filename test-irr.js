@@ -26,7 +26,20 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   const q = await p.evaluate(() => ({ mode, shown: currentShown, v: irrVerbOf(currentWordIndex), ua: document.getElementById("word-trans").textContent, ph: answerEl.placeholder }));
   t("гра в режимі en-irr, показано 1-шу форму", q.mode === "en-irr" && q.v && q.shown === q.v.v1, JSON.stringify(q).slice(0, 120));
   t("під словом — укр. переклад", !!q.ua.trim(), q.ua);
-  t("плейсхолдер підказує формат", /saw seen/.test(q.ph), q.ph);
+  t("плейсхолдер — «минулий час…»", /минулий/.test(q.ph), q.ph);
+  t("таблиця форм: Теперішній = v1, Минулий / 3-тя — «…»", await p.evaluate(() => { const r = [...document.querySelectorAll("#irr-forms .irr-row b")].map(b => b.textContent);
+    return r.length === 3 && r[0] === currentShown && r[1] === "…" && r[2] === "…"; }));
+  // покроково: V2 (Enter) → у таблицю, крок 1; V3 → зараховано, наступне слово
+  const step = await p.evaluate(() => { const i = [...irrVerbMap()].find(([, v]) => v.v1 === "eat")[0]; currentWordIndex = i; currentWord = WORDS[i]; currentShown = "eat"; irrStep = 0; irrGot = []; irrRender(); return i; });
+  const sc0 = await p.evaluate(() => +document.getElementById("score").textContent);
+  await p.fill("#answer", "ate"); await p.keyboard.press("Enter"); await p.waitForTimeout(200);
+  const s1 = await p.evaluate(() => ({ step: irrStep, row: document.querySelectorAll("#irr-forms .irr-row b")[1].textContent, ph: answerEl.placeholder, aw: awaitingAfterWrong }));
+  t("«ate» + Enter → у таблицю, далі 3-тя форма (без помилки)", s1.step === 1 && s1.row === "ate" && /3-тя/.test(s1.ph) && !s1.aw, JSON.stringify(s1));
+  await p.fill("#answer", "eaten"); await p.waitForTimeout(200);
+  t("набір без Enter нічого не зараховує", await p.evaluate(() => irrStep === 1 && answerEl.value === "eaten"));
+  await p.keyboard.press("Enter"); await p.waitForTimeout(300);
+  const s2 = await p.evaluate(i => ({ score: +document.getElementById("score").textContent, moved: currentWordIndex !== i, step: irrStep }), step);
+  t("«eaten» → слово зараховано, нове слово з кроку 0", s2.score === sc0 + 1 && s2.moved && s2.step === 0, JSON.stringify(s2));
 
   const chk = await p.evaluate(() => {
     const at = v1 => [...irrVerbMap()].find(([, v]) => v.v1 === v1)[0];
