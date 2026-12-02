@@ -1002,8 +1002,20 @@
   /* Лічильники відповідей на слово (сесія 40): ✓правильних / ✗помилок у звичайній грі */
   #cat-filter { flex-wrap: wrap; }
   #cat-filter .cat-chip { white-space: nowrap; }
-  .cat-kc { flex: 0 0 auto; font-size: 12px; margin-right: 8px; white-space: nowrap; letter-spacing: 1px; }
+  .cat-kc { flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, 20px); justify-items: center; font-size: 13px; white-space: nowrap; }
+  .cat-kc.closed { grid-template-columns: 100px; }
   .cat-kc > span { opacity: .3; filter: grayscale(1); }
+  .cat-kc > span.none { opacity: 0; }
+  /* «Знаю» (02.12.2026): ширше вікно, рядок — сітка: слово | переклад | 5 режимів | ✓✗ — кожне під кожним */
+  .cat-card.wide { width: 640px; }
+  .cat-card.wide .cat-list { overflow-x: hidden; }
+  .cat-card.wide .cat-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 100px 64px; gap: 12px; align-items: center; }
+  .cat-card.wide .cat-ua { text-align: left; }
+  .cat-hdr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 100px 64px; gap: 12px; padding: 0 9px 4px;
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; opacity: .5; position: sticky; top: 0; background: rgba(30,60,114,0.97); z-index: 1; }
+  .cat-hdr .cat-kc > span { opacity: 1; filter: none; font-size: 13px; cursor: help; }
+  .cat-hdr > span:last-child { text-align: right; }
+  .cat-card.wide .cat-tally { text-align: right; }
   .cat-kc > span.ok { opacity: 1; filter: none; }
   .cat-kc.closed { opacity: .9; }
   .cat-tally { flex: 0 0 auto; font-size: 12px; font-weight: 600; white-space: nowrap; opacity: 0.85; }
@@ -8032,10 +8044,10 @@ function renderCategoryModal() {
   const kcHtml = g => {
     const k = kcAll && kcInfo.get(g);
     if (!k) return '';
-    if (k.closed) return '<span class="cat-kc closed" title="Закрито — пройдено всі режими">🔒</span>';
-    const all = KCHK_MODES.filter(m => k.passed.indexOf(m) >= 0 || k.pend.indexOf(m) >= 0);
-    return '<span class="cat-kc">' + all.map(m => '<span class="' + (k.passed.indexOf(m) >= 0 ? 'ok' : '') + '" title="' + KCHK_LABEL[m] +
-      (k.passed.indexOf(m) >= 0 ? ' — пройдено' : ' — ще ні') + '">' + KC_IC[m] + '</span>').join("") + '</span>';
+    if (k.closed) return '<span class="cat-kc closed" title="Закрито — пройдено всі режими"><span class="ok">🔒</span></span>';
+    // 5 фіксованих стовпчиків (Cloze / Def / Syn / Ant / Irr) — порожня клітинка, якщо режиму в слова нема (за запитом «кожне під кожним»)
+    return '<span class="cat-kc">' + KCHK_MODES.map(m => { const ok = k.passed.indexOf(m) >= 0, has = ok || k.pend.indexOf(m) >= 0;
+      return has ? '<span class="' + (ok ? 'ok' : '') + '" title="' + KCHK_LABEL[m] + (ok ? ' — пройдено' : ' — ще ні') + '">' + KC_IC[m] + '</span>' : '<span class="none"></span>'; }).join("") + '</span>';
   };
   const sortNote = cat === "learning" && rows.some(g => { const t = tallyOf(g); return t.c || t.w; })
     ? ' · спершу проблемні' : '';
@@ -8044,15 +8056,18 @@ function renderCategoryModal() {
     // plWords — щоб не виходило «2 слів» після фільтра (той самий хелпер, що в слів дня)
     '<span class="cat-cnt">' + plWords(shown.length) + sortNote + '</span>' +
     (kcAll ? '<span class="cat-cnt" title="🔒 закриті · 🎯 на перевірці режимами">🔒 ' + closedRows.length + ' · 🎯 ' + chkRows.length + '</span>' : '');
+  document.querySelector("#cat-modal .cat-card").classList.toggle("wide", !!kcAll);   // «Знаю» — ширше вікно під стовпчики режимів
   const listEl = document.getElementById("cat-list");
-  listEl.innerHTML = shown.length
+  const kcHead = kcAll && shown.length ? '<div class="cat-hdr"><span>слово</span><span>переклад</span><span class="cat-kc">' +
+    KCHK_MODES.map(m => '<span title="' + KCHK_LABEL[m] + '">' + KC_IC[m] + '</span>').join("") + '</span><span>✓ / ✗</span></div>' : '';
+  listEl.innerHTML = kcHead + (shown.length
     ? shown.map(g =>
         '<div class="cat-row" data-i="' + g[0] + '">' +
           '<span class="cat-en">' + esc(getEn(WORDS[g[0]]).join(" / ")) + '</span>' +
           '<span class="cat-ua">' + esc(g.map(i => getUa(WORDS[i]).join(", ")).join(" / ")) + '</span>' +
           kcHtml(g) + tallyHtml(g) +
         '</div>').join("")
-    : '<div class="cat-empty">Тут поки порожньо</div>';
+    : '<div class="cat-empty">Тут поки порожньо</div>');
   listEl.scrollTop = 0;
   // ⚠️ Відфільтрований пул іде як catModalCustomPool — той самий шлях, що в слів дня,
   // тож `startCategoryGame` бере саме його. І тег міняється на «wrong»: підмножина
