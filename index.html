@@ -1829,6 +1829,7 @@
   .qc-opt.got { background: rgba(127,221,64,.16); border-color: #7fdd40; color: #c9ff9e; }
   .qc-score { font-size: .8em; color: #ffe08a; margin-left: 6px; }
   .qm-word .qm-got { color: #9dff7a; font-weight: 700; }
+  .qm-word .qm-def-hint { display: block; margin-top: 4px; font-size: .9em; letter-spacing: .22em; color: #ffd166; }
   .qm-word .qm-rest { display: block; font-size: .78em; color: #ffe08a; margin-top: 2px; }
   .qm-word.syn-miss { border-color: #7fdd40; color: #c9ff9e; box-shadow: 0 0 18px rgba(127,221,64,.55), 0 6px 18px rgba(0,0,0,.35); }
   .q-mon.extra .qm-word::before { content: "⭐ "; }   /* екстра-слово з рівня поза вибором (сесія 64) */
@@ -1973,6 +1974,8 @@
   .qf-w.say:hover { text-decoration: underline dotted; }
   .qf-row:not(:first-child) { opacity: .78; }
   .qf-w { font-weight: 700; margin-right: 2px; }
+  .qt-row.qt-sub { opacity: .85; font-size: .92em; }
+  .qt-row.qt-sub > span { padding-left: 18px; }
   .ms-kc { display: block; font-size: 10.5px; opacity: .7; margin-top: 2px; white-space: nowrap; }
   .q-hud-sub { font-size: .82em; font-weight: 600; opacity: .8; }   /* (🔁 N) / (✓ N) у шапці походу */
   .qf-sep { opacity: .55; margin: 0 -2px; }   /* 🔁 smart / clever — синонім і дописане в одному рядку */
@@ -2759,6 +2762,9 @@ function buildEnDefPool()   { return WORDS.map((_,i)=>i).filter(i=>DEFS[getEn(WO
 // 🔤 НЕПРАВИЛЬНІ ДІЄСЛОВА (сесія 79): індекс картки-дієслова → { v1, v2[], v3[], ua } з IRREGULAR_VERBS (dict.js).
 // Картка: спершу `to v1`, інакше `v1` з дієслівним укр. глосом (-ти/-тися/-ться). Нема — дієслово в гру не йде.
 let _irrMap = null;
+// 📖 Def — підказка (02.12.2026, скарга «Def — як ребус»): перша літера + риски за довжиною кожного слова відповіді
+// («g___ u_» для give up), як пропуск у Cloze. «to » відкидаємо.
+function defHint(w) { return getEn(w)[0].replace(/^to /, "").split(" ").map(x => x[0] + "_".repeat(Math.max(0, x.length - 1))).join(" "); }
 function irrVerbMap() {
   if (_irrMap) return _irrMap;
   _irrMap = new Map();
@@ -3038,7 +3044,7 @@ function nextWord() {
     const def = DEFS[enWord] || "";
     wordDisplay.classList.add("multiline");
     wordDisplay.textContent = def;
-    wordTrans.textContent = "";
+    wordTrans.textContent = defHint(currentWord);   // 📖 підказка «перша літера + риски» (02.12.2026)
   } else if (mode === "en-syn") {
     const enWord = getEn(currentWord)[0];
     currentShown = enWord;
@@ -13023,12 +13029,13 @@ function qHud() {
   if (!Q) return;
   qEl("q-hud-stats").innerHTML =
     // (01.12.2026, за запитом) у дужках: 🔁 скільки перемог — над словами, що вже були у «Знаю» (повторення; «Вивчаю» — ні); ✓ фраз у «Знаю» (як у «Загальній статистиці»)
-    '<span class="ok" title="Правильних — монстрів переможено з першої спроби' + (Q.wonRep ? '; 🔁 ' + Q.wonRep + ' з них — повторення слів зі «Знаю»' : '') + '">⚔️ ✓ <b>' + Q.won + '</b>' +
-      (Q.wonRep ? ' <small class="q-hud-sub">(🔁 ' + Q.wonRep + ')</small>' : '') + '</span>' +
+    // (02.12.2026, за запитом «щоби не розділяти») у дужках біля правильних: 🔁 повторення «Знаю» · ⭐ перейшло у «Знаю»
+    ((kn, sub) => '<span class="ok" title="Правильних — монстрів переможено з першої спроби' + (Q.wonRep ? '; 🔁 ' + Q.wonRep + ' — повторення слів зі «Знаю»' : '') +
+      (kn ? '; ⭐ ' + kn + ' слів перейшло у «Знаю»' : '') + '">⚔️ ✓ <b>' + Q.won + '</b>' + (sub.length ? ' <small class="q-hud-sub">(' + sub.join(" · ") + ')</small>' : '') + '</span>')(
+      ((loadLastGameTrans() || {}).k || []).length, [Q.wonRep ? "🔁 " + Q.wonRep : "", ((loadLastGameTrans() || {}).k || []).length ? "⭐ " + ((loadLastGameTrans() || {}).k || []).length : ""].filter(Boolean)) +
     '<span class="bad" title="Неправильних — від стількох монстрів утік (чекають на арені)">💨 ✗ <b>' + Q.fled.length + '</b></span>' +
     (Q.arena ? '<span title="Добито на арені">🏟️ <b>' + Q.arenaWon + '</b></span>' : '') +
-    // ⭐ у «Знаю» — те саме джерело, що плитка «у «Знаю»» на фіналі (сесія 65, за запитом)
-    ((n => n ? '<span title="Слів перейшло у «Знаю» за цей похід">⭐ <b>' + n + '</b></span>' : '')(((loadLastGameTrans() || {}).k || []).length)) +
+    // ⭐ у «Знаю» — з 02.12.2026 у дужках біля ⚔️ ✓ (див. вище); джерело те саме, що плитка «у «Знаю»» на фіналі
     (Q.kClosed ? '<span title="Слів закрито за похід — пройшли всі свої режими й більше не трапляться">🔒 <b>' + Q.kClosed + '</b></span>' : '') +
     (Q.phr ? '<span title="Фраз «Вирази і сленг» у цьому поході' + (Q.phrK ? '; ✓ ' + Q.phrK + ' з них — у «Знаю»' : '') + '">💬 <b>' + Q.phr + '</b>' +
       (Q.phrK ? ' <small class="q-hud-sub">(<span style="color:#7be07b">✓</span> ' + Q.phrK + ')</small>' : '') + '</span>' : '') +
@@ -13080,7 +13087,7 @@ function qBonusLabel(b) { return b === 3 ? "нове слово" : b === 5 ? "у
 // з тих самих пар [XP, мітка], що йдуть у стрічку: кожне нарахування в поході проходить через неї.
 // Q.xpBy = { кошик: { v: XP, n: разів } }; різницю з qXp() (якщо щось нараховано поза стрічкою) фінал
 // показує рядком «інше». Мітки стрічки — ключі мапи: змінюючи мітку, онови й QUEST_XP_CAT.
-const QUEST_XP_CAT = { "🔒 закрито": "know", "перемога": "win", "дописав": "win", "нове слово": "new", "у «Знаю»": "know", "нове → «Знаю»": "know",
+const QUEST_XP_CAT = { "🔒 закрито": "kclose", "перемога": "win", "дописав": "win", "нове слово": "new", "у «Знаю»": "know", "нове → «Знаю»": "know",
   "випало зі «Знаю»": "drop", "бонус слова": "bonus", "підівчив": "drill" };
 function qXpBy(cat, v) {
   if (!Q || !v) return;
@@ -13124,7 +13131,7 @@ function qFeed(idx, items, kind, word) {
   } else if (kind === "syn" && Q.feedCur) {
     // 🔁 (29.11.2026, за запитом «smart і clever йшли разом — нехай і в рядку лежать разом») — дописане після
     // синоніма слово йде в ТОЙ САМИЙ рядок, що й перемога синонімом: «smart / clever +1 перемога +1 дописав».
-    e = Q.feedCur; e.w2 = qFeedWord(idx, word);
+    e = Q.feedCur; e.w2 = qFeedWord(idx, word); e.items2 = e.items2 || [];
   } else {
     if (Q.feedCur) delete Q.feedCur.hide;   // повтор кинуто («Втекти») — наступний монстр відкриває попереднє слово
     e = Q.feedCur = Object.assign(qFeedWord(idx, word), { items: [] });
@@ -13136,16 +13143,18 @@ function qFeed(idx, items, kind, word) {
   // мітка може мати хвіст після « · » («перемога · 2 із 5» — Syn/Ant): категорія — за головною частиною.
   // ⚠️ (28.11.2026) БУЛО QUEST_XP_CAT[l] — XP вгаданих синонімів/антонімів падав у «Бонуси слів», не в «Перемоги».
   items.forEach(([v, l]) => qXpBy(QUEST_XP_CAT[l] || QUEST_XP_CAT[String(l).split(" · ")[0]] || "bonus", +v));
-  e.items = e.items.concat(items.map(([v, l]) => ({ v: +v, l })));
+  // (02.12.2026, скарга «give up / seem: незрозуміло, де за що XP») — XP дописаного слова лежить ОКРЕМО (items2), біля нього
+  if (kind === "syn" && e.items2) e.items2 = e.items2.concat(items.map(([v, l]) => ({ v: +v, l })));
+  else e.items = e.items.concat(items.map(([v, l]) => ({ v: +v, l })));
   Q.feed = Q.feed.slice(0, 20);
   const box = qEl("q-feed");
   box.innerHTML = Q.feed.slice(0, 5).map(x => {
-    const sum = x.items.reduce((a, it) => a + it.v, 0);
+    const sum = x.items.concat(x.items2 || []).reduce((a, it) => a + it.v, 0);
+    const its = arr => arr.map(it => '<span class="qf-it' + (it.v < 0 ? ' neg' : it.v === 0 ? ' zero' : '') + '">' + (it.v > 0 ? "+" : "") + it.v + ' ' + esc(it.l) + '</span>').join("");
     if (x.hide) return '<div class="qf-row"><span class="qf-w qf-blur" title="слово відкриється після 3 правильних повторів">' + esc(x.w) + '</span>' +
       x.items.map(it => '<span class="qf-it' + (it.v < 0 ? ' neg' : it.v === 0 ? ' zero' : '') + '">' + (it.v > 0 ? "+" : "") + it.v + ' ' + esc(it.l) + '</span>').join("") + '</div>';
     const wSpan = y => '<span class="qf-w' + (y.say ? ' say hw" data-say="' + escAttr(y.say) + '"' + (y.tr ? ' data-trans="' + escAttr(y.tr) + '"' : '') + (y.ipa ? ' data-ipa="' + escAttr(y.ipa) + '"' : '') : '"') + '>' + esc(y.w) + '</span>';
-    return '<div class="qf-row">' + wSpan(x) + (x.w2 ? '<span class="qf-sep">/</span>' + wSpan(x.w2) : '') +
-      x.items.map(it => '<span class="qf-it' + (it.v < 0 ? ' neg' : it.v === 0 ? ' zero' : '') + '">' + (it.v > 0 ? "+" : "") + it.v + ' ' + esc(it.l) + '</span>').join("") +
+    return '<div class="qf-row">' + wSpan(x) + its(x.items) + (x.w2 ? '<span class="qf-sep">/</span>' + wSpan(x.w2) + its(x.items2 || []) : '') +
       '<b class="qf-sum' + (sum < 0 ? ' neg' : '') + '" title="XP за це слово">' + (sum > 0 ? "+" : "") + sum + ' XP</b></div>';
   }).join("");
   box.classList.toggle("hidden", !Q.feed.length);
@@ -13377,6 +13386,8 @@ function qFight(noPhrase) {
   Q.side = Math.random() < 0.5 ? "left" : "right";
   // 📝 англійське завдання: глобали гри — як у режимі en-cloze (isCorrect приймає en + enAlt картки)
   Q.cur = en ? { idx, dir, shown: qAsk(idx, "en-ua"), task: en.task, text: en.text } : { idx, dir, shown: qAsk(idx, dir) };
+  // ⏱ статус слова ДО бою — для «Час по етапах» за типом (02.12.2026): нове / «Вивчаю» / «Знаю»
+  Q.cur.st = isKnownIdx(idx) ? "known" : loadMastery()[wordKey(WORDS[idx])] === undefined ? "new" : "learn";
   if (en) mode = en.task;
   if (en && en.task === "en-irr") { irrGot = []; Q.cur.got = irrGot; }   // 🔤 форми, вже вписані цьому монстру
   Q.mon = qSpawnMonster(idx, Q.side);
@@ -13387,6 +13398,9 @@ function qFight(noPhrase) {
     Q.mon.classList.add("task");
     Q.mon.title = QUEST_EN_TAG[en.task] + " — " + QUEST_EN_TITLE[en.task];
     if (en.task === "en-irr") qIrrBubble();
+    // 📖 Def: слова тлумачення — з перекладом на ховер (клік — озвучити) + підказка «перша літера + риски»
+    else if (en.task === "en-def") Q.mon.querySelector(".qm-word").innerHTML = '<span class="qm-task">' + QUEST_EN_TAG[en.task] + '</span>' + wrapSentence(en.text) +
+      '<small class="qm-def-hint">' + esc(defHint(WORDS[idx])) + '</small>';
     else Q.mon.querySelector(".qm-word").innerHTML = '<span class="qm-task">' + QUEST_EN_TAG[en.task] + '</span>' + clozeHtml(en.text);
   } else Q.mon.querySelector(".qm-word").textContent = Q.cur.shown;
   qRoadFitWord();
@@ -13446,7 +13460,7 @@ function qMultiAnswer(val, auto) {
   const ok = c.got.length > 0, rest = list.filter(s => c.got.indexOf(s) < 0);
   Q.phase = "multiDone";
   qT("study");
-  Q.rec = { w: wordKey(WORDS[c.idx]), dir: c.dir, ok, t: qNow() - Q.mAt, n: c.got.length };
+  Q.rec = { w: wordKey(WORDS[c.idx]), dir: c.dir, ok, t: qNow() - Q.mAt, n: c.got.length, st: c.st };
   Q.mlog.push(Q.rec);
   qCountAnswer(QUEST_PTS.fight);
   bumpSeen();
@@ -13665,7 +13679,7 @@ function qSynAnswer(val, auto) {
     // Тож завжди: правильних = переможених = рядок «Перемоги · N» фіналу. Два переходи у «Знаю» — свідомо (дві картки).
     const xpA = loadXp();
     addXp(1); Q.won++;
-    Q.mlog.push({ w: wordKey(WORDS[c.idx]), dir: c.dir, ok: true, t: qNow() - (Q.synAt || Q.mAt), syn: 1 });
+    Q.mlog.push({ w: wordKey(WORDS[c.idx]), dir: c.dir, ok: true, t: qNow() - (Q.synAt || Q.mAt), syn: 1, st: c.st });
     Q.log.push({ idx: c.idx, ok: true });
     bumpSeen();
     const wasKnown = isKnownIdx(c.idx);   // ДО updateMastery: слово вже було у «Знаю»
@@ -13716,7 +13730,7 @@ function qFightAnswer(val, auto) {
   const c = Q.cur;
   Q.phase = ok ? "kill" : "hurt";                // поки йде анімація — відповіді не приймаються
   qT("road");
-  Q.rec = { w: wordKey(WORDS[c.idx]), dir: c.dir, ok, t: qNow() - Q.mAt };   // ⏱ скільки думав над монстром
+  Q.rec = { w: wordKey(WORDS[c.idx]), dir: c.dir, ok, t: qNow() - Q.mAt, st: c.st };   // ⏱ скільки думав над монстром
   Q.mlog.push(Q.rec);
   qCountAnswer(QUEST_PTS.fight);
   bumpSeen();                                    // показ для планувальника — як у звичайній грі
@@ -14246,7 +14260,7 @@ function qSideTiles(r) {
 function qSplitHtml(left, right) { return left ? '<div class="qc-split">' + left + right + '</div>' : right; }
 function qXpHtml(by, total) {
   if (!by) return "";
-  const rows = [["win", "⚔️", "Перемоги"], ["new", "🆕", "Нові слова"], ["know", "⭐", "У «Знаю»"], ["drop", "📉", "Випали зі «Знаю»"],
+  const rows = [["win", "⚔️", "Перемоги"], ["new", "🆕", "Нові слова"], ["know", "⭐", "У «Знаю»"], ["kclose", "🔒", "Закрито слів (усі режими)"], ["drop", "📉", "Випали зі «Знаю»"],
     ["bonus", "✨", "Бонуси слів"], ["drill", "🔁", "Підівчив після картки"], ["arena", "🏟️", "Арена"],
     ["phr", "💬", "Фрази"], ["phrK", "💬", "Фрази у «Знаю»"], ["duo", "🦉", "Duolingo"], ["lh", "📚", "LingoHut"], ["gpt", "🤖", "Запити GPT"], ["side", "🗺️", "Бонус за квести"]];
   let sum = 0;
@@ -14258,11 +14272,23 @@ function qXpHtml(by, total) {
   return '<div class="qc-time qc-xpby"><div class="qt-h">✨ XP за похід · разом <b class="xp">+' + total + '</b></div>' + html +
     (rest ? '<div class="qt-row"><span>· інше</span><b>' + (rest > 0 ? '+' : '') + rest + '</b></div>' : '') + '</div>';
 }
-function qTimeHtml(ts, tmMs) {   // tmMs — мс по етапах для минулого походу (сесія 64); без нього — поточний Q.tm
+// ⏱ Бої за типом (02.12.2026, за запитом): ● нові / ↗ «Вивчаю» / «Знаю» — окремо кожен режим перевірки. З mlog (час «думав»
+// над монстром, rec.t); у старих походах без поля st слова-переклади — рядком «без типу».
+function qFightTypesHtml(ml) {
+  if (!ml || !ml.length) return "";
+  const G = {};
+  ml.forEach(r => { const k = /^en-/.test(r.dir) ? r.dir : (r.st || "?"); const g = G[k] || (G[k] = { t: 0, n: 0 }); g.t += r.t || 0; g.n++; });
+  const ORDER = [["new", "●", "нові"], ["learn", "↗", "«Вивчаю»"], ["known", "✓", "«Знаю» перекладом"], ["en-cloze", "📝", "«Знаю» · Cloze"],
+    ["en-def", "📖", "«Знаю» · Def"], ["en-syn", "🔁", "«Знаю» · Syn"], ["en-ant", "↔", "«Знаю» · Ant"], ["en-irr", "🔤", "«Знаю» · Irr"], ["?", "·", "без типу (старі записи)"]];
+  return ORDER.filter(([k]) => G[k]).map(([k, ic, name]) => '<div class="qt-row qt-sub"><span>' + ic + ' ' + name + ' · ' + G[k].n + '</span><b>' +
+    qFmtT(G[k].t) + '</b><small>сер. ' + qFmtAvg(G[k].t, G[k].n) + ' на бій</small></div>').join("");
+}
+function qTimeHtml(ts, tmMs, mlog) {   // tmMs — мс по етапах для минулого походу (сесія 64); без нього — поточний Q.tm; mlog — бої за типом
   const tm = tmMs || Q.tm, n = ts.n, total = Q_TIME_KEYS.reduce((a, k) => a + (tm[k] || 0), 0);
   const row = (ic, name, ms, extra) => '<div class="qt-row"><span>' + ic + ' ' + name + '</span><b>' + qFmtT(ms || 0) + '</b><small>' + (extra || '') + '</small></div>';
   return '<div class="qc-time"><div class="qt-h">⏱ Час по етапах · разом <b>' + qFmtT(total) + '</b></div>' +
     row("⚔️", "Бої · " + n.fights, tm.fight, "сер. " + qFmtAvg(tm.fight || 0, n.fights) + " на бій") +
+    qFightTypesHtml(mlog || (!tmMs && Q ? Q.mlog : null)) +
     row("📖", "Картка зі словом після поразки (до «Готово»)", tm.study, "сер. " + qFmtAvg(tm.study || 0, n.drills) + " на слово") +
     row("🔁", "3 правильні після картки · " + n.drills, tm.drill, "сер. " + qFmtAvg(tm.drill || 0, n.drills) + " на слово") +
     row("🏟️", "Арена · " + n.arena, tm.arena, "сер. " + qFmtAvg(tm.arena || 0, n.arena) + " на монстра") +
@@ -14292,7 +14318,7 @@ function openQuestRecord(ts) {
       (r && r.xp != null ? tile("⚡", '+' + r.xp, "XP", "xp") : '') + (r && r.arena ? tile("🏟️", r.arena.length, "добито на арені") : '') + (r ? tile("📋", r.pts + (r.xPts || 0), "пунктів «Плани»") : '') + (r ? qSideTiles(r) : '') + '</div>';
   if (sec && n) {
     const ms = {}; Q_TIME_KEYS.forEach(k => (ms[k] = (sec[k] || 0) * 1000));
-    html += qSplitHtml(r && r.xpBy ? qXpHtml(r.xpBy, r.xp || 0) : "", qTimeHtml({ n }, ms));
+    html += qSplitHtml(r && r.xpBy ? qXpHtml(r.xpBy, r.xp || 0) : "", qTimeHtml({ n }, ms, r && r.monsters));
   }
   html += r ? qWordsHtml(null, r.monsters, r.arena)
             : '<div class="qc-sub">Деталей немає: ' + (g && g.rec ? 'похід відновлено з денної статистики.' : 'похід зіграно до появи детального журналу.') + '</div>';
