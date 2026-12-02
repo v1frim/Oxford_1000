@@ -6804,9 +6804,9 @@ function buildSchedQueue(pool, spread) {
   const quota = [];
   const takeQuota = (primary, spare) => { let w = pickRand(primary); if (w === undefined) w = pickRand(spare); if (w !== undefined) quota.push(w); };
   for (let k = 0; k < SCHED_OLD_PER_GAME; k++)   takeQuota(old, fresh);
-  const freshN = bal ? Math.max(1, Math.min(5, Math.floor(SCHED_QUEUE_LEN * bal.c))) : SCHED_FRESH_PER_GAME;   // ⚖️ нові — від обсягу
+  const freshN = bal ? bal.n : SCHED_FRESH_PER_GAME;   // ⚖️ нові — від обсягу, у межах BAL_N
   for (let k = 0; k < freshN; k++) takeQuota(fresh, old);
-  const capK = Math.round(SCHED_QUEUE_LEN * (bal ? bal.a : kcShare()));   // 🎯 частка перевірок «Знаю»: похід — balanceModel
+  const capK = bal ? bal.k : Math.round(SCHED_QUEUE_LEN * kcShare());   // 🎯 перевірки «Знаю»: похід — balanceModel (BAL_K)
   const dueK = due.filter(x => x.k), dueL = due.filter(x => !x.k);   // обидва вже за затримкою
   const head = dueK.slice(0, capK).concat(dueL).slice(0, SCHED_QUEUE_LEN);
   const restK = dueK.slice(capK).map(x => x.i);
@@ -6931,6 +6931,11 @@ function kcCounts() {
 // p — точність за останні 300 відповідей (recentAccuracy), у межах 0.5–0.95; нема історії — 0.75.
 // Частки черги походу ∝ обсягу: перевірки «Знаю» a = wA/W (10–45%), нові c = wC/W (5–15% — стеля пропускної здатності
 // «Вивчаю», див. симуляцію сесії 61), «Вивчаю» — решта. Пороги — щоб жоден кошик не зупинявся і нові не завалили «Вивчаю».
+// ⚖️ МЕЖІ НА ЧЕРГУ З 30 (02.12.2026, за запитом «не більше і не менше — діапазон»; симуляція на рік зі зміною діапазонів
+// A1–B1 → A2–B2 → …, 58 монстрів/день, нові засвоюються гірше): «Знаю» 5–12 — незакриті «Знаю» стабілізуються (~1550–1600),
+// закриттів ≈ переходів у «Знаю»; при стелі 10 вони росли (1092 → ~1870). Нові 2–5 — «Вивчаю» не росте, нових 4–8 на день.
+// «Вивчаю» — решта (13–23). Усередині меж частку бере модель обсягу (wA/W, wC/W).
+const BAL_K = [5, 12], BAL_N = [2, 5];
 function balanceModel(pool) {
   const m = loadMastery(), kc = loadKchk(), keys = new Set();
   const ra = recentAccuracy(300);
@@ -6951,9 +6956,10 @@ function balanceModel(pool) {
       if (n) { K++; wA += n / p; }
     } else { L++; wB += E(st); }
   }
-  const W = wA + wB + wC || 1;
-  const a = Math.max(0.10, Math.min(0.45, wA / W)), c = Math.max(0.05, Math.min(0.15, wC / W));
-  return { p, K, L, N, wA: Math.round(wA), wB: Math.round(wB), wC, a, b: Math.max(0, 1 - a - c), c };
+  const W = wA + wB + wC || 1, Q = SCHED_QUEUE_LEN;
+  const k = K ? Math.max(BAL_K[0], Math.min(BAL_K[1], Math.round(Q * wA / W))) : 0;
+  const n = N ? Math.max(BAL_N[0], Math.min(BAL_N[1], Math.floor(Q * wC / W))) : 0;
+  return { p, K, L, N, wA: Math.round(wA), wB: Math.round(wB), wC, k, n, l: Q - k - n, a: k / Q, c: n / Q };
 }
 function kcShare() { const { K, L } = kcCounts(); return Math.max(0.10, Math.min(0.40, 0.10 + 0.40 * K / Math.max(1, K + L))); }
 // Разово: старі «Знаю» з ревізією далеко попереду (до 3000–10000+ показів) підтягуємо в 0–KCHK_FIRST_CAP, щоб перевірки
@@ -13166,7 +13172,9 @@ function qBonusLabel(b) { return b === 3 ? "нове слово" : b === 5 ? "у
 // з тих самих пар [XP, мітка], що йдуть у стрічку: кожне нарахування в поході проходить через неї.
 // Q.xpBy = { кошик: { v: XP, n: разів } }; різницю з qXp() (якщо щось нараховано поза стрічкою) фінал
 // показує рядком «інше». Мітки стрічки — ключі мапи: змінюючи мітку, онови й QUEST_XP_CAT.
-const QUEST_XP_CAT = { "🔒 закрито": "kclose", "перемога": "win", "дописав": "win", "нове слово": "new", "у «Знаю»": "know", "нове → «Знаю»": "know",
+// (02.12.2026, за запитом «я теж трачу час і підівчую») не вгадав англ. завдання — +QUEST_TRY_XP за спробу
+const QUEST_TRY_XP = 1;
+const QUEST_XP_CAT = { "🔒 закрито": "kclose", "спроба": "try", "перемога": "win", "дописав": "win", "нове слово": "new", "у «Знаю»": "know", "нове → «Знаю»": "know",
   "випало зі «Знаю»": "drop", "бонус слова": "bonus", "підівчив": "drill" };
 function qXpBy(cat, v) {
   if (!Q || !v) return;
@@ -13562,7 +13570,8 @@ function qMultiAnswer(val, auto) {
     Q.log.push({ idx: c.idx, ok: true });
   } else {
     kcSchedule(c.idx);   // нуль вгаданих — без помилки: «Знаю» не чіпаємо, режим лишається, наступна перевірка — через KCHK_IV
-    qFeed(c.idx, [["0", "пропустив · без штрафу"]], "fight");
+    addXp(QUEST_TRY_XP);
+    qFeed(c.idx, [["+" + QUEST_TRY_XP, "спроба"], ["0", "без штрафу"]], "fight");
   }
   qHud();
   const hw = w => '<span class="qc-opt' + (c.got.indexOf(w) >= 0 ? ' got' : '') + '">' + (c.got.indexOf(w) >= 0 ? '✓ ' : '') + wrapEnWord(w) + '</span>';
@@ -13595,7 +13604,8 @@ function qTaskMiss(val) {
   const c = Q.cur, t = c.task;
   kcSchedule(c.idx);   // 🎯 режим не пройдено — лишається, наступна перевірка через KCHK_IV (не сьогодні/завтра)
   if (t === "en-irr") irrMark(c.idx, false);   // 🔤 картка лишається у «Знаю», серія форм — з нуля
-  qFeed(c.idx, [["0", "не вгадав · без штрафу"]], "fight");
+  addXp(QUEST_TRY_XP);
+  qFeed(c.idx, [["+" + QUEST_TRY_XP, "спроба"], ["0", "без штрафу"]], "fight");
   qHud();
   c.taskLine = '<span class="qc-task">' + QUEST_EN_TAG[t] + '</span> ' + (t === "en-irr" ? irrResHtml(c.idx) :
     (t === "en-def" ? "«" + esc(c.text) + "»" : wrapSentence(clozePlain(c.text))) + " → " + wrapEnWord(getEn(WORDS[c.idx])[0]));
@@ -14339,7 +14349,7 @@ function qSideTiles(r) {
 function qSplitHtml(left, right) { return left ? '<div class="qc-split">' + left + right + '</div>' : right; }
 function qXpHtml(by, total) {
   if (!by) return "";
-  const rows = [["win", "⚔️", "Перемоги"], ["new", "🆕", "Нові слова"], ["know", "⭐", "У «Знаю»"], ["kclose", "🔒", "Закрито слів (усі режими)"], ["drop", "📉", "Випали зі «Знаю»"],
+  const rows = [["win", "⚔️", "Перемоги"], ["new", "🆕", "Нові слова"], ["know", "⭐", "У «Знаю»"], ["kclose", "🔒", "Закрито слів (усі режими)"], ["try", "🎯", "Спроби (не вгадав завдання)"], ["drop", "📉", "Випали зі «Знаю»"],
     ["bonus", "✨", "Бонуси слів"], ["drill", "🔁", "Підівчив після картки"], ["arena", "🏟️", "Арена"],
     ["phr", "💬", "Фрази"], ["phrK", "💬", "Фрази у «Знаю»"], ["duo", "🦉", "Duolingo"], ["lh", "📚", "LingoHut"], ["gpt", "🤖", "Запити GPT"], ["side", "🗺️", "Бонус за квести"]];
   let sum = 0;
