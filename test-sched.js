@@ -170,15 +170,20 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
       for (let i = lo; i < hi; i++) { pool.push(i); m[wordKey(WORDS[i])] = { s, c: 3, w: 0, n: seen - 10 - i, d: "2000-01-01", r: 0 }; } return { m, pool }; };
     const K = mk(300, 320, 3), L = mk(400, 440, 1);
     localStorage.setItem("oxford_word_mastery_v1", JSON.stringify(Object.assign({}, K.m, L.m)));
-    const q1 = buildSchedQueue(K.pool.concat(L.pool));
+    // ⚠️ 02.12.2026: «Знаю» — лише в ПОХОДІ (spread) як перевірка режимом; ліміт — kcShare(): 0.10 + 0.40·K/(K+L) =
+    // 0.10 + 0.40·20/60 ≈ 0.2333 → 30·0.2333 = 7. У «Грі 60 с» (без spread) «Знаю» нема взагалі.
+    const kPend = K.pool.every(i => kcPending(i).length > 0);
+    const q1 = buildSchedQueue(K.pool.concat(L.pool), true);
     const known1 = q1.filter(i => i >= 300 && i < 320);
+    const g1 = buildSchedQueue(K.pool.concat(L.pool)).filter(i => i >= 300 && i < 320).length;
     localStorage.setItem("oxford_word_mastery_v1", JSON.stringify(K.m));
-    const q2 = buildSchedQueue(K.pool.concat([500, 501, 502, 503, 504, 505]));   // 500+ — нові
-    return { len1: q1.length, k1: known1.length, latest: known1.every(i => i >= 311), len2: q2.length,
+    const q2 = buildSchedQueue(K.pool.concat([500, 501, 502, 503, 504, 505]), true);   // 500+ — нові
+    return { kPend, share: +kcShare().toFixed(3), len1: q1.length, k1: known1.length, g1, latest: known1.every(i => i >= 313), len2: q2.length,
              k2: q2.filter(i => i >= 300 && i < 320).length, fresh2: q2.filter(i => i >= 500).length };
   });
-  t("ліміт «Знаю»: 9 із 30, найзатриманіші; решта — «Вивчаю»", cap.len1 === 30 && cap.k1 === 9 && cap.latest, JSON.stringify(cap));
-  t("ліміт «Знаю» знімається, коли вчити нічого: беруться всі 20 «Знаю», не 9", cap.k2 === 20, JSON.stringify(cap));
+  t("похід: ліміт перевірок «Знаю» адаптивний — 7 із 30 (K=20, L=40), найзатриманіші", cap.kPend && cap.k1 === 7 && cap.latest, JSON.stringify(cap));
+  t("«Гра 60 с»: «Знаю» в черзі нема", cap.g1 === 0, JSON.stringify(cap));
+  t("ліміт знімається, коли вчити нічого: беруться всі 20 «Знаю»", cap.k2 === 20, JSON.stringify(cap));
 
   // 9. без opts.sched — стара поведінка: шафл усього пулу
   const plain = await p.evaluate(() => {
@@ -257,8 +262,8 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
       [k(700)]: { s: 3, c: 3, w: 0, n: seen - 1, d: "2000-01-01", r: 0 },     // ревізія настала
       [k(701)]: { s: 3, c: 3, w: 0, n: seen + 999, d: "2000-01-01", r: 0 },   // ще не час
     }));
-    const withKnown = buildSchedQueue([700, 701, 702, 703, 704]);
-    const noKnown = buildSchedQueue([702, 703, 704]);
+    const withKnown = buildSchedQueue([700, 701, 702, 703, 704], true);   // 02.12: «Знаю» — лише в поході (перевірка режимом)
+    const noKnown = buildSchedQueue([702, 703, 704], true);
     return { a: withKnown.includes(700), b: withKnown.includes(701), c: noKnown.includes(700), stats: schedStats([700, 701, 702]) };
   });
   t("«Знаю» з простроченою ревізією — у черзі повного пулу", known.a);

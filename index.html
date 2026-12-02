@@ -1973,6 +1973,7 @@
   .qf-w.say:hover { text-decoration: underline dotted; }
   .qf-row:not(:first-child) { opacity: .78; }
   .qf-w { font-weight: 700; margin-right: 2px; }
+  .ms-kc { display: block; font-size: 10.5px; opacity: .7; margin-top: 2px; white-space: nowrap; }
   .q-hud-sub { font-size: .82em; font-weight: 600; opacity: .8; }   /* (🔁 N) / (✓ N) у шапці походу */
   .qf-sep { opacity: .55; margin: 0 -2px; }   /* 🔁 smart / clever — синонім і дописане в одному рядку */
   .qf-w.qf-blur { filter: blur(5px); user-select: none; }   /* 🙈 слово-відповідь під час повтору */
@@ -3793,7 +3794,11 @@ function recordAnswer(userVal, status) {
       addXp(1);
       const mTarget = masteryTargetIndex(userVal);
       if (mode === "en-irr") irrMark(currentWordIndex, true);   // 🔤 прогрес форм — окремо, картку не чіпаємо
-      else updateMastery(mTarget, true);                   // ua-en: прогрес введеному слову
+      if (EN_ONLY_MODES.has(mode) && isKnownIdx(currentWordIndex)) {
+        // 🎯 «Знаю»: правильна в English-only зараховує цей режим перевірки (ревізій перекладом більше нема)
+        const kc = kcPass(currentWordIndex, mode);
+        if (kc) { kcSchedule(currentWordIndex); if (kc === "closed") addXp(KCHK_CLOSE_XP); }
+      } else if (mode !== "en-irr") updateMastery(mTarget, true);   // ua-en: прогрес введеному слову
       synPending = isSynonymHit(mTarget, currentWordIndex); // 🔁 → дограти очікуване (submitAnswer/handleInput)
       if (mTarget !== currentWordIndex) schedTouch(currentWordIndex);   // показану картку — не завтра
       // підмішане боргове слово вгадане — борг закрито (одного разу досить)
@@ -3832,7 +3837,8 @@ function recordAnswer(userVal, status) {
     // 📖🔁↔📝 (01.12.2026, за запитом) English-only режими (Def/Syn/Ant/Cloze) НЕ викидають слово зі «Знаю»: помилка
     // зараховується (рахунок гри, помилки дня), але mastery слова зі «Знаю» не мінусується — як і в поході (qTaskMiss).
     // Слово ще не у «Знаю» — як було (серія з нуля).
-    else if (!reviewRemaining && !(EN_ONLY_MODES.has(mode) && isKnownIdx(currentWordIndex))) updateMastery(currentWordIndex, false);
+    // ⚠️ 02.12.2026 (вибір користувача, варіант 2): помилка в English-only НЕ чіпає прогрес слова ВЗАГАЛІ («Знаю» й «Вивчаю»)
+    else if (!reviewRemaining && !EN_ONLY_MODES.has(mode)) updateMastery(currentWordIndex, false);
   }
   updateWrongBadge();   // live ✗N = неправильні + пропущені, у всіх режимах
 }
@@ -6698,7 +6704,20 @@ const SCHED_QUOTA_SPAN = 6;
 //   не лишиться порожнім: черга = ≤9 «Знаю» + прострочене «Вивчаю» + старе «Вивчаю» → решта «Знаю» → нові.
 //   Наприкінці (коли вчити нічого) ліміт сам зникає. Симуляція: 98% словника ~3,0 р → ~2,55 р. ⚠️ Модель без
 //   забування — стежити за точністю на «Знаю» (~94% на 06.11); падіння нижче 90% — послабити.
-const SCHED_KNOWN_SHARE = 0.3;
+const SCHED_KNOWN_SHARE = 0.3;   // ⚠️ з 02.12.2026 НЕ використовується — частку перевірок «Знаю» рахує kcShare() (адаптивно)
+// 🎯 ПЕРЕВІРКИ «ЗНАЮ» ЧЕРЕЗ РЕЖИМИ (02.12.2026, рішення користувача; план — handoff «📌 СЕСІЯ 79» п. 18).
+// Слово у «Знаю» більше НЕ повертається ревізією перекладом. Воно приходить ЗАВДАННЯМ одного зі СВОЇХ доступних режимів
+// (Cloze / Def / Syn / Ant / Irr — що є в даних для слова), який ще не пройдено. ✓ — режим зараховано; ✗ — без штрафу,
+// режим лишається. Пройдено ВСІ доступні — слово «закрите» (🔒) і більше не трапляється. Між перевірками одного слова —
+// KCHK_IV показів і не сьогодні/завтра. Частка перевірок у черзі — kcShare(): 10–40% за співвідношенням незакритих «Знаю»
+// (K) і «Вивчаю» (L), щоб був баланс нові / «Вивчаю» / «Знаю». Сховище `oxford_kchk_v1` (у BACKUP_KEYS) =
+// { wordKey: { p: [пройдені режими], done: 1 } } + службове `_m` (разова міграція kcMigrate).
+const KCHK_KEY = "oxford_kchk_v1";
+const KCHK_IV = [300, 600];
+const KCHK_FIRST_CAP = 2500;   // kcMigrate: старі «Знаю» з ревізією далі за seen+2500 — підтягуємо в межі 0–2500
+const KCHK_CLOSE_XP = 5;
+const KCHK_MODES = ["en-cloze", "en-def", "en-syn", "en-ant", "en-irr"];
+const KCHK_LABEL = { "en-cloze": "Cloze", "en-def": "Def", "en-syn": "Syn", "en-ant": "Ant", "en-irr": "Irr" };
 let schedThisGame = false;        // чи поточна гра йде планувальником (opts.sched)
 function loadSeen() { const v = parseInt(localStorage.getItem(SEEN_KEY), 10); return isNaN(v) ? 0 : v; }
 function bumpSeen() { const v = loadSeen() + 1; localStorage.setItem(SEEN_KEY, String(v)); return v; }
@@ -6732,7 +6751,7 @@ function schedTouch(idx) {
 // «Знаю»-слова беруться ЛИШЕ прострочені (ревізія) — тож у 📖-пулах (без «Знаю»)
 // ревізій не буває за означенням, а повний чипс рівня = вивчення + ревізії.
 function buildSchedQueue(pool, spread) {
-  const m = loadMastery(), seen = loadSeen(), today = todayKey();
+  const m = loadMastery(), seen = loadSeen(), today = todayKey(), kc = loadKchk();
   const due = [], old = [], fresh = [], usedKeys = new Set();
   for (const i of pool) {
     const key = wordKey(WORDS[i]);
@@ -6743,7 +6762,14 @@ function buildSchedQueue(pool, spread) {
     const sch = mSched(rec);
     if (!schedDayOk(sch, today)) continue;    // показане сьогодні/вчора — не сьогодні
     if (sch.n === null) { if (mStreak(rec) < 3) old.push(i); continue; }
-    if (sch.n <= seen) due.push({ i: i, late: seen - sch.n, k: mStreak(rec) >= 3 });
+    // 🎯 «Знаю» (02.12.2026): лише в поході (spread) і лише як ПЕРЕВІРКА режимом — закриті й без непройдених режимів не йдуть;
+    // у «Гру 60 с» (переклад) «Знаю» не йде взагалі
+    if (mStreak(rec) >= 3 && (!spread || kcClosedKey(key, kc))) continue;
+    if (sch.n <= seen) {
+      const k = mStreak(rec) >= 3;
+      if (k && !kcPending(i, kc).length) continue;   // режимів не лишилось (дорахуються як закриті при наступному ✓) — не беремо
+      due.push({ i: i, late: seen - sch.n, k: k });
+    }
   }
   due.sort((a, b) => b.late - a.late);
   const pickRand = arr => arr.length ? arr.splice(Math.floor(Math.random() * arr.length), 1)[0] : undefined;
@@ -6753,7 +6779,7 @@ function buildSchedQueue(pool, spread) {
   const takeQuota = (primary, spare) => { let w = pickRand(primary); if (w === undefined) w = pickRand(spare); if (w !== undefined) quota.push(w); };
   for (let k = 0; k < SCHED_OLD_PER_GAME; k++)   takeQuota(old, fresh);
   for (let k = 0; k < SCHED_FRESH_PER_GAME; k++) takeQuota(fresh, old);
-  const capK = Math.floor(SCHED_QUEUE_LEN * SCHED_KNOWN_SHARE);
+  const capK = Math.floor(SCHED_QUEUE_LEN * kcShare());   // 🎯 адаптивна частка перевірок «Знаю» (10–40%)
   const dueK = due.filter(x => x.k), dueL = due.filter(x => !x.k);   // обидва вже за затримкою
   const head = dueK.slice(0, capK).concat(dueL).slice(0, SCHED_QUEUE_LEN);
   const restK = dueK.slice(capK).map(x => x.i);
@@ -6824,6 +6850,71 @@ function seedSchedForKnown() {
   if (changed) saveMastery(m);
   localStorage.setItem("oxford_sched_seed_v1", "1");
 }
+function loadKchk() { try { return JSON.parse(localStorage.getItem(KCHK_KEY) || "{}"); } catch (e) { return {}; } }
+function saveKchk(o) { localStorage.setItem(KCHK_KEY, JSON.stringify(o)); }
+function kcModeOk(idx, m) {
+  const w = WORDS[idx], en = getEn(w)[0];
+  if (m === "en-cloze") return !!clozeBlank(lookupExample(EXAMPLES, en, getUa(w)[0]), w);
+  if (m === "en-def") return !!DEFS[en];
+  if (m === "en-syn") return !!(SYNS[en] || []).length;
+  if (m === "en-ant") return !!(ANTS[en] || []).length;
+  if (m === "en-irr") return !!irrVerbOf(idx);
+  return false;
+}
+function kcRec(idx, all) { return (all || loadKchk())[wordKey(WORDS[idx])] || {}; }
+function kcPending(idx, all) { const r = kcRec(idx, all); if (r.done) return []; const p = r.p || []; return KCHK_MODES.filter(m => p.indexOf(m) < 0 && kcModeOk(idx, m)); }
+function kcClosedKey(key, all) { const r = (all || loadKchk())[key]; return !!(r && r.done); }
+// Після перевірки (✓ чи ✗): наступна — через KCHK_IV показів і не сьогодні/завтра; серію й r не чіпаємо.
+function kcSchedule(idx) {
+  const m = loadMastery(), key = wordKey(WORDS[idx]), rec = m[key];
+  if (rec === undefined) return;
+  const sch = mSched(rec), t = mTally(rec);
+  m[key] = { s: mStreak(rec), c: t.c, w: t.w, n: loadSeen() + schedRand(KCHK_IV), d: todayKey(), r: sch.r };
+  if (sch.b) m[key].b = sch.b;
+  saveMastery(m);
+}
+// Режим пройдено → "closed" (пройдено всі — 🔒) | "pass" | null (не «Знаю» / уже пройдений). XP за закриття додає викликач.
+function kcPass(idx, mode) {
+  if (!isKnownIdx(idx) || KCHK_MODES.indexOf(mode) < 0) return null;
+  const all = loadKchk(), key = wordKey(WORDS[idx]), r = all[key] || (all[key] = { p: [] });
+  if (!r.p) r.p = [];
+  if (r.done || r.p.indexOf(mode) >= 0) return null;
+  r.p.push(mode);
+  let res = "pass";
+  if (!kcPending(idx, all).length) { r.done = 1; res = "closed"; }
+  saveKchk(all);
+  return res;
+}
+// Частка перевірок «Знаю» в черзі: 10% + 40% · K/(K+L), у межах 10–40%. K — незакриті «Знаю», L — «Вивчаю».
+function kcCounts() {
+  const m = loadMastery(), all = loadKchk();
+  let K = 0, L = 0, C = 0;
+  for (const key of uniqueWordKeys()) {
+    const rec = m[key]; if (rec === undefined) continue;
+    if (mStreak(rec) >= 3) { if (kcClosedKey(key, all)) C++; else K++; } else L++;
+  }
+  return { K, L, C };
+}
+function kcShare() { const { K, L } = kcCounts(); return Math.max(0.10, Math.min(0.40, 0.10 + 0.40 * K / Math.max(1, K + L))); }
+// Разово: старі «Знаю» з ревізією далеко попереду (до 3000–10000+ показів) підтягуємо в 0–KCHK_FIRST_CAP, щоб перевірки
+// режимами пішли «звичним потоком», а не за півроку. Серія/r/день не чіпаються.
+function kcMigrate() {
+  const all = loadKchk();
+  if (all._m) return;
+  const m = loadMastery(), seen = loadSeen();
+  let changed = false;
+  for (const key of Object.keys(m)) {
+    const rec = m[key], sch = mSched(rec);
+    if (mStreak(rec) >= 3 && sch.n !== null && sch.n > seen + KCHK_FIRST_CAP) {
+      const t = mTally(rec);
+      m[key] = { s: mStreak(rec), c: t.c, w: t.w, n: seen + Math.floor(Math.random() * KCHK_FIRST_CAP), d: sch.d, r: sch.r };
+      if (sch.b) m[key].b = sch.b;
+      changed = true;
+    }
+  }
+  if (changed) saveMastery(m);
+  all._m = 1; saveKchk(all);
+}
 // mastery та помилки днів використовують канонічну EN-форму слова як ключ (а НЕ
 // позицію в масиві) — щоб додавання нових слів не зсувало чужий прогрес.
 function wordKey(w) { return getEn(w)[0]; }
@@ -6874,7 +6965,7 @@ const BACKUP_KEYS = [
   "oxford_expr_status_v1","oxford_games_log_v1","oxford_movies_v1","oxford_mastery_trans_v1","oxford_words_added_v1",
   "oxford_self_reviews_v1","oxford_due_v1","oxford_day_wrong_v1",
   "oxford_expr_status_ua_v1","oxford_expr_xp_v1","oxford_seen_v1","oxford_quest_arena_v1","oxford_quest_log_v1","oxford_quest_carry_v1","oxford_quest_side_v1",
-  "oxford_expr_due_v1","oxford_irr_v1"
+  "oxford_expr_due_v1","oxford_irr_v1","oxford_kchk_v1"
 ];
 const BACKUP_IDB = "oxford_backup";
 const BACKUP_IDB_STORE = "handles";
@@ -7767,7 +7858,8 @@ function renderMasteryStats() {
   const deltaN = mkDelta('ms-new', hasDeltas && dt > 0 ? '+' + dt + ' ●' : '');
 
   document.getElementById("mastery-stats").innerHTML =
-    '<div class="ms-col"><span class="ms-badge ms-known" data-cat="known" title="Показати слова">✓ Знаю: ' + known + '</span>' + deltaK + '</div>' +
+    '<div class="ms-col"><span class="ms-badge ms-known" data-cat="known" title="Показати слова · 🔒 закрито — пройшли всі свої режими (більше не трапляються); 🎯 — ще на перевірці режимами">✓ Знаю: ' + known + '</span>' + deltaK +
+      ((c => '<span class="ms-kc">🔒 ' + c.C + ' · 🎯 ' + c.K + '</span>')(kcCounts())) + '</div>' +
     '<div class="ms-col"><span class="ms-badge ms-learning" data-cat="learning" title="Показати слова">↗ Вивчаю: ' + learning + '</span>' + deltaL + '</div>' +
     '<div class="ms-col"><span class="ms-badge ms-new" data-cat="new" title="Показати слова">● Нові: ' + novel + '</span>' + deltaN + '</div>' +
     '<div class="ms-col"><span class="ms-badge ms-total" title="' + WORDS.length + ' записи · ' +
@@ -10794,6 +10886,7 @@ sanitizeDayMistakes();        // нормалізація/чистка осир�
 seedDueFromMistakes();        // сесія 45: старий «відкритий борг» помилок → у борг (одноразово)
 fixDuePollutedByReview();     // сесія 45: чистка боргу від слів, наставлених повтореннями
 seedSchedForKnown();          // сесія 60: ревізії для «Знаю»-слів, здобутих до планувальника (одноразово)
+kcMigrate();                  // 02.12.2026: перевірки «Знаю» режимами — підтягти далекі ревізії (одноразово)
 updateWordsAddedRegistry();   // реєстр появи слів у словнику (для клікабельної «+N ●»)
 renderLbTotals();
 renderThermo();
@@ -12936,6 +13029,7 @@ function qHud() {
     (Q.arena ? '<span title="Добито на арені">🏟️ <b>' + Q.arenaWon + '</b></span>' : '') +
     // ⭐ у «Знаю» — те саме джерело, що плитка «у «Знаю»» на фіналі (сесія 65, за запитом)
     ((n => n ? '<span title="Слів перейшло у «Знаю» за цей похід">⭐ <b>' + n + '</b></span>' : '')(((loadLastGameTrans() || {}).k || []).length)) +
+    (Q.kClosed ? '<span title="Слів закрито за похід — пройшли всі свої режими й більше не трапляться">🔒 <b>' + Q.kClosed + '</b></span>' : '') +
     (Q.phr ? '<span title="Фраз «Вирази і сленг» у цьому поході' + (Q.phrK ? '; ✓ ' + Q.phrK + ' з них — у «Знаю»' : '') + '">💬 <b>' + Q.phr + '</b>' +
       (Q.phrK ? ' <small class="q-hud-sub">(<span style="color:#7be07b">✓</span> ' + Q.phrK + ')</small>' : '') + '</span>' : '') +
     (Q.duo + Q.lh ? '<span title="Побічних квестів: Duolingo ' + Q.duo + ' · LingoHut ' + Q.lh + '">🗺️ <b>' + (Q.duo + Q.lh) + '</b></span>' : '') +
@@ -12986,7 +13080,7 @@ function qBonusLabel(b) { return b === 3 ? "нове слово" : b === 5 ? "у
 // з тих самих пар [XP, мітка], що йдуть у стрічку: кожне нарахування в поході проходить через неї.
 // Q.xpBy = { кошик: { v: XP, n: разів } }; різницю з qXp() (якщо щось нараховано поза стрічкою) фінал
 // показує рядком «інше». Мітки стрічки — ключі мапи: змінюючи мітку, онови й QUEST_XP_CAT.
-const QUEST_XP_CAT = { "перемога": "win", "дописав": "win", "нове слово": "new", "у «Знаю»": "know", "нове → «Знаю»": "know",
+const QUEST_XP_CAT = { "🔒 закрито": "know", "перемога": "win", "дописав": "win", "нове слово": "new", "у «Знаю»": "know", "нове → «Знаю»": "know",
   "випало зі «Знаю»": "drop", "бонус слова": "bonus", "підівчив": "drill" };
 function qXpBy(cat, v) {
   if (!Q || !v) return;
@@ -13248,32 +13342,33 @@ function qSideSkip() { if (!Q || !Q.sideQ) return; Q.sideQ = null; qEl("q-card")
 // Def — промпт тлумачення, відповідь = en/enAlt картки; Syn/Ant — промпт саме слово, відповідь = будь-що з SYNS/ANTS[en].
 // Кидок ОДИН на всі режими: сума ймовірностей ≤ 1. Разом 60% монстрів-«Знаю» (по 15% на кожен режим; 01.12.2026; 29.11 — по 10%, ще раніше по 7,5%).
 // 28.11.2026 (за запитом): рівно 30%, порівну на 4 режими. Було: Cloze 20 + Def/Syn/Ant по 5 (27.11.2026).
-const QUEST_EN_CHANCE = window.__QUEST_EN_CHANCE || { "en-cloze": 0.15, "en-def": 0.15, "en-syn": 0.15, "en-ant": 0.15 };   // тести підставляють свої (addInitScript)
+// const QUEST_EN_CHANCE — прибрано 02.12.2026: «Знаю» в поході завжди перевірка непройденого режиму (qEnTask / kcPending).
 const QUEST_EN_TAG = { "en-cloze": "📝 Cloze", "en-def": "📖 Def", "en-syn": "🔁 Syn", "en-ant": "↔ Ant", "en-irr": "🔤 Irr" };
 const QUEST_EN_TITLE = { "en-cloze": "слово зі «Знаю» в реченні", "en-def": "слово зі «Знаю» за тлумаченням", "en-syn": "синонім до слова зі «Знаю»", "en-ant": "антонім до слова зі «Знаю»", "en-irr": "форми неправильного дієслова зі «Знаю»" };
 // 🔤 (01.12.2026, за запитом) неправильне дієслово зі «Знаю» — ОКРЕМИЙ кидок ПЕРШИМ: 50% просить форми (минулий + 3-тя),
 // інакше — звичайний кидок Cloze/Def/Syn/Ant. Окремо, бо сума QUEST_EN_CHANCE уже 60% (+50% > 1).
-const QUEST_IRR_CHANCE = window.__QUEST_IRR_CHANCE != null ? window.__QUEST_IRR_CHANCE : 0.5;
+// const QUEST_IRR_CHANCE — прибрано 02.12.2026 (див. qEnTask).
 // → { task, text } або null. text — промпт завдання (речення з пропуском / тлумачення / саме слово)
+// 🎯 (02.12.2026) слово зі «Знаю» в поході = ЗАВЖДИ перевірка: випадковий НЕПРОЙДЕНИЙ режим із доступних (kcPending).
+// Рандомні частки QUEST_EN_CHANCE / QUEST_IRR_CHANCE прибрано. Тести можуть вимкнути: window.__KCHK_OFF.
 function qEnTask(idx) {
-  if (Q.extraL || !isKnownIdx(idx)) return null;
-  const iv = irrVerbOf(idx);
-  if (iv && Math.random() < QUEST_IRR_CHANCE) return { task: "en-irr", text: iv.v1 };
-  let r = Math.random();
-  for (const m in QUEST_EN_CHANCE) {
-    const p = QUEST_EN_CHANCE[m] || 0;
-    if (r >= p) { r -= p; continue; }
-    const w = WORDS[idx];
-    if (m === "en-cloze") {
-      const text = clozeBlank(lookupExample(EXAMPLES, getEn(w)[0], getUa(w)[0]), w);
-      return text ? { task: m, text } : null;
-    }
-    const en = getEn(w)[0];
-    if (m === "en-def") return DEFS[en] ? { task: m, text: DEFS[en] } : null;
-    const list = (m === "en-syn" ? SYNS : ANTS)[en];
-    return list && list.length ? { task: m, text: en } : null;
-  }
+  if (Q.extraL || !isKnownIdx(idx) || window.__KCHK_OFF) return null;
+  for (const m of shuffle(kcPending(idx))) { const t = qEnTaskFor(idx, m); if (t) return t; }
   return null;
+}
+function qEnTaskFor(idx, m) {
+  const w = WORDS[idx], en = getEn(w)[0];
+  if (m === "en-irr") { const iv = irrVerbOf(idx); return iv ? { task: m, text: iv.v1 } : null; }
+  if (m === "en-cloze") { const text = clozeBlank(lookupExample(EXAMPLES, en, getUa(w)[0]), w); return text ? { task: m, text } : null; }
+  if (m === "en-def") return DEFS[en] ? { task: m, text: DEFS[en] } : null;
+  const list = (m === "en-syn" ? SYNS : ANTS)[en];
+  return list && list.length ? { task: m, text: en } : null;
+}
+// 🔒 рядок стрічки за закриття слова (усі режими пройдено) + XP; викликати ПІСЛЯ підрахунку бонусу слова
+function qKcFeed(kc) {
+  if (kc !== "closed") return [];
+  addXp(KCHK_CLOSE_XP); Q.kClosed = (Q.kClosed || 0) + 1;
+  return [["+" + KCHK_CLOSE_XP, "🔒 закрито"]];
 }
 function qFight(noPhrase) {
   if (!Q || Q.stage !== "road") return;
@@ -13364,22 +13459,23 @@ function qMultiAnswer(val, auto) {
     const winXp = c.got.length * QUEST_EN_XP;
     addXp(winXp); Q.won++;
     const wasKnown = isKnownIdx(c.idx);   // ДО updateMastery: слово вже було у «Знаю»
-    updateMastery(c.idx, true);
+    const kc = kcPass(c.idx, c.task);     // 🎯 перевірка «Знаю» (Syn/Ant: ≥1 вгадане = пройдено)
+    kcSchedule(c.idx);
     const bonus = loadXp() - xpA - winXp;
     if (wasKnown) Q.wonRep = (Q.wonRep || 0) + 1;   // 🔁 повторення слова зі «Знаю» (01.12.2026: лише «Знаю», не «Вивчаю») — для шапки й фіналу
     Q.lastEn = c.text;
-    qFeed(c.idx, [["+" + winXp, "перемога · " + lbl]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "fight", c.got.join(" / "));
+    qFeed(c.idx, [["+" + winXp, "перемога · " + lbl]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []).concat(qKcFeed(kc)), "fight", c.got.join(" / "));
     qDayAdd("correct");
     Q.log.push({ idx: c.idx, ok: true });
   } else {
-    schedTouch(c.idx);   // нуль вгаданих — без помилки: «Знаю» не чіпаємо, лише штамп дня
+    kcSchedule(c.idx);   // нуль вгаданих — без помилки: «Знаю» не чіпаємо, режим лишається, наступна перевірка — через KCHK_IV
     qFeed(c.idx, [["0", "пропустив · без штрафу"]], "fight");
   }
   qHud();
   const hw = w => '<span class="qc-opt' + (c.got.indexOf(w) >= 0 ? ' got' : '') + '">' + (c.got.indexOf(w) >= 0 ? '✓ ' : '') + wrapEnWord(w) + '</span>';
   qEl("q-card").innerHTML =
     '<div class="qc-title">' + QUEST_EN_TAG[c.task] + ' ' + (c.task === "en-syn" ? "Синоніми" : "Антоніми") + ' до <b>' + wrapEnWord(c.text) + '</b>' +
-      ' <span class="qc-score">' + (ok ? "✓ " + lbl + " · +" + c.got.length + " XP" : "0 із " + list.length + " · без штрафу") + '</span></div>' +
+      ' <span class="qc-score">' + (ok ? "✓ " + lbl + " · +" + c.got.length * QUEST_EN_XP + " XP" : "0 із " + list.length + " · без штрафу") + '</span></div>' +
     '<div class="qc-opts">' + list.map(hw).join("") + '</div>' +
     '<div class="qc-your">наведи на слово — транскрипція й переклади · клік — озвучити</div>' +
     '<button class="qc-go" data-q="multi-next">➜ Далі <small>Enter</small></button>';
@@ -13404,7 +13500,7 @@ function qMultiNext() {
 // прикладом; далі — Enter. Повернути старе (qStudy) — коли користувач скаже, що схема обкатана.
 function qTaskMiss(val) {
   const c = Q.cur, t = c.task;
-  schedTouch(c.idx);
+  kcSchedule(c.idx);   // 🎯 режим не пройдено — лишається, наступна перевірка через KCHK_IV (не сьогодні/завтра)
   if (t === "en-irr") irrMark(c.idx, false);   // 🔤 картка лишається у «Знаю», серія форм — з нуля
   qFeed(c.idx, [["0", "не вгадав · без штрафу"]], "fight");
   qHud();
@@ -13633,14 +13729,16 @@ function qFightAnswer(val, auto) {
     const t = masteryTargetIndex(val);
     const wasKnown = isKnownIdx(t);   // ДО updateMastery: слово вже було у «Знаю»
     if (c.task === "en-irr") irrMark(c.idx, true);   // 🔤 прогрес форм
-    updateMastery(t, true);
+    // 🎯 перевірка «Знаю»: режим зараховано, наступна перевірка — через KCHK_IV (ревізій перекладом більше нема)
+    const kc = c.task ? kcPass(c.idx, c.task) : null;
+    if (c.task) kcSchedule(c.idx); else updateMastery(t, true);
     if (t !== c.idx) schedTouch(c.idx);
     const bonus = loadXp() - xpA - winXp;
     if (wasKnown) Q.wonRep = (Q.wonRep || 0) + 1;   // 🔁 повторення слова зі «Знаю» (01.12.2026: лише «Знаю», не «Вивчаю») — для шапки й фіналу
     qSayWon(c.idx, val, c.dir);
     // ⚠️ у стрічці — картка, ЯКУ ЗАРАХОВАНО (`t`), а не картка монстра (04.11.2026, скарга: на «піднімати» відповів
     // raise, а в стрічці стояло lift). Mastery й бонус «у Знаю» теж ідуть на `t`, тож так і чесніше.
-    qFeed(t, [["+" + winXp, "перемога"]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "fight", c.dir !== "en-ua" ? val : "");
+    qFeed(t, [["+" + winXp, "перемога"]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []).concat(qKcFeed(kc)), "fight", c.dir !== "en-ua" ? val : "");
     qDayAdd("correct");
     Q.log.push({ idx: c.idx, ok: true });
     qHud();
