@@ -173,15 +173,16 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
     // ⚠️ 02.12.2026: «Знаю» — лише в ПОХОДІ (spread) як перевірка режимом; ліміт — kcShare(): 0.10 + 0.40·K/(K+L) =
     // 0.10 + 0.40·20/60 ≈ 0.2333 → 30·0.2333 = 7. У «Грі 60 с» (без spread) «Знаю» нема взагалі.
     const kPend = K.pool.every(i => kcPending(i).length > 0);
+    const expK = Math.round(30 * balanceModel(K.pool.concat(L.pool)).a);   // 02.12: ліміт — від обсягу роботи (balanceModel)
     const q1 = buildSchedQueue(K.pool.concat(L.pool), true);
     const known1 = q1.filter(i => i >= 300 && i < 320);
     const g1 = buildSchedQueue(K.pool.concat(L.pool)).filter(i => i >= 300 && i < 320).length;
     localStorage.setItem("oxford_word_mastery_v1", JSON.stringify(K.m));
     const q2 = buildSchedQueue(K.pool.concat([500, 501, 502, 503, 504, 505]), true);   // 500+ — нові
-    return { kPend, share: +kcShare().toFixed(3), len1: q1.length, k1: known1.length, g1, latest: known1.every(i => i >= 313), len2: q2.length,
+    return { kPend, share: +kcShare().toFixed(3), len1: q1.length, k1: known1.length, g1, expK, latest: known1.every(i => i >= 320 - expK), len2: q2.length,
              k2: q2.filter(i => i >= 300 && i < 320).length, fresh2: q2.filter(i => i >= 500).length };
   });
-  t("похід: ліміт перевірок «Знаю» адаптивний — 7 із 30 (K=20, L=40), найзатриманіші", cap.kPend && cap.k1 === 7 && cap.latest, JSON.stringify(cap));
+  t("похід: ліміт перевірок «Знаю» = 30 · balanceModel.a, найзатриманіші", cap.kPend && cap.k1 === cap.expK && cap.expK >= 3 && cap.latest, JSON.stringify(cap));
   t("«Гра 60 с»: «Знаю» в черзі нема", cap.g1 === 0, JSON.stringify(cap));
   t("ліміт знімається, коли вчити нічого: беруться всі 20 «Знаю»", cap.k2 === 20, JSON.stringify(cap));
 

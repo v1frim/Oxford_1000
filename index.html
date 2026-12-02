@@ -1000,6 +1000,12 @@
   .cat-lvl.lv-C1, .cat-lvl.lv-C2 { color: #c89bff; }
   .cat-lvl.lv-none { color: rgba(255,255,255,0.45); }
   /* Лічильники відповідей на слово (сесія 40): ✓правильних / ✗помилок у звичайній грі */
+  #cat-filter { flex-wrap: wrap; }
+  #cat-filter .cat-chip { white-space: nowrap; }
+  .cat-kc { flex: 0 0 auto; font-size: 12px; margin-right: 8px; white-space: nowrap; letter-spacing: 1px; }
+  .cat-kc > span { opacity: .3; filter: grayscale(1); }
+  .cat-kc > span.ok { opacity: 1; filter: none; }
+  .cat-kc.closed { opacity: .9; }
   .cat-tally { flex: 0 0 auto; font-size: 12px; font-weight: 600; white-space: nowrap; opacity: 0.85; }
   .cat-tally .ct-c { color: #7be07b; }
   .cat-tally .ct-w { color: #ff6b6b; margin-left: 6px; }
@@ -6758,6 +6764,8 @@ function schedTouch(idx) {
 // ревізій не буває за означенням, а повний чипс рівня = вивчення + ревізії.
 function buildSchedQueue(pool, spread) {
   const m = loadMastery(), seen = loadSeen(), today = todayKey(), kc = loadKchk();
+  const bal = spread ? balanceModel(pool) : null;   // ⚖️ похід — частки від обсягу роботи (balanceModel)
+  if (bal) window._questBalance = bal;
   const due = [], old = [], fresh = [], usedKeys = new Set();
   for (const i of pool) {
     const key = wordKey(WORDS[i]);
@@ -6784,8 +6792,9 @@ function buildSchedQueue(pool, spread) {
   const quota = [];
   const takeQuota = (primary, spare) => { let w = pickRand(primary); if (w === undefined) w = pickRand(spare); if (w !== undefined) quota.push(w); };
   for (let k = 0; k < SCHED_OLD_PER_GAME; k++)   takeQuota(old, fresh);
-  for (let k = 0; k < SCHED_FRESH_PER_GAME; k++) takeQuota(fresh, old);
-  const capK = Math.floor(SCHED_QUEUE_LEN * kcShare());   // 🎯 адаптивна частка перевірок «Знаю» (10–40%)
+  const freshN = bal ? Math.max(1, Math.min(5, Math.floor(SCHED_QUEUE_LEN * bal.c))) : SCHED_FRESH_PER_GAME;   // ⚖️ нові — від обсягу
+  for (let k = 0; k < freshN; k++) takeQuota(fresh, old);
+  const capK = Math.round(SCHED_QUEUE_LEN * (bal ? bal.a : kcShare()));   // 🎯 частка перевірок «Знаю»: похід — balanceModel
   const dueK = due.filter(x => x.k), dueL = due.filter(x => !x.k);   // обидва вже за затримкою
   const head = dueK.slice(0, capK).concat(dueL).slice(0, SCHED_QUEUE_LEN);
   const restK = dueK.slice(capK).map(x => x.i);
@@ -6900,6 +6909,39 @@ function kcCounts() {
     if (mStreak(rec) >= 3) { if (kcClosedKey(key, all)) C++; else K++; } else L++;
   }
   return { K, L, C };
+}
+// ⚖️ БАЛАНС ПОХОДУ ВІД ОБСЯГУ РОБОТИ (02.12.2026, за запитом: «скільки правильних відповідей (+помилки) треба, щоб закрити всі
+// «Знаю», перевести все «Вивчаю» у «Знаю» і всі Нові у «Вивчаю» — і на цьому будувати баланс»). По пулу походу (унікальні ключі):
+//   wA — «Знаю» → 🔒: Σ непройдених режимів / p;
+//   wB — «Вивчаю» → «Знаю»: Σ очікуваних спроб дійти від серії s до 3 поспіль (помилка обнуляє серію): E(s) =
+//        (1 − p^m)/(1 − p) + (1 − p^m)·T0, m = 3 − s, T0 = (1 − p³)/((1 − p)·p³);
+//   wC — Нові → «Вивчаю»: по 1 зустрічі на слово.
+// p — точність за останні 300 відповідей (recentAccuracy), у межах 0.5–0.95; нема історії — 0.75.
+// Частки черги походу ∝ обсягу: перевірки «Знаю» a = wA/W (10–45%), нові c = wC/W (5–15% — стеля пропускної здатності
+// «Вивчаю», див. симуляцію сесії 61), «Вивчаю» — решта. Пороги — щоб жоден кошик не зупинявся і нові не завалили «Вивчаю».
+function balanceModel(pool) {
+  const m = loadMastery(), kc = loadKchk(), keys = new Set();
+  const ra = recentAccuracy(300);
+  const p = Math.max(0.5, Math.min(0.95, ra ? ra.pct / 100 : 0.75));
+  const T0 = (1 - p ** 3) / ((1 - p) * p ** 3);
+  const E = s => { const mm = 3 - s; return mm <= 0 ? 0 : (1 - p ** mm) / (1 - p) + (1 - p ** mm) * T0; };
+  let wA = 0, wB = 0, wC = 0, K = 0, L = 0, N = 0;
+  for (const i of pool) {
+    const key = wordKey(WORDS[i]);
+    if (keys.has(key)) continue;
+    keys.add(key);
+    const rec = m[key];
+    if (rec === undefined) { N++; wC += 1; continue; }
+    const st = mStreak(rec);
+    if (st >= 3) {
+      if (kcClosedKey(key, kc)) continue;
+      const n = kcPending(i, kc).length;
+      if (n) { K++; wA += n / p; }
+    } else { L++; wB += E(st); }
+  }
+  const W = wA + wB + wC || 1;
+  const a = Math.max(0.10, Math.min(0.45, wA / W)), c = Math.max(0.05, Math.min(0.15, wC / W));
+  return { p, K, L, N, wA: Math.round(wA), wB: Math.round(wB), wC, a, b: Math.max(0, 1 - a - c), c };
 }
 function kcShare() { const { K, L } = kcCounts(); return Math.max(0.10, Math.min(0.40, 0.10 + 0.40 * K / Math.max(1, K + L))); }
 // Разово: старі «Знаю» з ревізією далеко попереду (до 3000–10000+ показів) підтягуємо в 0–KCHK_FIRST_CAP, щоб перевірки
@@ -7864,8 +7906,7 @@ function renderMasteryStats() {
   const deltaN = mkDelta('ms-new', hasDeltas && dt > 0 ? '+' + dt + ' ●' : '');
 
   document.getElementById("mastery-stats").innerHTML =
-    '<div class="ms-col"><span class="ms-badge ms-known" data-cat="known" title="Показати слова · 🔒 закрито — пройшли всі свої режими (більше не трапляються); 🎯 — ще на перевірці режимами">✓ Знаю: ' + known + '</span>' + deltaK +
-      ((c => '<span class="ms-kc">🔒 ' + c.C + ' · 🎯 ' + c.K + '</span>')(kcCounts())) + '</div>' +
+    '<div class="ms-col"><span class="ms-badge ms-known" data-cat="known" title="Показати слова (усередині — 🔒 закриті й 🎯 на перевірці режимами)">✓ Знаю: ' + known + '</span>' + deltaK + '</div>' +
     '<div class="ms-col"><span class="ms-badge ms-learning" data-cat="learning" title="Показати слова">↗ Вивчаю: ' + learning + '</span>' + deltaL + '</div>' +
     '<div class="ms-col"><span class="ms-badge ms-new" data-cat="new" title="Показати слова">● Нові: ' + novel + '</span>' + deltaN + '</div>' +
     '<div class="ms-col"><span class="ms-badge ms-total" title="' + WORDS.length + ' записи · ' +
@@ -7914,11 +7955,13 @@ let catModalCustomPool = null;   // кастомний пул для модал�
 // відкриттям модалки й грою, тож `openCategoryModal` СКИДАЄ його щоразу — інакше
 // вчорашній вибір тихо звужував би пул наступного відкриття.
 let catModalErrOnly = false;
+let catModalKc = "";   // 🎯 «Знаю»: "" | "chk" (на перевірці режимами) | "closed" (🔒 закриті) — 02.12.2026
 
 function openCategoryModal(cat) {
   if (!CAT_META[cat]) return;
   catModalCat = cat;
   catModalErrOnly = false;      // кожне відкриття починається з «Усі»
+  catModalKc = "";
   renderCategoryModal();
   document.getElementById("cat-modal").classList.remove("hidden");
 }
@@ -7965,29 +8008,49 @@ function renderCategoryModal() {
   // не буває за означенням, тож ряд чипсів там просто не показується.
   const errRows = rows.filter(g => tallyOf(g).w > 0);
   if (catModalErrOnly && !errRows.length) catModalErrOnly = false;   // нема що фільтрувати
-  const shown = catModalErrOnly ? errRows : rows;
+  // 🎯 «Знаю» (02.12.2026, за запитом «сховай 🔒 · 🎯 у саме «Знаю»»): закриті (пройшли всі свої режими) і ті, що на перевірці;
+  // біля слова — його режими (пройдені зеленим). kcInfo рахуємо раз на рендер.
+  const kcAll = cat === "known" ? loadKchk() : null;
+  const kcInfo = new Map();
+  if (kcAll) rows.forEach(g => { const r = kcRec(g[0], kcAll); kcInfo.set(g, { closed: !!r.done, passed: r.p || [], pend: r.done ? [] : kcPending(g[0], kcAll) }); });
+  const closedRows = kcAll ? rows.filter(g => kcInfo.get(g).closed) : [];
+  const chkRows = kcAll ? rows.filter(g => !kcInfo.get(g).closed) : [];
+  if (!kcAll) catModalKc = "";
+  const shown = catModalKc === "closed" ? closedRows : catModalKc === "chk" ? chkRows : catModalErrOnly ? errRows : rows;
   const filterEl = document.getElementById("cat-filter");
-  filterEl.classList.toggle("hidden", !errRows.length);
-  if (errRows.length) {
-    const chip = (on, key, label, n) =>
-      '<button class="cat-chip' + (on ? " on" : "") + '" data-err="' + key + '">' +
+  filterEl.classList.toggle("hidden", !errRows.length && !kcAll);
+  if (errRows.length || kcAll) {
+    const chip = (on, attr, key, label, n, tip) =>
+      '<button class="cat-chip' + (on ? " on" : "") + '" ' + attr + '="' + key + '"' + (tip ? ' title="' + escAttr(tip) + '"' : '') + '>' +
       label + ' <span class="cc-n">' + n + '</span></button>';
-    filterEl.innerHTML = chip(!catModalErrOnly, "0", "Усі", rows.length) +
-      chip(catModalErrOnly, "1", "З помилками", errRows.length);
+    filterEl.innerHTML = chip(!catModalErrOnly && !catModalKc, "data-err", "0", "Усі", rows.length) +
+      (errRows.length ? chip(catModalErrOnly && !catModalKc, "data-err", "1", "З помилками", errRows.length) : '') +
+      (kcAll ? chip(catModalKc === "chk", "data-kc", "chk", "🎯 Перевірка", chkRows.length, "Ще не пройшли всі свої режими (Cloze / Def / Syn / Ant / Irr) — трапляються в поході перевірками") +
+        chip(catModalKc === "closed", "data-kc", "closed", "🔒 Закриті", closedRows.length, "Пройшли всі свої режими — більше не трапляються") : '');
   }
+  const KC_IC = { "en-cloze": "📝", "en-def": "📖", "en-syn": "🔁", "en-ant": "↔", "en-irr": "🔤" };
+  const kcHtml = g => {
+    const k = kcAll && kcInfo.get(g);
+    if (!k) return '';
+    if (k.closed) return '<span class="cat-kc closed" title="Закрито — пройдено всі режими">🔒</span>';
+    const all = KCHK_MODES.filter(m => k.passed.indexOf(m) >= 0 || k.pend.indexOf(m) >= 0);
+    return '<span class="cat-kc">' + all.map(m => '<span class="' + (k.passed.indexOf(m) >= 0 ? 'ok' : '') + '" title="' + KCHK_LABEL[m] +
+      (k.passed.indexOf(m) >= 0 ? ' — пройдено' : ' — ще ні') + '">' + KC_IC[m] + '</span>').join("") + '</span>';
+  };
   const sortNote = cat === "learning" && rows.some(g => { const t = tallyOf(g); return t.c || t.w; })
     ? ' · спершу проблемні' : '';
   document.getElementById("cat-title").innerHTML =
     '<span style="color:' + meta.color + '">' + meta.icon + ' ' + meta.label + '</span>' +
     // plWords — щоб не виходило «2 слів» після фільтра (той самий хелпер, що в слів дня)
-    '<span class="cat-cnt">' + plWords(shown.length) + sortNote + '</span>';
+    '<span class="cat-cnt">' + plWords(shown.length) + sortNote + '</span>' +
+    (kcAll ? '<span class="cat-cnt" title="🔒 закриті · 🎯 на перевірці режимами">🔒 ' + closedRows.length + ' · 🎯 ' + chkRows.length + '</span>' : '');
   const listEl = document.getElementById("cat-list");
   listEl.innerHTML = shown.length
     ? shown.map(g =>
         '<div class="cat-row" data-i="' + g[0] + '">' +
           '<span class="cat-en">' + esc(getEn(WORDS[g[0]]).join(" / ")) + '</span>' +
           '<span class="cat-ua">' + esc(g.map(i => getUa(WORDS[i]).join(", ")).join(" / ")) + '</span>' +
-          tallyHtml(g) +
+          kcHtml(g) + tallyHtml(g) +
         '</div>').join("")
     : '<div class="cat-empty">Тут поки порожньо</div>';
   listEl.scrollTop = 0;
@@ -7995,7 +8058,7 @@ function renderCategoryModal() {
   // тож `startCategoryGame` бере саме його. І тег міняється на «wrong»: підмножина
   // категорії не порівнювана зі звичайною грою, тож вона ПОЗА топ-10 (те саме правило,
   // що для пулів «не дались» і CEFR — сесії 42, 44).
-  if (catModalErrOnly) {
+  if (catModalErrOnly || catModalKc) {
     catModalCustomPool = shown.flat();
     catModalPoolTag = "wrong";
   }
@@ -8533,7 +8596,8 @@ document.getElementById("cat-close").addEventListener("click", closeCategoryModa
 document.getElementById("cat-filter").addEventListener("click", e => {
   const b = e.target.closest(".cat-chip");
   if (!b || !catModalCat) return;
-  catModalErrOnly = b.dataset.err === "1";
+  if (b.dataset.kc) { catModalKc = catModalKc === b.dataset.kc ? "" : b.dataset.kc; catModalErrOnly = false; }
+  else { catModalErrOnly = b.dataset.err === "1"; catModalKc = ""; }
   renderCategoryModal();
 });
 // Клік по клікабельній ✓/↗ комірці «Прогресу по днях» → модалка слів дня (EN—UA + гра)
