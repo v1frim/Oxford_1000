@@ -1994,6 +1994,7 @@
   .qf-w { font-weight: 700; margin-right: 2px; }
   .qt-row.qt-sub { opacity: .85; font-size: .92em; }
   .qt-row.qt-sub > span { padding-left: 18px; }
+  .qc-def-ua { display: block; margin-top: 3px; font-size: .95em; color: #ffe08a; font-style: italic; }
   .ms-kc { display: block; font-size: 10.5px; opacity: .7; margin-top: 2px; white-space: nowrap; }
   .q-hud-sub { font-size: .82em; font-weight: 600; opacity: .8; }   /* (🔁 N) / (✓ N) у шапці походу */
   .qf-sep { opacity: .55; margin: 0 -2px; }   /* 🔁 smart / clever — синонім і дописане в одному рядку */
@@ -13630,12 +13631,22 @@ function qTaskMiss(val) {
   qFeed(c.idx, [["+" + QUEST_TRY_XP, "спроба"], ["0", "без штрафу"]], "fight");
   qHud();
   c.taskLine = '<span class="qc-task">' + QUEST_EN_TAG[t] + '</span> ' + (t === "en-irr" ? irrResHtml(c.idx) :
-    (t === "en-def" ? "«" + esc(c.text) + "»" : wrapSentence(clozePlain(c.text))) + " → " + wrapEnWord(getEn(WORDS[c.idx])[0]));
+    (t === "en-def" ? "«" + wrapSentence(c.text) + "»" : wrapSentence(clozePlain(c.text))) + " → " + wrapEnWord(getEn(WORDS[c.idx])[0]) +
+    // 🌐 (03.12.2026, «перекладу того речення у DEF немає») — переклад тлумачення від Google (той самий, що Alt+Q), підставляється асинхронно
+    (t === "en-def" ? '<span class="qc-def-ua" id="q-def-ua">🌐 перекладаю…</span>' : ''));
   c.dir = "ua-en"; c.shown = qAsk(c.idx, "ua-en");
   Q.phase = "taskMiss";
   qT("study");
   qStudyCard(val, "💡 Не вгадав — без штрафу, слово лишається у «Знаю»",
     '<button class="qc-go" data-q="task-next">➜ Далі <small>Enter</small></button>');
+  if (t === "en-def") qDefUa(c.text);
+}
+const _defUaCache = new Map();
+async function qDefUa(text) {
+  const put = v => { const el = document.getElementById("q-def-ua"); if (el) el.textContent = v; };
+  if (_defUaCache.has(text)) { put("🌐 " + _defUaCache.get(text)); return; }
+  const r = await gtTranslate(text, "en", "uk");
+  if (r && r.main) { _defUaCache.set(text, r.main); put("🌐 " + r.main); } else put("🌐 переклад недоступний — Alt+Q на виділеному");
 }
 function qTaskMissNext() {
   if (!Q || Q.phase !== "taskMiss") return;
