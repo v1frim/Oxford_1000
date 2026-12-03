@@ -269,7 +269,8 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   });
   t("«Знаю» з простроченою ревізією — у черзі повного пулу", known.a);
   t("«Знаю», чий час не настав — ні", !known.b);
-  t("у пулі без «Знаю» (📖) ревізій нема", !known.c);
+  // ⚠️ 03.12.2026: діапазон походу обмежує ЛИШЕ нові — «Знаю»/«Вивчаю» з mastery беруться з усіх рівнів (questSchedPool)
+  t("похід: «Знаю» поза пулом діапазону — теж у черзі (діапазон обмежує лише нові)", known.c);
   t("schedStats рахує ревізії окремо", known.stats.rev === 1 && known.stats.due === 0 && known.stats.active === 0, JSON.stringify(known.stats));
 
   // 15. плашка під кнопкою старту
