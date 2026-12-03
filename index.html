@@ -14782,6 +14782,9 @@ document.addEventListener("keydown", e => {
     e.preventDefault();
     if (Q.phase === "study" || Q.phase === "arenaStudy" || Q.phase === "multiDone" || Q.phase === "taskMiss") speak(Q.say);
     else if (Q.phase === "phrase" && Q.phrase && (Q.phrase.dir === "en2ua" || Q.phrase.open)) speak(Q.phrase.c.en);
+    // 🔊 (03.12.2026, за запитом) англ. завдання в бою: Tab озвучує саме завдання — тлумачення (Def), речення з паузою на місці
+    // пропуску (Cloze), слово (Syn/Ant), 1-шу форму (Irr). Відповіді не видає.
+    else if (Q.phase === "fight" && Q.cur && Q.cur.task) speak(Q.cur.task === "en-cloze" ? clozePlain(Q.cur.text).replace(/\S*_{2,}\S*/g, "…") : Q.cur.text);
     // ⚠️ currentShown, а НЕ Q.cur.shown: у повторенні напрямок міняється, і Q.cur.shown лишався
     // українським промптом бою — Tab озвучував українське слово (скарга користувача)
     else if (mode === "en-ua" && (Q.phase === "fight" || Q.phase === "drill" || Q.phase === "arena")) speak(currentShown);
@@ -14789,7 +14792,7 @@ document.addEventListener("keydown", e => {
   } else if (e.key === " " && Q.phase === "phrase") {
     e.preventDefault();                            // 💬 фраза: Пробіл — показати / «ще вчу» (як у тренажері карток)
     Q.phrase.open ? qPhraseRate("learning") : qPhraseOpen();
-  } else if (e.key === " " && (Q.phase === "study" || Q.phase === "arenaStudy")) {
+  } else if (e.key === " " && (Q.phase === "study" || Q.phase === "arenaStudy" || Q.phase === "taskMiss")) {   // taskMiss — 03.12.2026
     e.preventDefault();                            // Пробіл на картці — озвучити речення-приклад
     if (Q.sayEx) speak(Q.sayEx);
   }
