@@ -6943,7 +6943,10 @@ function kcCounts() {
 // A1–B1 → A2–B2 → …, 58 монстрів/день, нові засвоюються гірше): «Знаю» 5–12 — незакриті «Знаю» стабілізуються (~1550–1600),
 // закриттів ≈ переходів у «Знаю»; при стелі 10 вони росли (1092 → ~1870). Нові 2–5 — «Вивчаю» не росте, нових 4–8 на день.
 // «Вивчаю» — решта (13–23). Усередині меж частку бере модель обсягу (wA/W, wC/W).
-const BAL_K = [5, 12];
+// 03.12.2026 (за запитом «важливіше перебрати «Вивчаю», ніж «Знаю»: «Вивчаю» ще вчимо, «Знаю» лише закріплюємо»): «Знаю» 4–8
+// і вага обсягу «Знаю» BAL_K_W = 0.7. Симуляція: «Вивчаю» за рік 2187 → ~2530 (при 5–12 — ~2780), незакриті «Знаю» ростуть
+// (~2220) — свідомо, це лише повторення.
+const BAL_K = [4, 8], BAL_K_W = 0.7;
 // 03.12.2026 (рішення користувача): нові — ФІКСОВАНО 4 на 30, не залежать від кількості в діапазоні; слот «старого Вивчаю»
 // у поході прибрано (лише плутав: без таких слів віддавався новим). Симуляція 4/30: A1–B1 за ~7 міс., «Вивчаю» росте повільно
 // (2187 → ~2775 за рік) — прийнятно, користувачу озвучено.
@@ -6970,7 +6973,8 @@ function balanceModel(pool) {
   }
   const W = wA + wB + wC || 1, Q = SCHED_QUEUE_LEN;
   const n = N ? BAL_NEW : 0;   // нові — фіксовано
-  const k = K ? Math.max(BAL_K[0], Math.min(BAL_K[1], Math.round((Q - n) * wA / Math.max(1, wA + wB)))) : 0;   // «Знаю» vs «Вивчаю» — за обсягом
+  const wAk = wA * BAL_K_W;   // «Вивчаю» — пріоритетніше
+  const k = K ? Math.max(BAL_K[0], Math.min(BAL_K[1], Math.round((Q - n) * wAk / Math.max(1, wAk + wB)))) : 0;   // «Знаю» vs «Вивчаю» — за обсягом
   return { p, K, L, N, wA: Math.round(wA), wB: Math.round(wB), wC, k, n, l: Q - k - n, a: k / Q, c: n / Q };
 }
 function kcShare() { const { K, L } = kcCounts(); return Math.max(0.10, Math.min(0.40, 0.10 + 0.40 * K / Math.max(1, K + L))); }
@@ -13130,7 +13134,7 @@ function qHud() {
     ((kn, sub) => '<span class="ok" title="Правильних — монстрів переможено з першої спроби' + (Q.wonRep ? '; 🔁 ' + Q.wonRep + ' — повторення слів зі «Знаю»' : '') +
       (kn ? '; ⭐ ' + kn + ' слів перейшло у «Знаю»' : '') + '">⚔️ ✓ <b>' + Q.won + '</b>' + (sub.length ? ' <small class="q-hud-sub">(' + sub.join(" · ") + ')</small>' : '') + '</span>')(
       ((loadLastGameTrans() || {}).k || []).length, [Q.wonRep ? "🔁 " + Q.wonRep : "", ((loadLastGameTrans() || {}).k || []).length ? "⭐ " + ((loadLastGameTrans() || {}).k || []).length : ""].filter(Boolean)) +
-    '<span class="bad" title="Неправильних — від стількох монстрів утік (чекають на арені)">💨 ✗ <b>' + Q.fled.length + '</b></span>' +
+    '<span class="bad" title="Неправильних — утік від монстра (чекають на арені)' + (Q.miss ? '; ' + Q.miss + ' — не вгадав перевірку «Знаю» (без штрафу)' : '') + '">💨 ✗ <b>' + qBad() + '</b></span>' +
     (Q.arena ? '<span title="Добито на арені">🏟️ <b>' + Q.arenaWon + '</b></span>' : '') +
     // ⭐ у «Знаю» — з 02.12.2026 у дужках біля ⚔️ ✓ (див. вище); джерело те саме, що плитка «у «Знаю»» на фіналі
     (Q.kClosed ? '<span title="Слів закрито за похід — пройшли всі свої режими й більше не трапляться">🔒 <b>' + Q.kClosed + '</b></span>' : '') +
@@ -13583,6 +13587,7 @@ function qMultiAnswer(val, auto) {
     Q.log.push({ idx: c.idx, ok: true });
   } else {
     kcSchedule(c.idx);   // нуль вгаданих — без помилки: «Знаю» не чіпаємо, режим лишається, наступна перевірка — через KCHK_IV
+    Q.miss = (Q.miss || 0) + 1;
     addXp(QUEST_TRY_XP);
     qFeed(c.idx, [["+" + QUEST_TRY_XP, "спроба"], ["0", "без штрафу"]], "fight");
   }
@@ -13613,10 +13618,14 @@ function qMultiNext() {
 // 📖📝 Def / Cloze ПРОГРАНО — БЕЗ ШТРАФУ (28.11.2026, за запитом: «поки жодне слово не викидай зі "Знаю", обкатаємо
 // схему»). Ні mastery, ні «неправильних» дня, ні арени, ні повторів — картка з правильним словом, перекладом,
 // прикладом; далі — Enter. Повернути старе (qStudy) — коли користувач скаже, що схема обкатана.
+// ✗ (03.12.2026, за запитом) промах англ. завдання (перевірка «Знаю») — НЕПРАВИЛЬНА у статистиці: шапка ✗, фінал, журнал ігор
+// (точність «300 слів», рекорди). Прогрес слова як і раніше без штрафу. Q.miss — лічильник; Q.fled — лише втечі (арена).
+function qBad() { return Q.fled.length + (Q.miss || 0); }
 function qTaskMiss(val) {
   const c = Q.cur, t = c.task;
   kcSchedule(c.idx);   // 🎯 режим не пройдено — лишається, наступна перевірка через KCHK_IV (не сьогодні/завтра)
   if (t === "en-irr") irrMark(c.idx, false);   // 🔤 картка лишається у «Знаю», серія форм — з нуля
+  Q.miss = (Q.miss || 0) + 1;
   addXp(QUEST_TRY_XP);
   qFeed(c.idx, [["+" + QUEST_TRY_XP, "спроба"], ["0", "без штрафу"]], "fight");
   qHud();
@@ -14271,12 +14280,12 @@ function qLogQuest(ts) {
   qGptUpd();
   Q.logged = true;
   ts = ts || questTimeSummary();
-  const g = { score: Q.won, wrong: Q.fled.length, skipped: 0, mode: Q.auto ? "mix" : Q.dir, ts: Date.now(), wordCount: WORDS.length, tag: "quest",
+  const g = { score: Q.won, wrong: qBad(), skipped: 0, mode: Q.auto ? "mix" : Q.dir, ts: Date.now(), wordCount: WORDS.length, tag: "quest",
               time: ts.sec, n: ts.n, kills: questKillsFrom(Q.mlog, Q.alog), ...(Q.cefr ? { cefr: Q.cefr } : {}) };
   appendGamesLog(g);
   updateLatest(g);
   // ⏱ детальний журнал походу: кожен монстр (думав / картка / повторення / спроби) і кожен на арені
-  qSaveLog({ ts: g.ts, t0: Q.t0, dir: g.mode, time: ts.sec, n: ts.n, won: Q.won, wonRep: Q.wonRep || 0, fled: Q.fled.length, pts: Q.pts, answers: Q.answers,
+  qSaveLog({ ts: g.ts, t0: Q.t0, dir: g.mode, time: ts.sec, n: ts.n, won: Q.won, wonRep: Q.wonRep || 0, fled: qBad(), pts: Q.pts, answers: Q.answers,
              xp: qXp(), xpBy: Q.xpBy, monsters: Q.mlog, arena: Q.alog,
              ...(Q.phr || Q.duo || Q.lh ? { phr: Q.phr, duo: Q.duo, lh: Q.lh, xPts: Q.xPts } : {}),   // сесія 65
              ...(Q.gpt ? { gpt: Q.gpt } : {}) });
@@ -14327,13 +14336,13 @@ function questFinal() {
     '<div class="qc-stats qc-fin">' +
       // емодзі в плитках (сесія 66, за запитом: «не просто "1 фраза", а ще + 💬») — ті самі, що в шапці походу; стоять БІЛЯ ЧИСЛА («⚔️ 0» / правильних), не біля підпису — за запитом
       // 🔁 (01.12.2026, за запитом) під правильними — скільки з них повторені (не нові) слова, як у шапці
-      '<div><b class="ok">⚔️ ' + Q.won + '</b>правильних' + qRepSub(Q.wonRep) + '</div><div><b class="bad">💨 ' + Q.fled.length + '</b>неправильних</div>' +
-      '<div><b>👾 ' + (Q.won + Q.fled.length) + '</b>монстрів' + (left ? '<small class="qc-pts">🏟️ ' + left + ' чекають на наступний похід</small>' : '') + '</div>' +
+      '<div><b class="ok">⚔️ ' + Q.won + '</b>правильних' + qRepSub(Q.wonRep) + '</div><div><b class="bad">💨 ' + qBad() + '</b>неправильних</div>' +
+      '<div><b>👾 ' + (Q.won + qBad()) + '</b>монстрів' + (left ? '<small class="qc-pts">🏟️ ' + left + ' чекають на наступний похід</small>' : '') + '</div>' +
       // 🌡️ і пункти, і ОЧКИ (сесія 63, за запитом «невідомо скільки очок дало»): +зароблені цим походом
       // (без залишку з минулого). «ще N до пункту» прибрано за запитом (01.11.2026) — на фіналі походу зайве.
       // Формат (01.11.2026): «+2 за монстрів (4+59 очок) · +1 за квести» — пункти розкладено за джерелом.
       // 🎯 точність і 📋 пункти «Плани» поміняно місцями (15.11.2026, за запитом) — точність 4-ю плиткою першого ряду
-      qAccTile(Q.won, Q.fled.length) +
+      qAccTile(Q.won, qBad()) +
       '<div><b>⏱ ' + qFmtT(ts.sec.total * 1000) + '</b>тривалість</div>' +
       '<div><b class="xp">⚡ +' + qXp() + '</b>XP</div><div><b>⭐ +' + newK + '</b>у «Знаю»</div>' +
       '<div><b>📋 ' + (Q.pts + Q.xPts) + '</b>пунктів «Плани»<small class="qc-pts">🌡️ +' + Q.pts + ' за монстрів (' + (Q.carry ? Q.carry + '+' : '') + (Q.answers - (Q.carry || 0)) + ' очок)' + (Q.xPts ? ' · +' + Q.xPts + ' за квести' : '') + '</small></div>' + qSideTiles(Q) + '</div>' +
