@@ -6811,8 +6811,8 @@ function buildSchedQueue(pool, spread) {
   // «Вивчаю» або вичерпаний пул нових). Загальна кількість квотових = OLD + FRESH.
   const quota = [];
   const takeQuota = (primary, spare) => { let w = pickRand(primary); if (w === undefined) w = pickRand(spare); if (w !== undefined) quota.push(w); };
-  for (let k = 0; k < SCHED_OLD_PER_GAME; k++)   takeQuota(old, fresh);
-  const freshN = bal ? bal.n : SCHED_FRESH_PER_GAME;   // ⚖️ нові — від обсягу, у межах BAL_N
+  for (let k = 0; k < (bal ? 0 : SCHED_OLD_PER_GAME); k++)   takeQuota(old, fresh);   // похід — без слоту «старого» (03.12.2026)
+  const freshN = bal ? bal.n : SCHED_FRESH_PER_GAME;   // ⚖️ похід — BAL_NEW (4)
   for (let k = 0; k < freshN; k++) takeQuota(fresh, old);
   const capK = bal ? bal.k : Math.round(SCHED_QUEUE_LEN * kcShare());   // 🎯 перевірки «Знаю»: похід — balanceModel (BAL_K)
   const dueK = due.filter(x => x.k), dueL = due.filter(x => !x.k);   // обидва вже за затримкою
@@ -6943,7 +6943,11 @@ function kcCounts() {
 // A1–B1 → A2–B2 → …, 58 монстрів/день, нові засвоюються гірше): «Знаю» 5–12 — незакриті «Знаю» стабілізуються (~1550–1600),
 // закриттів ≈ переходів у «Знаю»; при стелі 10 вони росли (1092 → ~1870). Нові 2–5 — «Вивчаю» не росте, нових 4–8 на день.
 // «Вивчаю» — решта (13–23). Усередині меж частку бере модель обсягу (wA/W, wC/W).
-const BAL_K = [5, 12], BAL_N = [2, 5];
+const BAL_K = [5, 12];
+// 03.12.2026 (рішення користувача): нові — ФІКСОВАНО 4 на 30, не залежать від кількості в діапазоні; слот «старого Вивчаю»
+// у поході прибрано (лише плутав: без таких слів віддавався новим). Симуляція 4/30: A1–B1 за ~7 міс., «Вивчаю» росте повільно
+// (2187 → ~2775 за рік) — прийнятно, користувачу озвучено.
+const BAL_NEW = 4;
 function balanceModel(pool) {
   const m = loadMastery(), kc = loadKchk(), keys = new Set();
   const ra = recentAccuracy(300);
@@ -6965,8 +6969,8 @@ function balanceModel(pool) {
     } else { L++; wB += E(st); }
   }
   const W = wA + wB + wC || 1, Q = SCHED_QUEUE_LEN;
-  const k = K ? Math.max(BAL_K[0], Math.min(BAL_K[1], Math.round(Q * wA / W))) : 0;
-  const n = N ? Math.max(BAL_N[0], Math.min(BAL_N[1], Math.floor(Q * wC / W))) : 0;
+  const n = N ? BAL_NEW : 0;   // нові — фіксовано
+  const k = K ? Math.max(BAL_K[0], Math.min(BAL_K[1], Math.round((Q - n) * wA / Math.max(1, wA + wB)))) : 0;   // «Знаю» vs «Вивчаю» — за обсягом
   return { p, K, L, N, wA: Math.round(wA), wB: Math.round(wB), wC, k, n, l: Q - k - n, a: k / Q, c: n / Q };
 }
 function kcShare() { const { K, L } = kcCounts(); return Math.max(0.10, Math.min(0.40, 0.10 + 0.40 * K / Math.max(1, K + L))); }
