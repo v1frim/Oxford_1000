@@ -13643,7 +13643,9 @@ function qTaskMiss(val) {
   qFeed(c.idx, [["+" + QUEST_TRY_XP, "спроба"], ["0", "без штрафу"]], "fight");
   qHud();
   c.taskLine = '<span class="qc-task">' + QUEST_EN_TAG[t] + '</span> ' + (t === "en-irr" ? irrResHtml(c.idx) :
-    (t === "en-def" ? "«" + wrapSentence(c.text) + "»" : wrapSentence(clozePlain(c.text))) + " → " + wrapEnWord(getEn(WORDS[c.idx])[0]) +
+    // 📝 Cloze (04.12.2026, «речення двічі»): речення пропуску = речення-приклад картки (qEnTask бере саме його), а воно й так
+    // стоїть нижче повністю — тут лише тег, без дубля
+    (t === "en-cloze" ? "речення — нижче" : (t === "en-def" ? "«" + wrapSentence(c.text) + "»" : wrapSentence(clozePlain(c.text))) + " → " + wrapEnWord(getEn(WORDS[c.idx])[0])) +
     // 🌐 (03.12.2026, «перекладу того речення у DEF немає») — переклад тлумачення від Google (той самий, що Alt+Q), підставляється асинхронно
     (t === "en-def" ? '<span class="qc-def-ua" id="q-def-ua">🌐 перекладаю…</span>' : ''));
   c.dir = "ua-en"; c.shown = qAsk(c.idx, "ua-en");
