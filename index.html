@@ -13531,7 +13531,7 @@ function qFight(noPhrase) {
     Q.mon.classList.add("fighting");
   }, 650);
   qSetInput(true, dir === "en-ua" ? "українською…" : "англійською…");   // ⚠️ «англ/укр» — по них kbTargetLang вмикає автомову
-  qEl("q-skip").textContent = qIsMulti() ? "⏭ Далі" : "💨 Втекти";   // Syn/Ant — пропуск без штрафу, тож не «втекти»
+  qEl("q-skip").innerHTML = qIsMulti() ? "⏭ Далі <small>Enter</small>" : "💨 Втекти";   // Syn/Ant — пропуск без штрафу, тож не «втекти»
   if (qIsMulti()) { Q.cur.got = []; qHint(qMultiHint()); return; }
   qHint((MODE_HINTS[dir] || "") + " · Enter — удар · порожній Enter — " + (Q.cur.task ? "показати відповідь (без штрафу)" : "втекти") + " · Esc — стоп");
 }
@@ -13546,7 +13546,7 @@ function qIsMulti() { return !!(Q && Q.cur && (Q.cur.task === "en-syn" || Q.cur.
 function qMultiList() { const c = Q.cur; return ((c.task === "en-syn" ? SYNS : ANTS)[c.text] || []); }
 function qMultiHint() {
   const c = Q.cur, n = qMultiList().length, k = c.got.length;
-  return (c.task === "en-syn" ? "Синоніми" : "Антоніми") + " до «" + c.text + "» — вписуй по одному, скільки знаєш" +
+  return (c.task === "en-syn" ? "Синоніми" : "Антоніми") + " до «" + c.text + "» — вписуй по одному, скільки знаєш (вірне зараховується саме, без Enter)" +
     " (є " + n + ")" + (k ? " · ✓ " + k : "") + " · порожній Enter — далі, без штрафу · Esc — стоп";
 }
 function qMultiBubble(rest) {
@@ -13563,7 +13563,7 @@ function qMultiAnswer(val, auto) {
     const hit = list.find(s => s.toLowerCase() === v);
     if (auto && (!hit || c.got.indexOf(hit) >= 0)) return;   // друк — лише автозарахування нового вірного
     qAnswerEl.value = "";
-    if (!hit) { qHint("✗ «" + val.trim() + "» — не в списку · ще варіант або порожній Enter"); return; }
+    if (!hit) { qHint("✗ «" + val.trim() + "» — не в списку · ще варіант або порожній Enter — далі"); return; }
     if (c.got.indexOf(hit) >= 0) { qHint("«" + hit + "» уже є · " + qMultiHint()); return; }
     c.got.push(hit);
     qSfx("hit");
