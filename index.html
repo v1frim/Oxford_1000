@@ -13147,7 +13147,9 @@ function qHud() {
     ((kn, sub) => '<span class="ok" title="Правильних — монстрів переможено з першої спроби' + (Q.wonRep ? '; 🔁 ' + Q.wonRep + ' — повторення слів зі «Знаю»' : '') +
       (kn ? '; ⭐ ' + kn + ' слів перейшло у «Знаю»' : '') + '">⚔️ ✓ <b>' + Q.won + '</b>' + (sub.length ? ' <small class="q-hud-sub">(' + sub.join(" · ") + ')</small>' : '') + '</span>')(
       ((loadLastGameTrans() || {}).k || []).length, [Q.wonRep ? "🔁 " + Q.wonRep : "", ((loadLastGameTrans() || {}).k || []).length ? "⭐ " + ((loadLastGameTrans() || {}).k || []).length : ""].filter(Boolean)) +
-    '<span class="bad" title="Неправильних — утік від монстра (чекають на арені)' + (Q.miss ? '; ' + Q.miss + ' — не вгадав перевірку «Знаю» (без штрафу)' : '') + '">💨 ✗ <b>' + qBad() + '</b></span>' +
+    '<span class="bad" title="Неправильних — утік від монстра (чекають на арені)' + (Q.miss ? '; ' + Q.miss + ' — не вгадав перевірку «Знаю» (без штрафу)' : '') + '">💨 ✗ <b>' + qBad() + '</b>' +
+      // (04.12.2026, за запитом) у дужках — скільки з них ще чекає на арені (те саме число, що на кнопці «🏟️ На арену»)
+      ((na => na ? ' <small class="q-hud-sub">(🏟️ ' + na + ')</small>' : '')(qArenaPending().length)) + '</span>' +
     (Q.arena ? '<span title="Добито на арені">🏟️ <b>' + Q.arenaWon + '</b></span>' : '') +
     // ⭐ у «Знаю» — з 02.12.2026 у дужках біля ⚔️ ✓ (див. вище); джерело те саме, що плитка «у «Знаю»» на фіналі
     (Q.kClosed ? '<span title="Слів закрито за похід — пройшли всі свої режими й більше не трапляться">🔒 <b>' + Q.kClosed + '</b></span>' : '') +
