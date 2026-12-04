@@ -3188,6 +3188,18 @@ function isCorrect(input) {
     // (напр. town приймає «місто», але «місто» лишається промптом лише для city).
     if (getUa(currentWord).some(u => normUaSoft(u) === inpSoft)) return true;
     if ((currentWord.uaAlt || []).some(u => normUaSoft(u) === inpSoft)) return true;
+    // ⚠️ ЛАТИНИЦЯ В УКР. ГЛОСІ (04.12.2026, привід «USB-порт» ← «юсб порт»). 57 карток мають у глосі
+    // латинський фрагмент (USB, HDMI, QR, PDF, SIM…), а гра в US→UA сама ставить укр. розкладку — латиницю
+    // там не набрати. Тож КОЖЕН суцільний ряд латинських слів глосу приймає будь-яке 1..k слів кирилицею
+    // (юсб / юесбі / ю-ес-бі — транслітерацій безліч, перелічувати в uaAlt марно); решта глосу — знак у знак.
+    // Лише ця картка (ua + uaAlt), без перехресних. Свідома поблажка: «порт юсб» на HDMI port теж пройде.
+    const latRe = u => { const t = normUaSoft(u).split(" "); if (!t.some(x => /[a-z]/.test(x))) return null;
+      const out = []; for (let i = 0; i < t.length;) {
+        if (/[a-z]/.test(t[i])) { let k = 0; while (i < t.length && /[a-z]/.test(t[i])) { k++; i++; }
+          out.push("[^ ]+" + (k > 1 ? "(?: [^ ]+){0," + (k - 1) + "}" : "")); }
+        else out.push(t[i++].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); }
+      return new RegExp("^" + out.join(" ") + "$"); };
+    if (getUa(currentWord).concat(currentWord.uaAlt || []).some(u => { const r = latRe(u); return r && r.test(inpSoft); })) return true;
     // ⚠️ ПАРИ З ОДНАКОВИМ EN (сесія 45, за запитом — привід «match»): 23 слова мають
     // по дві картки (match=матч/сірник, bank, light, fine, tip, cool…). Промпт у цьому
     // напрямку — САМЕ АНГЛІЙСЬКЕ СЛОВО, тож він фізично не каже, який сенс питають:
