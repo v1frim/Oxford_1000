@@ -13219,7 +13219,7 @@ function qFeedWord(idx, word) {
   // 🔍 ховер (04.11.2026, за запитом): переклади САМЕ цієї картки + транскрипція — як .hw на картках
   return { w, say: w,
     tr: [...new Set(getUa(W).concat((W.uaAlt || []).slice(0, W.uaShow == null ? undefined : W.uaShow)))].join(", "),   // uaShow — як у EN_TO_UA
-    ipa: TRANS[w] || TRANS[w.replace(/^to /, "")] || "" };
+    ipa: TRANS[w] || TRANS[w.replace(/^to /, "")] || TRANS[w.replace(/^to /, "").toLowerCase()] || "" };   // власні назви (Halloween) лежать у TRANS з малої
 }
 function qFeed(idx, items, kind, word) {
   if (!Q) return;
