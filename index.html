@@ -13651,6 +13651,9 @@ function qTaskMiss(val) {
     // 🌐 (03.12.2026, «перекладу того речення у DEF немає») — переклад тлумачення від Google (той самий, що Alt+Q), підставляється асинхронно
     (t === "en-def" ? '<span class="qc-def-ua" id="q-def-ua">🌐 перекладаю…</span>' : ''));
   c.dir = "ua-en"; c.shown = qAsk(c.idx, "ua-en");
+  // 🔊 (04.12.2026, «було artist у Cloze, а Tab на дорозі читав попереднє — citizenship») — промах завдання теж
+  // оновлює останнє слово: без цього після «➜ Далі» Tab на дорозі озвучував слово ПОПЕРЕДНЬОГО монстра.
+  Q.lastEn = getEn(WORDS[c.idx])[0];
   Q.phase = "taskMiss";
   qT("study");
   qStudyCard(val, "💡 Не вгадав — без штрафу, слово лишається у «Знаю»",
