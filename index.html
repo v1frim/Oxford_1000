@@ -6921,12 +6921,23 @@ function kcSchedule(idx) {
   if (sch.b) m[key].b = sch.b;
   saveMastery(m);
 }
-// Режим пройдено → "closed" (пройдено всі — 🔒) | "pass" | null (не «Знаю» / уже пройдений). XP за закриття додає викликач.
-function kcPass(idx, mode) {
+// Режим пройдено → "closed" (пройдено всі — 🔒) | "pass" | "part" | null (не «Знаю» / уже пройдений). XP за закриття додає викликач.
+// ½ ЧАСТКОВЕ ЗАРАХУВАННЯ Syn/Ant у поході (04.12.2026, рішення користувача — «1 із 5 = пройдено» надто м'яко):
+// got/total — скільки вгадано зі скількох. Пройдено, якщо вгадано ≥ min(2, total) за раз, АБО двічі (у різних
+// перевірках) вгадано хоч 1. Інакше "part": лічильник часткових — `h[mode]` у записі `oxford_kchk_v1` (нове
+// необов'язкове поле; без нього = 0), режим лишається і повернеться через KCHK_IV. Без got/total (звичайна гра,
+// одна відповідь) — як і раніше, одна правильна = пройдено.
+function kcPass(idx, mode, got, total) {
   if (!isKnownIdx(idx) || KCHK_MODES.indexOf(mode) < 0) return null;
   const all = loadKchk(), key = wordKey(WORDS[idx]), r = all[key] || (all[key] = { p: [] });
   if (!r.p) r.p = [];
   if (r.done || r.p.indexOf(mode) >= 0) return null;
+  if (total && got < Math.min(2, total)) {
+    if (!r.h) r.h = {};
+    r.h[mode] = (r.h[mode] || 0) + 1;
+    if (r.h[mode] < 2) { saveKchk(all); return "part"; }
+  }
+  if (r.h) { delete r.h[mode]; if (!Object.keys(r.h).length) delete r.h; }
   r.p.push(mode);
   let res = "pass";
   if (!kcPending(idx, all).length) { r.done = 1; res = "closed"; }
@@ -13494,6 +13505,7 @@ function qEnTaskFor(idx, m) {
 }
 // 🔒 рядок стрічки за закриття слова (усі режими пройдено) + XP; викликати ПІСЛЯ підрахунку бонусу слова
 function qKcFeed(kc) {
+  if (kc === "part") return [["0", "½ зараховано — ще раз"]];   // ½ Syn/Ant: 1 вгадане — режим повернеться (kcPass)
   if (kc !== "closed") return [];
   addXp(KCHK_CLOSE_XP); Q.kClosed = (Q.kClosed || 0) + 1;
   return [["+" + KCHK_CLOSE_XP, "🔒 закрито"]];
@@ -13592,7 +13604,7 @@ function qMultiAnswer(val, auto) {
     const winXp = c.got.length * QUEST_EN_XP;
     addXp(winXp); Q.won++;
     const wasKnown = isKnownIdx(c.idx);   // ДО updateMastery: слово вже було у «Знаю»
-    const kc = kcPass(c.idx, c.task);     // 🎯 перевірка «Знаю» (Syn/Ant: ≥1 вгадане = пройдено)
+    const kc = kcPass(c.idx, c.task, c.got.length, list.length);   // 🎯 перевірка «Знаю» (Syn/Ant: ≥2 за раз або двічі по 1 — див. kcPass)
     kcSchedule(c.idx);
     const bonus = loadXp() - xpA - winXp;
     if (wasKnown) Q.wonRep = (Q.wonRep || 0) + 1;   // 🔁 повторення слова зі «Знаю» (01.12.2026: лише «Знаю», не «Вивчаю») — для шапки й фіналу
