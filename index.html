@@ -8060,13 +8060,14 @@ function questAccForecast(tune, bal) {
   const low = tot < 30;
   // за похід: M — медіана (монстри + фрази) за останні 10 походів; Duolingo/LingoHut — лише після 10/15 боїв
   const M = Ms.length ? Ms.slice().sort((a, b) => a - b)[Math.floor(Ms.length / 2)] : null;
-  const r1 = x => Math.round(x * 10) / 10;
+  const r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100;
   let lhLeft = true;
   try { lhLeft = lhNextLesson() !== null; } catch (e) { lhLeft = true; }
   const per = M == null ? null : {
     M, phrases: r1(tune.phrase * M), words: r1((1 - tune.phrase) * M),
     fresh: r1((sp.N + eps) * (1 - tune.phrase) * M),
-    duo: r1(tune.duo * Math.max(0, M - 10)), lh: lhLeft ? r1(tune.lh * Math.max(0, M - 15)) : 0
+    // побічні — до сотих: при 0,1 % LingoHut дає 0,04 за похід, і r1 показав би «0» замість «раз на ≈ 25 походів»
+    duo: r2(tune.duo * Math.max(0, M - 10)), lh: lhLeft ? r2(tune.lh * Math.max(0, M - 15)) : 0
   };
   return {
     pct: Math.round(pred * 100), ci: low ? null : Math.round(1.96 * Math.sqrt(v) * 100),
@@ -12261,11 +12262,11 @@ const QT_UI = [
     un: ["нове", "нові", "нових", "нового"] },
   { k: "kMax",     ic: "✓",  name: "«Знаю»",     col: "#7be07b", max: 12, step: 1,   d: "",
     un: ["перевірка", "перевірки", "перевірок", "перевірки"] },
-  { k: "extraMul", ic: "⭐", name: "Екстра",     col: "#ffd166", max: 3,  step: 0.5, d: "поза набором · лише CEFR", tip: "слова з рівнів поза набором · лише «Рівні CEFR»",
+  { k: "extraMul", ic: "⭐", name: "Екстра",     col: "#ffd166", max: 3,  step: 0.5, d: "слова з інших рівнів", tip: "як часто трапляються слова з рівнів, яких немає в наборі (діє з набором «Рівні CEFR»)",
     un: ["слово", "слова", "слів", "слова"] },
-  { k: "duo",      ic: "🦉", name: "Duolingo",   col: "#7fdd40", pct: true, max: 10, step: 0.5, d: "на паузі · після 10 боїв", tip: "шанс побічного квесту на паузі · після 10 монстрів",
+  { k: "duo",      ic: "🦉", name: "Duolingo",   col: "#7fdd40", pct: true, max: 10, step: 0.5, d: "з'являється з 10-го монстра", tip: "шанс побічного квесту на привалі — не раніше 10-го монстра походу",
     un: ["урок", "уроки", "уроків", "уроку"] },
-  { k: "lh",       ic: "📚", name: "LingoHut",   col: "#87b4ff", pct: true, max: 10, step: 0.1, d: "на паузі · після 15 боїв", tip: "шанс побічного квесту на паузі · після 15 монстрів · 🦉 + 📚 ≤ 20 %",
+  { k: "lh",       ic: "📚", name: "LingoHut",   col: "#87b4ff", pct: true, max: 10, step: 0.1, d: "з'являється з 15-го монстра", tip: "шанс побічного квесту на привалі — не раніше 15-го монстра походу · 🦉 + 📚 разом ≤ 20 %",
     un: ["урок", "уроки", "уроків", "уроку"] }
 ];
 const qtBox = document.getElementById("qt-box");
@@ -12278,11 +12279,14 @@ function qtFmt(u, v) {
   if (u.k === "kMax") return v ? "до " + v : "0";
   return "×" + qtNum(v);
 }
-// «≈ 7 фраз» / «≈ 1,1 слова» / «≈ 0,6 уроку»: від 3 — ціле з відмінком, менше — один знак після коми (родовий однини)
+// Кількість за похід — лише ціле з відмінком («≈ 3 фрази», «≈ 1 урок»); рідше ніж раз на похід — частота:
+// мітка «раз на», значення «≈ 10 походів» (05.12.2026, власник: «≈ 0,1 уроку — не дуже грамотно»).
+// → [мітка, значення]
 function qtPer(u, x) {
-  if (x >= 3) { const n = Math.round(x); return "≈ " + n + " " + plural(n, u.un[0], u.un[1], u.un[2]); }
-  const v = Math.round(x * 10) / 10;
-  return "≈ " + qtNum(v) + " " + (v === Math.floor(v) ? plural(v, u.un[0], u.un[1], u.un[2]) : u.un[3]);
+  if (!(x > 0)) return ["за похід", "0"];
+  const k = Math.round(1 / x);   // межа 2/3: 0,7 за похід → «≈ 1», 0,6 → «раз на ≈ 2 походи»
+  if (k <= 1) { const n = Math.round(x); return ["за похід", "≈ " + n + " " + plural(n, u.un[0], u.un[1], u.un[2])]; }
+  return ["раз на", "≈ " + k + " " + plural(k, "похід", "походи", "походів")];
 }
 function qtBuild() {
   document.getElementById("qt-grid").innerHTML = QT_UI.map(u => [
@@ -12316,11 +12320,15 @@ function qtRender() {
     const r = el.querySelector("input"), x = qtToUi(u, t[u.k]);
     if (+r.value !== x) r.value = x;
     let d = u.d, off = false;
-    if (u.k === "kMax") d = t.kMax ? "авто " + Math.min(BAL_K[0], t.kMax) + "–" + t.kMax + " у черзі з 30" : "«Знаю» не стають у чергу";
+    // «авто 4–8» плутало (повзунок 0–12): повзунок — СТЕЛЯ, скільки саме — гра вирішує за тим, скільки «Знаю» назріло
+    if (u.k === "kMax") d = t.kMax ? "найбільше " + t.kMax + " на 30 слів" : "«Знаю» не стають у чергу";
     if (u.k === "extraMul" && !cefr) { d = "лише з набором «Рівні CEFR»"; off = true; }
     if (u.k === "lh" && !lhLeft) { d = "усі " + LH_TOTAL + " уроків пройдено"; off = true; }
     el.querySelector(".qt-c-d").textContent = d;
-    el.querySelector(".qt-c-d").title = !off && u.tip ? u.tip : d;   // крок 3: підпис короткий (як у макеті), повний — у підказці
+    el.querySelector(".qt-c-d").title = u.k === "kMax" && t.kMax
+      ? "Скільки найбільше перевірок «Знаю» стане в чергу з 30 слів. Скільки саме (щонайменше " + Math.min(BAL_K[0], t.kMax) +
+        ") — гра вирішує сама, за тим, скільки «Знаю» назріло до перевірки."
+      : !off && u.tip ? u.tip : d;   // крок 3: підпис короткий (як у макеті), повний — у підказці
     // заливка повзунка до бігунка (тема «База героя»). cssText, не setProperty: інших інлайн-стилів
     // у повзунка немає, а мок-DOM loadtest.js знає лише присвоєння властивостей style
     r.style.cssText = "--p:" + (x / u.max * 100) + "%";
@@ -12341,8 +12349,13 @@ function qtRenderForecast() {
   const q = { phrase: per && per.phrases, newN: W != null ? sh.N * W : null, kMax: W != null ? sh.K * W : null,
               extraMul: W != null ? sh.X * W : null, duo: per && per.duo, lh: per && per.lh };
   for (const u of QT_UI) {
-    const b = qtBox.querySelector('.qt-c[data-k="' + u.k + '"] .qt-c-f b');
-    if (b) b.textContent = q[u.k] == null ? "—" : qtPer(u, q[u.k]);
+    const ft = qtBox.querySelector('.qt-c[data-k="' + u.k + '"] .qt-c-f');
+    if (!ft) continue;
+    const pv = q[u.k] == null ? ["за похід", "—"] : qtPer(u, q[u.k]);
+    ft.querySelector("span").textContent = pv[0];
+    // база «за похід» (власник: «відносно чого рахується … те число варто десь вказувати») — тут підказкою, у примітці прогнозу — жирним
+    ft.title = per ? "Від медіани останніх 10 походів: ≈ " + per.M + " " + plural(per.M, "зустріч", "зустрічі", "зустрічей") + " (монстри + фрази)" : "";
+    ft.querySelector("b").textContent = pv[1];
   }
   const L = W != null ? sh.L * W : null;
   const row = (cls, name, acc, n, first) => ['<li class="', cls, '"><span>', name, '</span><b>', acc, ' %</b><i>',
@@ -12365,8 +12378,9 @@ function qtRenderForecast() {
     sh.X > 0 ? row("x", "екстра (як нові)", f.acc.N, q.extraMul) : "",
     '</ul>',
     '<div class="qt-pbar">', segs.join(""), '</div>',
-    '<p class="qt-pred-p">',
-    per ? '<b>≈ за похід</b> — з медіани останніх 10 походів (≈ ' + per.M + ' зустрічей, з них ≈ ' + qtNum(per.phrases) + ' фраз — у точність не входять).'
+    // 2 рядки, не більше: довша примітка дає гортання сторінки на 1920×912 (test-layout); пояснення різниці зі статистикою — у підказці
+    '<p class="qt-pred-p" title="Це не «Слів на 1 похід» зі статистики: там середнє за всі походи, і рахуються відповіді разом із повторами.">',
+    per ? '<b>≈ за похід</b> — від медіани останніх 10 походів: <b>≈ ' + per.M + ' ' + plural(per.M, 'зустріч', 'зустрічі', 'зустрічей') + '</b> (монстри + фрази; фрази в точність не входять).'
         : '<b>≈ за похід</b> з\'явиться після першого походу.',
     f.pooled && !f.low ? ' Нові й «Вивчаю» поки рахуються спільно — мало підписаних боїв.' : '',
     '</p></div>'

@@ -133,12 +133,12 @@ function seedProfile() {
       chg: box.classList.contains("chg") }; });
   t("регулятори видно одразу в меню (без кліку), у вікні; модалки / смужки нема", mo.vis && mo.inView && mo.gone, J([mo.vis, mo.inView, mo.gone]));
   t("6 регуляторів зі стандартними значеннями", J(mo.cards) === J(["phrase=15 %", "newN=4 на 30", "kMax=до 8", "extraMul=×1", "duo=3 %", "lh=1,8 %"]), J(mo.cards));
-  t("«за похід ≈ N …» на кожному регуляторі (з відмінком)", mo.per.length === 6 && mo.per.every(x => /^за похід\|≈ \d+(,\d)? [а-яіїєґ]+$/.test(x)), J(mo.per));
+  t("«за похід ≈ N …» на кожному регуляторі (з відмінком)", mo.per.length === 6 && mo.per.every(x => /^(за похід\|(≈ \d+ [а-яіїєґ]+|0)|раз на\|≈ \d+ поход(и|ів))$/.test(x)), J(mo.per));
   t("▲ типово на кожному повзунку", J(mo.dfl) === J(["▲ типово 15 %", "▲ типово 4 на 30", "▲ типово до 8", "▲ типово ×1", "▲ типово 3 %", "▲ типово 1,8 %"]), J(mo.dfl));
   t("підпис «діють із наступного походу · зберігаються одразу»; без змін «стандартні» приглушено", mo.sub === "діють із наступного походу · зберігаються одразу" && !mo.chg, J([mo.sub, mo.chg]));
   t("прогноз: «≈ X % (±Y)», нові / «Вивчаю» / «Знаю» / екстра, примітка про медіану 10 походів",
     /Прогноз точності ≈ \d+ %\(±\d+\)/i.test(mo.pred) && /нові \d+ %/.test(mo.pred) && /«Вивчаю» \d+ %/.test(mo.pred) && /«Знаю» \d+ %/.test(mo.pred)
-    && /екстра \(як нові\)/.test(mo.pred) && /≈ за похід — з медіани останніх 10 походів/.test(mo.pred), mo.pred);
+    && /екстра \(як нові\)/.test(mo.pred) && /≈ за похід — від медіани останніх 10 походів: ≈ \d+ зустріч/.test(mo.pred), mo.pred);
   const pct = () => p.evaluate(() => +document.querySelector("#qt-pred .qt-pred-big").textContent.match(/\d+/)[0]);
   const pc4 = await pct();
   await p.click('.qt-c[data-k="phrase"] button[data-d="1"]'); await p.waitForTimeout(80);
