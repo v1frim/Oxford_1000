@@ -371,14 +371,7 @@
   #start-row #quest-btn { flex: 1 1 auto; width: auto; }
   #start-row #mode-btn { flex: 0 0 34%; }
   #start-row #start-sub { white-space: normal; }
-  #more-toggle { width: 100%; margin: 0; padding: 9px; border-radius: 12px; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 700;
-    color: rgba(255,255,255,0.78); background: rgba(255,255,255,0.04); border: 1px dashed rgba(255,255,255,0.22); }
-  #more-toggle:hover { background: rgba(255,255,255,0.09); color: #fff; }
-  /* ⚠️ Список — ПЛАВАЮЧИЙ (absolute), не в потоці (28.11.2026, скарга «менюшки пригають»): панелі центровані по вертикалі,
-     і зростання висоти картки зсувало всі три колонки. Тепер картка не міняє висоту — список лягає поверх. */
-  #more-wrap { position: relative; }
-  #more-list { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 60; padding: 10px; border-radius: 14px;
-    background: #141830; border: 1px solid rgba(255,209,102,0.28); box-shadow: 0 14px 40px rgba(0,0,0,0.6); }
+  /* 🧰 «Усі режими» (#more-list) — шухляда лівої колонки меню, стилі — у блоці «🧭 МЕНЮ» наприкінці (крок 2) */
   #more-list.hidden { display: none; }
   #game-line { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
   /* Гра — другорядна (Похід — основа): не золота заливка, а золотий контур */
@@ -2155,88 +2148,103 @@
   .prog-delta { border-left: 1px solid rgba(255,209,102,0.28); padding-left: 5px; gap: 0; align-items: center; }
   .prog-delta .prog-none { opacity: 0.35; padding: 0 4px; }
   .prog-row.prog-group .pgc-v { font-size: 12px; }
-  /* ═══ 📜 ЗАВДАННЯ ДНЯ + ⚙ РЕГУЛЯТОРИ ПОХОДУ (05.12.2026, крок 1 редизайну: у ПОТОЧНОМУ стилі меню) ═══
-     Завдання — три компактні рядки під блоком героя (денне / тижневе / місячне): рядок = іконка, «(p/n) назва»,
-     ⌛ час, штамп слота, тонка смужка прогресу ПО НИЖНЬОМУ КРАЮ (висоти не додає). Кольори слотів — як у макеті AC:
-     денне — помаранч «Нові», тижневе — синій «Вивчаю», місячне — фіолет «Пісні/Вирази»; ✓ — зелений «Знаю».
-     Регулятори — тонка смужка під Походом + модалка (оверлей, як «Рекорди»): у потоці меню місця на 6 повзунків нема,
-     а модалка не зсуває колонки (скарга 28.11 «менюшки пригають»). */
+  /* ═══ 📜 ЗАВДАННЯ ДНЯ + ⚙ РЕГУЛЯТОРИ ПОХОДУ — компоненти (05.12.2026; крок 2 редизайну: розкладка макета AC,
+     кольори й шрифти — поточна тема). Завдання — по картці на слот у два рядки: «(p/n) назва» / смужка прогресу ·
+     штамп слота · час. Кольори слотів — як у макеті: денне — помаранч «Нові», тижневе — синій «Вивчаю», місячне —
+     фіолет «Пісні/Вирази»; ✓ — зелений «Знаю». Регулятори — inline у «Вибір режиму» (модалки #qt-modal більше нема):
+     6 карток 3×2 (назва · опис · − значення + · повзунок з ▲ типовим · «≈ за похід») + «Прогноз точності». */
   #dt-panel.hidden { display: none; }   /* ⚠️ ID б'є .hidden — парне правило обов'язкове (пастка сесії 20) */
-  #dt-panel .panel-lab { margin: 12px 0 6px; }
-  #dt-count { letter-spacing: 0.08em; color: rgba(255,209,102,0.78); }
-  #dt-count.all { color: #7be07b; }
-  #dt-rows { display: flex; flex-direction: column; gap: 3px; }
-  .dt-row { --dc: #ffa94d; position: relative; display: flex; align-items: center; gap: 7px; min-height: 29px; padding: 5px 9px 6px 7px;
-    border-radius: 10px; overflow: hidden; text-align: left; font-size: 12.5px; line-height: 1.25;
+  .dt-head { display: flex; align-items: center; gap: 10px; padding: 2px 4px 8px 2px; text-align: left; }
+  .dt-head-ic { flex: none; font-size: 24px; line-height: 1; }
+  .dt-head-t { min-width: 0; }
+  .dt-head-t b { display: block; font-size: 17px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #ffd166; white-space: nowrap; }
+  .dt-head-t small { display: block; margin-top: 2px; font-size: 11.5px; color: rgba(255,255,255,0.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #dt-count { margin-left: auto; flex: none; text-align: right; font-size: 11px; line-height: 1.2; color: rgba(255,255,255,0.55); }
+  #dt-count b { display: block; font-size: 18px; font-weight: 800; color: #ffd166; }
+  #dt-count b small { font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.5); }
+  #dt-count.all b { color: #7be07b; }
+  #dt-rows { display: flex; flex-direction: column; gap: 5px; }
+  .dt-row { --dc: #ffa94d; display: flex; align-items: center; gap: 10px; padding: 6px 10px 7px 7px; border-radius: 10px; text-align: left;
     background: linear-gradient(90deg, color-mix(in srgb, var(--dc) 11%, transparent), rgba(255,255,255,0.025) 70%), rgba(10,14,30,0.92);
-    border: 1px solid color-mix(in srgb, var(--dc) 30%, transparent); }
+    border: 1px solid color-mix(in srgb, var(--dc) 28%, transparent); border-left: 3px solid var(--dc); }
   .dt-row.dt-w { --dc: #87b4ff; }
   .dt-row.dt-m { --dc: #c89bff; }
-  .dt-ic { flex: 0 0 18px; text-align: center; font-size: 13px; }
+  .dt-ic { flex: 0 0 30px; height: 30px; display: grid; place-items: center; font-size: 16px; border-radius: 8px; background: rgba(255,255,255,0.06); }
   .dt-ic.t-know { color: #7be07b; font-weight: 800; }   /* ✓ «Знаю» і ● «Нові» — кольори чипів меню, а не білий «✓ виконано» */
   .dt-ic.t-new { color: #ffa94d; }
-  .dt-t { flex: 1 1 auto; min-width: 0; font-weight: 600; color: rgba(255,255,255,0.9); }
+  .dt-b { flex: 1 1 auto; min-width: 0; }
+  .dt-t { display: block; font-size: 14px; font-weight: 700; line-height: 1.2; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dt-t b { color: var(--dc); font-weight: 800; margin-right: 2px; }
-  .dt-left { flex: 0 0 auto; font-size: 10.5px; color: rgba(255,255,255,0.55); white-space: nowrap; }
-  .dt-stamp { flex: 0 0 auto; font-size: 8.5px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; white-space: nowrap;
-    color: var(--dc); border: 1px solid color-mix(in srgb, var(--dc) 50%, transparent); border-radius: 5px; padding: 1px 5px; }
-  .dt-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255,255,255,0.07); pointer-events: none; }
-  .dt-bar i { display: block; height: 100%; background: var(--dc); border-radius: 0 2px 2px 0; transition: width .3s ease; }
-  .dt-row.ok { border-color: rgba(123,224,123,0.42); }
+  .dt-r { display: flex; align-items: center; gap: 8px; margin-top: 5px; min-width: 0; }
+  .dt-bar { flex: 1 1 auto; min-width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.09); overflow: hidden; }
+  .dt-bar i { display: block; height: 100%; background: var(--dc); border-radius: 3px; transition: width .3s ease; }
+  .dt-stamp { flex: 0 0 auto; font-size: 9px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; white-space: nowrap;
+    color: var(--dc); border: 1px solid color-mix(in srgb, var(--dc) 55%, transparent); border-radius: 5px; padding: 1px 5px; }
+  .dt-left { flex: 0 0 auto; font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,0.7); white-space: nowrap; }
+  .dt-row.dt-d .dt-left { color: #ffcf8a; }
+  .dt-row.ok { border-color: rgba(123,224,123,0.42); border-left-color: #7be07b; }
   .dt-row.ok .dt-t b, .dt-row.ok .dt-left { color: #7be07b; font-weight: 800; }
-  .dt-row.ok .dt-bar i { background: #7be07b; border-radius: 0; }
-  /* ⚙ смужка-вхід під Походом: червоний відтінок Походу, а не пунктир «Інших режимів» */
-  #dt-panel:not(.hidden) ~ #start-row { margin-top: 12px; }
-  #qt-open { display: flex; align-items: center; gap: 8px; width: 100%; margin: 6px 0 0; padding: 5px 11px; border-radius: 10px; cursor: pointer;
-    font-family: inherit; font-size: 11.5px; font-weight: 700; color: rgba(255,200,185,0.85); text-align: left;
-    background: linear-gradient(0deg, rgba(192,57,43,0.10), rgba(192,57,43,0.10)), rgba(10,14,30,0.92); border: 1px solid rgba(255,120,90,0.30); }
-  #qt-open:hover { background: linear-gradient(0deg, rgba(192,57,43,0.22), rgba(192,57,43,0.22)), rgba(10,14,30,0.95); color: #fff; }
-  #qt-sum { margin-left: auto; font-weight: 600; font-size: 11px; color: rgba(255,255,255,0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  #qt-sum.on { color: #ffd166; }
-  /* модалка регуляторів — панель того ж роду, що «Рекорди» / «Герой» (.songs-panel + тема) */
-  #qt-modal { position: fixed; inset: 0; z-index: 220; display: flex; align-items: center; justify-content: center; padding: 16px;
-    background: rgba(4,6,14,0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  #qt-modal.hidden { display: none; }
-  .qt-panel { width: 660px; height: auto; max-height: calc(100vh - 32px); }
-  .qt-panel .songs-head { padding: 13px 18px; }
-  .qt-panel .songs-head h2 { color: #ffd166; }
-  .qt-panel .songs-body { padding: 14px 18px 16px; }
-  .qt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }   /* minmax(0,…): повзунок не розпирає колонку */
-  .qt-c { --qc: #ffd166; display: flex; flex-direction: column; gap: 5px; padding: 9px 10px 8px; border-radius: 12px; text-align: left;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--qc) 10%, transparent), rgba(255,255,255,0.02)); border: 1px solid color-mix(in srgb, var(--qc) 30%, transparent); }
+  .dt-row.ok .dt-bar i { background: #7be07b; }
+  /* ⚙ регулятори (inline) */
+  #qt-box { margin-top: 14px; text-align: left; }
+  .qt-head { display: flex; align-items: baseline; gap: 12px; padding: 0 2px 8px; border-bottom: 2px solid rgba(255,209,102,0.30); }
+  .qt-head h2 { font-size: 17px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #f2ead3; white-space: nowrap; }
+  .qt-sub { min-width: 0; font-size: 12px; color: rgba(255,255,255,0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #qt-reset { margin: 0 0 0 auto; flex: none; padding: 0; border: 0; border-bottom: 1px dashed rgba(255,209,102,0.7); border-radius: 0; background: none;
+    font-family: inherit; font-size: 13px; font-weight: 700; color: #ffd166; cursor: pointer; white-space: nowrap; }
+  #qt-reset:hover { color: #fff0b8; filter: none; }
+  #qt-box:not(.chg) #qt-reset { opacity: 0.6; }
+  .qt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }   /* minmax(0,…): повзунок не розпирає колонку */
+  .qt-c { --qc: #ffd166; position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: 12px; overflow: hidden;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--qc) 9%, transparent), rgba(255,255,255,0.02)), rgba(10,14,30,0.85);
+    border: 1px solid color-mix(in srgb, var(--qc) 32%, transparent); }
   .qt-c.off { opacity: 0.55; }
-  .qt-c-h { display: flex; align-items: baseline; gap: 6px; font-size: 13px; }
-  .qt-c-h b { font-weight: 800; color: var(--qc); }
-  .qt-c-v { margin-left: auto; font-size: 15px; font-weight: 800; color: #fff; white-space: nowrap; }
-  .qt-c-d { font-size: 10.5px; color: rgba(255,255,255,0.5); line-height: 1.25; min-height: 26px; }
-  .qt-c-s { display: flex; align-items: center; gap: 5px; }
-  .qt-c-s button { flex: 0 0 24px; height: 24px; padding: 0; border-radius: 7px; cursor: pointer; font-size: 15px; font-weight: 800; line-height: 1;
-    color: var(--qc); background: rgba(10,14,30,0.92); border: 1px solid color-mix(in srgb, var(--qc) 40%, transparent); }
-  .qt-c-s button:hover { background: color-mix(in srgb, var(--qc) 18%, rgba(10,14,30,0.95)); }
-  .qt-c-s input { flex: 1 1 auto; min-width: 0; accent-color: var(--qc); cursor: pointer; margin: 0; }
-  .qt-c-f { display: flex; justify-content: space-between; gap: 6px; font-size: 10.5px; color: rgba(255,255,255,0.45); white-space: nowrap; }
-  .qt-c-f b { color: rgba(255,255,255,0.85); font-weight: 700; }
-  .qt-pred { margin-top: 10px; padding: 10px 14px; border-radius: 12px; text-align: left;
-    background: linear-gradient(90deg, rgba(124,58,237,0.20), rgba(124,58,237,0.06)); border: 1px solid rgba(196,181,253,0.34); }
-  .qt-pred-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-  .qt-pred-lab { font-size: 10px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #c4b5fd; }
-  .qt-pred-big { font-size: 24px; font-weight: 800; color: #fff; }
-  .qt-pred-big small { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.55); margin-left: 4px; }
-  .qt-pred-note { margin-left: auto; font-size: 11px; color: rgba(255,255,255,0.5); }
-  .qt-pred-cats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12px; color: rgba(255,255,255,0.75); }
-  .qt-pred-cats b { font-weight: 800; }
-  .qt-pred-cats i { font-style: normal; color: rgba(255,255,255,0.45); }
-  .qt-pbar { display: flex; height: 6px; border-radius: 4px; overflow: hidden; margin: 7px 0 6px; background: rgba(255,255,255,0.07); }
-  .qt-pbar i { display: block; height: 100%; }
-  .qt-pred-p { font-size: 11px; color: rgba(255,255,255,0.5); line-height: 1.4; }
-  .qt-foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
-  .qt-foot span { font-size: 11px; color: rgba(255,255,255,0.45); }
-  #qt-reset { margin-right: auto; padding: 7px 13px; border-radius: 10px; cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 700;
-    color: rgba(255,255,255,0.75); background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.18); }
-  #qt-reset:hover { background: rgba(255,255,255,0.12); color: #fff; }
-  #qt-done { padding: 8px 18px; border-radius: 12px; cursor: pointer; font-family: inherit; font-size: 13.5px; font-weight: 800; color: #1a1206;
-    background: linear-gradient(180deg, #ffe08a, #ffc94d); border: 1px solid #ffd166; box-shadow: 0 6px 18px rgba(255,201,77,0.25); }
-  #qt-done:hover { background: linear-gradient(180deg, #fff0b8, #ffd166); }
+  .qt-c-h { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--qc) 32%, transparent), color-mix(in srgb, var(--qc) 8%, transparent)); }
+  .qt-c-n { min-width: 0; font-size: 14px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qt-c-ic { order: 2; margin-left: auto; flex: none; font-size: 21px; line-height: 1; }
+  .qt-c-d { margin: 6px 9px 0; font-size: 11px; color: rgba(255,255,255,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qt-c-c { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 7px 8px 0; }
+  .qt-c-c button { flex: none; width: 28px; height: 28px; margin: 0; padding: 0; border-radius: 7px; cursor: pointer; font-family: inherit; font-size: 17px; font-weight: 800; line-height: 1;
+    color: var(--qc); background: rgba(10,14,30,0.92); border: 1px solid color-mix(in srgb, var(--qc) 45%, transparent); }
+  .qt-c-c button:hover { background: color-mix(in srgb, var(--qc) 18%, rgba(10,14,30,0.95)); filter: none; }
+  .qt-c-v { flex: 0 1 auto; min-width: 62px; padding: 3px 6px; text-align: center; font-size: 19px; font-weight: 800; color: #fff; white-space: nowrap;
+    background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.12); border-radius: 7px; }
+  .qt-c.chg .qt-c-v { color: var(--qc); border-color: color-mix(in srgb, var(--qc) 60%, transparent); }
+  .qt-c-s { position: relative; height: 22px; margin: 5px 9px 0; }
+  .qt-c-s input { position: relative; z-index: 1; display: block; width: 100%; height: 22px; margin: 0; accent-color: var(--qc); cursor: pointer; background: transparent; }
+  .qt-c-dfl { position: absolute; z-index: 0; top: 18px; left: calc(8px + (100% - 16px) * var(--d)); width: 0; height: 0; margin-left: -4px;
+    border: 4px solid transparent; border-top: 0; border-bottom: 5px solid rgba(255,255,255,0.55); }
+  .qt-c-r { display: flex; justify-content: space-between; gap: 4px; margin: 1px 9px 0; font-size: 10px; color: rgba(255,255,255,0.45); white-space: nowrap; }
+  .qt-c-r span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .qt-c-f { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin: 6px 9px 7px; padding-top: 5px;
+    border-top: 1px solid rgba(255,255,255,0.10); font-size: 11.5px; color: rgba(255,255,255,0.5); white-space: nowrap; }
+  .qt-c-f span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* вузько — ріжеться підпис, а не число */
+  .qt-c-f b { flex: none; color: #fff; font-weight: 700; }
+  /* прогноз точності: ліворуч — велике число, праворуч — категорії, смуга складу походу, примітка */
+  .qt-pred { display: grid; grid-template-columns: 190px minmax(0, 1fr); margin-top: 12px; border-radius: 12px; overflow: hidden; text-align: left;
+    background: rgba(10,14,30,0.9); border: 1px solid rgba(196,181,253,0.38); }
+  .qt-pred-h { display: flex; flex-direction: column; justify-content: center; padding: 10px 14px;
+    background: linear-gradient(180deg, rgba(124,58,237,0.55), rgba(76,29,149,0.50)); }
+  .qt-pred-lab { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #e9ddff; }
+  .qt-pred-big { margin-top: 5px; font-size: 36px; font-weight: 800; line-height: 1; color: #fff; white-space: nowrap; }
+  .qt-pred-big small { margin-left: 5px; font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.7); }
+  .qt-pred-note { margin-top: 6px; font-size: 11.5px; line-height: 1.25; color: #e3d5ff; }
+  .qt-pred-r { min-width: 0; padding: 9px 12px; }
+  .qt-pred-cats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; row-gap: 2px;
+    font-size: 12.5px; color: rgba(255,255,255,0.78); }
+  .qt-pred-cats li { display: contents; }
+  .qt-pred-cats li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qt-pred-cats li span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 2px; background: var(--c); }
+  .qt-pred-cats b { color: var(--c); font-weight: 800; text-align: right; white-space: nowrap; }
+  .qt-pred-cats i { font-style: normal; color: rgba(255,255,255,0.45); text-align: right; white-space: nowrap; }
+  .qt-pred-cats .n { --c: #ffa94d; } .qt-pred-cats .l { --c: #87b4ff; } .qt-pred-cats .k { --c: #7be07b; } .qt-pred-cats .x { --c: #e9c46a; }
+  .qt-pbar { display: flex; gap: 2px; height: 14px; margin-top: 7px; }
+  .qt-pbar i { display: block; min-width: 0; overflow: hidden; border-radius: 2px; font-size: 10px; font-weight: 700; font-style: normal; line-height: 14px; text-align: center; color: #111; transition: flex .2s; }
+  .qt-pb-n { background: #ffa94d; } .qt-pb-l { background: #87b4ff; } .qt-pb-k { background: #7be07b; } .qt-pb-x { background: #e9c46a; }
+  .qt-pb-p { background: repeating-linear-gradient(-45deg, #c89bff 0 4px, #a37cd6 4px 8px); color: #1d0b33 !important; }
+  .qt-pred-p { margin-top: 6px; font-size: 11px; line-height: 1.35; color: rgba(255,255,255,0.5); }
+  .qt-pred-p b { color: rgba(255,255,255,0.75); }
   /* «Загальна статистика» → 📜 одна плашка на чотири числа, підпис блоку — «легендою» на рамці (висоти майже не додає:
      на 1366×768 панель і так займає ~713 з 768) */
   .lb-stat-row.lb-dt { position: relative; margin-top: 9px; padding-top: 5px; border-color: rgba(255,169,77,0.30); }
@@ -2247,14 +2255,6 @@
   /* низький екран (1366×768): плашки щільніше на 2 px — плюс рядок 📜 вміщається без гортання */
   @media (min-width: 761px) and (max-height: 820px) { #lb-totals { padding-top: 9px; padding-bottom: 9px; } #lb-totals .lb-stat-row { margin: 2px 0; } }
   @media (max-width: 760px) {
-    .qt-grid { grid-template-columns: minmax(0, 1fr); }
-    .qt-pred-note { margin-left: 0; }
-    .qt-panel .songs-head { flex-wrap: wrap; row-gap: 2px; padding: 11px 14px; }
-    .qt-panel .songs-head h2 { font-size: 17px; }
-    .qt-panel .sh-sub { order: 3; flex: 1 0 100%; }
-    .qt-panel .w-keys { display: none; }
-    .qt-panel .songs-body { padding: 12px 12px 14px; }
-    .qt-c-d { min-height: 0; }
     #lb-totals { max-height: none; overflow-y: visible; }
   }
   /* ═══ 📱 МОБІЛЬНА ВЕРСІЯ (08.11.2026, за запитом «на всякий та на майбутнє») ═══
@@ -2292,25 +2292,294 @@
     .q-feed { display: none; }
     .q-hint { font-size: 11px; }
   }
+  /* ═══ 🧭 МЕНЮ — РОЗКЛАДКА МАКЕТА AC (крок 2 із 3, 05.12.2026) ═══════════════════════════════════════════════════
+     Сітка: верхня смуга (герой · назва й дата · лічильники) / ліва колонка (Плани + Завдання дня, Прогрес по днях,
+     шухляда «Усі режими», док) / центр «Вибір режиму» (.card) / Рекорди (#leaderboard) / Загальна статистика (#lb-totals).
+     ⚠️ УСЕ — під body.menu-on (його ставить JS, коли видно #start-screen): у грі й на фіналі діють старі правила вище
+     (.layout — flex-ряд «картка + лідерборд», #thermo / #lb-totals / док — fixed), тож ігрові екрани не змінились.
+     Кольори й шрифти — поточної теми; тему «База героя» (крок 3) кладемо поверх класів m-* / dk / qt-* / dt-*.
+     Висоти: смуга 80 + проміжок 12 + низ 14 = 106 → ряд колонок = 100vh − 106 (1920×1080 і 1920×912 — без гортання). */
+  .m-top, .m-left { display: none; }   /* поза меню (гра, фінал) — сховані цілком */
+  body.menu-on { display: block; padding: 0 18px 14px; }
+  body.menu-on .layout { display: grid; flex-wrap: nowrap; max-width: 1880px; margin-left: auto; margin-right: auto;   /* margin — гасить shift-right / balance-center */
+    column-gap: 18px; row-gap: 12px; align-items: stretch;
+    grid-template-columns: minmax(420px, 540fr) minmax(470px, 540fr) minmax(360px, 420fr) 252px;
+    grid-template-rows: auto max(700px, calc(100vh - 106px));
+    grid-template-areas: "top top top top" "left center rec stats"; }
+  /* спільний вигляд плит меню — як .card / .leaderboard поточної теми */
+  body.menu-on #dt-panel, body.menu-on #more-list {
+    background: linear-gradient(165deg, rgba(16,20,42,0.94), rgba(9,12,26,0.92));
+    border: 1px solid rgba(255,209,102,0.30); border-radius: 16px;
+    box-shadow: 0 18px 44px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,209,102,0.14); }
+  body.menu-on :where(.m-top, .m-left, #start-screen) kbd {   /* :where — низька специфічність: .dk-k і медіа-правила її перебивають */
+    display: inline-block; padding: 1px 5px; font-family: inherit; font-size: 10.5px; font-weight: 700; line-height: 1.25; font-style: normal;
+    color: #ebe6d8; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.35); border-bottom-width: 2px; border-radius: 4px; letter-spacing: 0.02em; }
+
+  /* ── верхня смуга ── */
+  body.menu-on .m-top { grid-area: top; display: flex; align-items: center; gap: 22px; height: 80px; margin: 0 -18px; padding: 4px 18px;
+    background: linear-gradient(180deg, rgba(6,9,20,0.92), rgba(6,9,20,0.72) 72%, rgba(6,9,20,0)); }
+  body.menu-on .m-hero { flex: 0 1 470px; min-width: 0; }
+  body.menu-on #xp-section { margin: 0; padding: 3px 8px; }
+  body.menu-on #xp-row { gap: 12px; }
+  body.menu-on #xp-hex { width: 56px; height: 62px; }
+  body.menu-on #xp-labels { margin-bottom: 4px; }
+  body.menu-on #xp-league { margin-top: 4px; }
+  .m-title { flex: 1 1 auto; min-width: 0; text-align: center; }
+  .m-title-h { font-size: 26px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    background: linear-gradient(180deg, #ffe9a8, #ffd166 55%, #d99b2b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .m-title-line { width: 230px; max-width: 70%; height: 3px; margin: 6px auto 5px; border-radius: 2px;
+    background: linear-gradient(90deg, rgba(255,209,102,0), #ffd166 30%, #ffd166 70%, rgba(255,209,102,0)); }
+  .m-date { font-size: 12.5px; color: rgba(255,255,255,0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-date b { color: #ffcf8a; font-weight: 700; }
+  body.menu-on .m-res { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+  body.menu-on #mastery-stats { margin: 0; flex-wrap: nowrap; gap: 8px; justify-content: flex-end; }
+  body.menu-on #mastery-stats .ms-col { gap: 2px; }
+  body.menu-on #mastery-stats .ms-badge { white-space: nowrap; }
+  body.menu-on #mastery-bar { width: auto; max-width: none; margin: 0; }
+
+  /* ── ліва колонка: Плани + Завдання дня / Прогрес по днях (шухляда «Усі режими» лягає поверх його низу) / док ── */
+  body.menu-on .m-left { grid-area: left; position: relative; display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 12px; min-width: 0; min-height: 0; }
+  body.menu-on .m-ltop { grid-row: 1; grid-column: 1; display: flex; gap: 10px; align-items: stretch; min-width: 0; }
+  body.menu-on #thermo { position: static; transform: none; z-index: auto; flex: none; width: 74px; margin: 0; padding: 9px 4px 10px; }
+  body.menu-on #thermo .th-body { flex: 1 1 0; height: auto; min-height: 96px; }
+  body.menu-on #thermo .tm-minor .tm-n { display: none; }   /* у короткій колбі — лише основні мітки 4 · 8 · 12 · 16 */
+  body.menu-on #dt-panel { flex: 1 1 auto; min-width: 0; padding: 9px 10px 10px; }
+  body.menu-on #progress-panel { grid-row: 2; grid-column: 1; width: auto; max-width: none; height: auto; max-height: none; min-height: 0;
+    padding: 12px 14px 10px; border-radius: 16px; }
+  body.menu-on #progress-panel .lb-header { margin-bottom: 8px; gap: 10px; }
+  .pp-title { margin-right: auto; font-size: 17px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #f2ead3; white-space: nowrap; }
+  .pp-x { flex: none; width: 30px; height: 26px; margin: 0; padding: 0; border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1;
+    color: rgba(255,255,255,0.75); background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); }
+  .pp-x:hover { color: #ffd166; border-color: rgba(255,209,102,0.55); filter: none; }
+  /* 📈 на весь екран — та сама панель, поверх меню (вікно слів дня #cat-modal, z 100, — ще вище) */
+  body.menu-on #progress-panel.prog-full { position: fixed; z-index: 95; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(640px, calc(100vw - 24px)); height: min(900px, calc(100vh - 32px)); box-shadow: 0 30px 90px rgba(0,0,0,0.8); }
+  #prog-backdrop { position: fixed; inset: 0; z-index: 94; background: rgba(4,6,14,0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #prog-backdrop.hidden { display: none; }
+  /* 🧰 шухляда «Усі режими» — над доком, перекриває низ «Прогресу» */
+  body.menu-on #more-list { grid-row: 2; grid-column: 1; align-self: end; position: relative; z-index: 20; min-width: 0; padding: 11px 14px 13px;
+    background: linear-gradient(165deg, rgba(18,22,46,0.99), rgba(10,13,28,0.99)); border-color: rgba(255,209,102,0.45); border-top: 3px solid #ffa94d;
+    box-shadow: 0 -16px 32px rgba(0,0,0,0.6), 0 18px 50px rgba(0,0,0,0.75); }
+  /* верхівки рядків «Прогресу», що визирають над шухлядою, — під м'яку тінь */
+  body.menu-on #more-list::before { content: ""; position: absolute; left: -1px; right: -1px; bottom: calc(100% + 3px); height: 26px; pointer-events: none;
+    background: linear-gradient(180deg, rgba(10,13,28,0), rgba(10,13,28,0.85) 55%, rgba(10,13,28,0.98)); }
+  body.menu-on #more-list::after { content: ""; position: absolute; bottom: -10px; left: calc(12.5% - 9px); border: 9px solid transparent; border-bottom: 0;
+    border-top-color: rgba(255,209,102,0.55); }
+  .m-modes-h { display: flex; align-items: center; gap: 9px; text-align: left; }
+  .m-modes-ic { font-size: 22px; line-height: 1; }
+  .m-modes-h h2 { font-size: 18px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #f2ead3; white-space: nowrap; }
+  .m-keys { margin-left: auto; min-width: 0; font-size: 11.5px; color: rgba(255,255,255,0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #more-close { flex: none; width: 26px; height: 26px; margin: 0; padding: 0; border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 13px; line-height: 1;
+    color: rgba(255,255,255,0.7); background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); }
+  #more-close:hover { color: #fff; filter: none; }
+  body.menu-on #more-list .panel-lab { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; text-align: left; font-weight: 800;
+    color: rgba(255,209,102,0.82); white-space: nowrap; }
+  body.menu-on #more-list .panel-lab small { font-size: 10.5px; font-weight: 500; letter-spacing: 0.02em; text-transform: none; color: rgba(255,255,255,0.45); }
+  body.menu-on #more-list .panel-lab::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,209,102,0.4), rgba(255,209,102,0)); }
+  body.menu-on #game-line { flex-direction: row; gap: 6px; margin-bottom: 0; }
+  body.menu-on #game-line #start-btn { flex: none; width: auto; padding: 6px 16px; font-size: 14px; line-height: 1.15; border-radius: 12px; }
+  body.menu-on #game-line #start-btn small { margin-top: 2px; font-size: 10px; }
+  body.menu-on #game-dirs { flex: 1 1 auto; min-width: 0; }
+  /* док — 4 плитки (ті самі кнопки й обробники, що були ліворуч унизу) */
+  body.menu-on #bottom-left-btns { grid-row: 3; grid-column: 1; position: relative; left: auto; bottom: auto; z-index: 21; width: auto;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  body.menu-on #bottom-left-btns.hidden { display: none; }   /* ⚠️ ID + display — парне правило */
+  body.menu-on #bottom-left-btns > button.dk { position: relative; width: auto; min-width: 0; height: 64px; margin: 0; padding: 5px 4px 6px; border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; white-space: nowrap; font-size: 12px; }
+  .dk-ic { font-size: 21px; line-height: 1; }
+  .dk-b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; font-weight: 800; letter-spacing: 0.01em; }   /* без капсу: «Налаштувати копію» (updateBackupLabel) має влізти */
+  .dk-s { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; opacity: 0.62; }
+  body.menu-on .dk-k { position: absolute; top: 4px; right: 5px; font-size: 9px; padding: 0 4px; }
+  body.menu-on #more-toggle.on { color: #ffd166; background: rgba(42,38,20,0.95); border-color: rgba(255,209,102,0.6); box-shadow: inset 0 -3px 0 #ffd166; }
+
+  /* ── центр: «Вибір режиму» ── */
+  body.menu-on .card { grid-area: center; width: auto; max-width: none; min-width: 0; min-height: 0; padding: 14px 18px 10px; border-radius: 16px;
+    display: flex; flex-direction: column; text-align: left; }
+  body.menu-on .card > h1 { display: none; }   /* назва — у верхній смузі */
+  body.menu-on #start-screen { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  body.menu-on #start-screen.hidden { display: none; }   /* ⚠️ ID + display — парне правило */
+  .m-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .m-head h2 { font-size: 19px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #f2ead3; white-space: nowrap; }
+  .m-head small { min-width: 0; font-size: 12.5px; color: rgba(255,255,255,0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.menu-on #start-row { display: grid; grid-template-columns: minmax(0, 1fr) 172px; gap: 12px; margin-top: 12px; }
+  body.menu-on #quest-btn { height: 98px; margin: 0; padding: 0 18px; display: flex; align-items: center; gap: 14px; text-align: left; border-radius: 16px; min-width: 0; }
+  .qb-ic { flex: none; font-size: 40px; line-height: 1; }
+  .qb-t { min-width: 0; }
+  .qb-t b { display: block; font-size: 30px; font-weight: 800; line-height: 1.05; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
+  body.menu-on #quest-btn small { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 13px; opacity: 0.85; white-space: nowrap; }
+  body.menu-on #mode-btn { margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; align-items: stretch; text-align: left; overflow: hidden; border-radius: 16px; }
+  .mb-h { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 10px; font-size: 13px; font-weight: 800; letter-spacing: 0.08em;
+    text-transform: uppercase; white-space: nowrap; background: rgba(255,209,102,0.12); }
+  .mb-h i { font-style: normal; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: rgba(255,255,255,0.6); }
+  body.menu-on #start-sub { display: block; margin: 0; padding: 8px 10px; opacity: 1; white-space: normal; overflow: hidden; }
+  .ss-set { display: block; font-size: 24px; font-weight: 800; line-height: 1.1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ss-sep { display: none; }
+  .ss-n { display: block; margin-top: 4px; font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,0.65); }
+  .m-dirnote { margin-top: 8px; text-align: center; font-size: 12.5px; color: rgba(255,255,255,0.5); }
+  .m-dirnote b { color: rgba(255,255,255,0.78); }
+  body.menu-on #qt-box { margin-bottom: 10px; }
+  .m-hot { margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px;
+    font-size: 12px; color: rgba(255,255,255,0.62); }
+  .m-hot span { white-space: nowrap; }
+
+  /* ── Рекорди і Загальна статистика: заповнюють свої колонки, список гортається всередині ── */
+  body.menu-on #leaderboard { grid-area: rec; width: auto; max-width: none; height: auto; min-width: 0; min-height: 0; padding: 14px 14px 12px; border-radius: 16px;
+    display: flex; flex-direction: column; }
+  body.menu-on #leaderboard.hidden { display: none; }   /* ⚠️ ID + display — парне правило */
+  body.menu-on #leaderboard > * { flex: none; }
+  body.menu-on #lb-list, body.menu-on #ach-screen, body.menu-on #lh-screen { flex: 1 1 auto; min-height: 0; }
+  body.menu-on #lb-list { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,209,102,0.25) transparent; }
+  body.menu-on #ach-screen { height: auto; }
+  body.menu-on #lh-grid { max-height: none; flex: 1 1 auto; min-height: 0; }
+  body.menu-on #lb-today-strip { position: static; order: 5; margin-top: 10px; }   /* «сьогодні» — низ панелі, а не під нею */
+  body.menu-on #lb-totals { grid-area: stats; position: static; right: auto; bottom: auto; min-width: 0; max-height: none; overflow-y: auto; border-radius: 16px; }
+
+  /* високе вікно (1920×1080+): картки регуляторів просторіші — центр не зяє порожнечею над гарячими клавішами */
+  @media (min-width: 1700px) and (min-height: 1001px) {
+    body.menu-on #quest-btn { height: 104px; }
+    body.menu-on .qt-grid { gap: 14px 12px; margin-top: 12px; }
+    body.menu-on .qt-c-h { height: 48px; }
+    body.menu-on .qt-c-n { font-size: 15px; }
+    body.menu-on .qt-c-ic { font-size: 25px; }
+    body.menu-on .qt-c-d { margin-top: 8px; font-size: 11.5px; }
+    body.menu-on .qt-c-c { margin-top: 9px; }
+    body.menu-on .qt-c-v { font-size: 20px; }
+    body.menu-on .qt-c-s { margin-top: 7px; }
+    body.menu-on .qt-c-f { margin-top: 8px; margin-bottom: 9px; }
+    body.menu-on .qt-pred { margin-top: 14px; }
+    body.menu-on .qt-pred-r { padding: 12px 14px; }
+    body.menu-on .qt-pred-cats { row-gap: 4px; font-size: 13px; }
+    body.menu-on .qt-pbar { height: 16px; margin-top: 9px; }
+    body.menu-on .qt-pbar i { line-height: 16px; }
+  }
+  /* реальне вікно 1920×~912: ущільнення (усе має влізти без гортання сторінки) */
+  @media (min-width: 1700px) and (max-height: 1000px) {
+    body.menu-on .dt-head-t small { display: none; }
+    body.menu-on .dt-row { padding-top: 5px; padding-bottom: 6px; }
+    body.menu-on #quest-btn { height: 86px; }
+    body.menu-on .qb-t b { font-size: 28px; }
+    body.menu-on #start-row { margin-top: 10px; }
+    body.menu-on #qt-box { margin-top: 10px; }
+    body.menu-on .qt-c-h { height: 32px; }
+    body.menu-on .qt-c-d { margin-top: 5px; }
+    body.menu-on .qt-c-c { margin-top: 5px; }
+    body.menu-on .qt-c-f { margin-top: 4px; margin-bottom: 6px; }
+    body.menu-on .qt-pred { margin-top: 10px; }
+    body.menu-on .m-hot { padding-top: 8px; }
+  }
+  /* вужче 1700: три колонки, «Загальна статистика» — рядком під ними (сторінка гортається) */
+  @media (max-width: 1699px) {
+    body.menu-on { padding: 0 16px 14px; }
+    body.menu-on .layout { column-gap: 16px; grid-template-columns: minmax(330px, 1fr) minmax(430px, 1.12fr) minmax(320px, 1fr);
+      grid-template-rows: auto max(975px, calc(100vh - 106px)) auto; grid-template-areas: "top top top" "left center rec" "stats stats stats"; }
+    body.menu-on .m-top { margin: 0 -16px; padding: 4px 16px; gap: 14px; }
+    body.menu-on .m-hero { flex-basis: 380px; }
+    .m-title-h { font-size: 19px; letter-spacing: 0.1em; }
+    .m-date { font-size: 11.5px; }
+    body.menu-on #mastery-stats { gap: 5px; }
+    body.menu-on #mastery-stats .ms-badge { padding: 4px 9px; font-size: 12px; }
+    body.menu-on .dt-head-t b { font-size: 15px; }
+    body.menu-on .dt-head-t small { display: none; }
+    body.menu-on .dt-t { font-size: 13px; }
+    body.menu-on .dt-r { gap: 6px; }
+    body.menu-on .m-keys { display: none; }
+    body.menu-on #bottom-left-btns > button.dk { height: 58px; }
+    body.menu-on .dk-b { font-size: 11px; letter-spacing: 0.01em; white-space: normal; line-height: 1.05; }
+    body.menu-on .dk-s, body.menu-on .dk-k { display: none; }
+    body.menu-on #start-row { grid-template-columns: minmax(0, 1fr) 140px; }
+    body.menu-on #quest-btn { gap: 10px; padding: 0 12px; }
+    .qb-ic { font-size: 32px; }
+    .qb-t b { font-size: 24px; }
+    body.menu-on #quest-btn small { font-size: 12px; gap: 6px; }
+    .ss-set { font-size: 20px; }
+    .mb-h { font-size: 12px; letter-spacing: 0.05em; padding: 7px 8px; }
+    .mb-h i { display: none; }
+    .qt-sub { display: none; }
+    .qt-grid { gap: 10px 8px; }
+    .qt-c-h { padding: 0 8px; }
+    .qt-c-n { font-size: 12.5px; letter-spacing: 0.03em; }
+    .qt-c-ic { font-size: 18px; }
+    .qt-c-c { gap: 4px; margin-left: 6px; margin-right: 6px; }
+    .qt-c-c button { width: 24px; height: 26px; font-size: 15px; }
+    .qt-c-v { min-width: 50px; font-size: 16px; padding: 3px 4px; }
+    .qt-c-d, .qt-c-s, .qt-c-r, .qt-c-f { margin-left: 7px; margin-right: 7px; }
+    .qt-c-d { font-size: 10.5px; }
+    .qt-c-f { font-size: 11px; }
+    .qt-pred { grid-template-columns: 160px minmax(0, 1fr); }
+    .qt-pred-big { font-size: 30px; }
+    .qt-pred-cats { column-gap: 8px; font-size: 12px; }
+    /* статистика — широкий рядок: плашки колонками по ~250px */
+    body.menu-on #lb-totals { columns: 250px; column-gap: 22px; overflow: visible; }
+    body.menu-on #lb-totals .lb-totals-title, body.menu-on #lb-records-btn { column-span: all; }
+    body.menu-on #lb-totals .lb-stat-row, body.menu-on #lb-totals .lb-variable { break-inside: avoid; }
+    body.menu-on #lb-records-btn { width: 300px; margin-left: auto; }
+  }
+  /* вужче 1200: дві колонки — центр на всю ширину, під ним ліва колонка й Рекорди, далі статистика */
+  @media (max-width: 1199px) {
+    body.menu-on .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: none;
+      grid-template-areas: "top top" "center center" "left rec" "stats stats"; }
+    body.menu-on .m-left { min-height: 980px; }
+    body.menu-on #leaderboard { min-height: 820px; }
+    body.menu-on .m-hero { flex-basis: 330px; }
+    body.menu-on .m-title-h { font-size: 17px; }
+  }
+  /* 📱 телефон: одна колонка — Плани, Завдання дня, Вибір режиму (похід, регулятори), док, Усі режими, Прогрес, Рекорди, Статистика */
+  @media (max-width: 760px) {
+    body.menu-on { padding: 0 10px 12px; }
+    body.menu-on .layout { display: flex; flex-direction: column; gap: 14px; }
+    body.menu-on .m-top { flex-wrap: wrap; height: auto; margin: 0 -10px; padding: 10px 12px; gap: 10px; }
+    body.menu-on .m-title { order: -1; flex: none; width: 100%; }
+    body.menu-on .m-title-h { font-size: 20px; }
+    body.menu-on .m-date { white-space: normal; }
+    body.menu-on .m-hero { flex: 1 1 100%; }
+    body.menu-on .m-res { width: 100%; }
+    body.menu-on #mastery-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    body.menu-on #mastery-stats .ms-badge { display: block; text-align: center; }
+    body.menu-on .m-left, body.menu-on .m-ltop { display: contents; }
+    body.menu-on #thermo { order: 1; } body.menu-on #dt-panel { order: 2; } body.menu-on .card { order: 3; } body.menu-on #bottom-left-btns { order: 4; }
+    body.menu-on #more-list { order: 5; } body.menu-on #progress-panel { order: 6; } body.menu-on #leaderboard { order: 7; } body.menu-on #lb-totals { order: 8; }
+    body.menu-on #thermo { width: max-content; max-width: 100%; margin: 0; flex-direction: row; gap: 10px; padding: 8px 16px; align-self: flex-start; }
+    body.menu-on #dt-panel { flex: none; }
+    body.menu-on .dt-head-t small { display: block; white-space: normal; }
+    body.menu-on .card { padding: 14px 12px 12px; }
+    body.menu-on .m-head small { display: none; }
+    body.menu-on #start-row { grid-template-columns: minmax(0, 1fr); }
+    body.menu-on #quest-btn { height: 84px; }
+    body.menu-on .qb-t b { font-size: 26px; }
+    body.menu-on #mode-btn { flex-direction: row; flex-wrap: wrap; align-items: center; }
+    body.menu-on .mb-h { width: 100%; }
+    body.menu-on .mb-h i { display: inline; }
+    body.menu-on .qt-head { flex-wrap: wrap; row-gap: 4px; }
+    body.menu-on .qt-sub { display: block; order: 3; flex: 1 0 100%; white-space: normal; }
+    body.menu-on .qt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.menu-on .qt-pred { grid-template-columns: minmax(0, 1fr); }
+    body.menu-on .m-hot { justify-content: flex-start; }
+    body.menu-on #bottom-left-btns { margin: 0; flex-direction: initial; }
+    body.menu-on #bottom-left-btns > button.dk { height: 60px; }
+    body.menu-on #more-list { align-self: auto; }
+    body.menu-on #more-list::after { display: none; }
+    body.menu-on #daily-row { grid-template-columns: repeat(4, 1fr); }
+    body.menu-on #eng-row { grid-template-columns: repeat(3, 1fr); }
+    body.menu-on #game-line { flex-direction: column; }
+    body.menu-on #progress-panel { max-height: 80vh; }
+    body.menu-on #leaderboard { min-height: 0; max-height: 92vh; }
+    body.menu-on #lb-totals { columns: auto; width: 100%; max-width: none; margin: 0; }
+    body.menu-on #lb-records-btn { width: 100%; }
+    body.menu-on .m-left { min-height: 0; }
+  }
 </style>
 </head>
-<body>
+<body class="menu-on">
 <div class="layout">
-<aside class="leaderboard hidden" id="progress-panel">
-  <div class="lb-header" style="margin-bottom:14px">
-    <span style="font-size:16px;font-weight:600;opacity:0.9">📈 Прогрес по днях</span>
-    <span id="prog-streak"></span>
-  </div>
-  <div id="prog-list"></div>
-  <div class="lb-empty hidden" id="prog-empty">Зіграй кілька ігор, щоб тут з'явились дані.</div>
-</aside>
-<div class="card">
-  <h1>Англійські слова</h1>
-
-  <!-- START SCREEN -->
-  <div id="start-screen">
-    <div id="mastery-stats"></div>
-    <div id="mastery-bar"></div>
+<!-- ═══ 🧭 МЕНЮ — РОЗКЛАДКА ЗАТВЕРДЖЕНОГО МАКЕТА AC (крок 2 із 3, 05.12.2026) ═══
+     Сітка: верхня смуга (герой · назва й дата · лічильники) / ліва колонка (Плани + Завдання дня, Прогрес по днях,
+     шухляда «Усі режими», док) / центр «Вибір режиму» (.card: Похід, Набір, регулятори inline, прогноз) / Рекорди /
+     Загальна статистика. Розкладку вмикає body.menu-on (синхронізує JS зі станом #start-screen): у грі й на фіналі
+     .layout — колишній flex-ряд «картка + лідерборд», тож ігрові екрани не змінились. Кольори — поточна тема «Космос»
+     (тему «База героя» робить крок 3: класи m-* / dk / qt-* / dt-* під неї вже розкладені). -->
+<header id="menu-top" class="m-top" aria-label="Герой і слова">
+  <div class="m-hero">
     <div id="xp-section">
       <div id="xp-row">
         <div id="xp-hex" title="Твій герой — клікни, щоб відкрити"><span id="xp-hex-ava"></span><span id="xp-hex-num"></span></div>
@@ -2325,21 +2594,50 @@
         </div>
       </div>
     </div>
-    <!-- 📜 Завдання дня (05.12.2026, spec v3/v3.1): денне / тижневе / місячне — по рядку; ✓ ставить рушій сам, без XP і кнопок -->
+  </div>
+  <div class="m-title">
+    <div class="m-title-h">Англійські слова</div>
+    <div class="m-title-line" aria-hidden="true"></div>
+    <div class="m-date" id="m-date"></div>
+  </div>
+  <div class="m-res">
+    <div id="mastery-stats"></div>
+    <div id="mastery-bar"></div>
+  </div>
+</header>
+<section id="menu-left" class="m-left" aria-label="Завдання, прогрес і всі режими">
+  <div class="m-ltop">
+    <div id="thermo">
+      <div class="th-title">Плани</div>
+      <div class="th-pts" id="thermo-pts">—</div>
+      <div class="th-body">
+        <div class="th-marks-col" id="thermo-marks"></div>
+        <div class="th-tube-col"><div class="th-tube"><div id="thermo-fill" style="height:0"></div><div id="thermo-carry" style="height:0"></div></div></div>
+      </div>
+      <div class="th-bulb"></div>
+      <div class="th-plans" id="thermo-plans">—</div>
+    </div>
+    <!-- 📜 Завдання дня (spec v3/v3.1): денне / тижневе / місячне — по картці; ✓ ставить рушій сам, без XP і кнопок -->
     <div id="dt-panel" class="hidden">
-      <div class="panel-lab">📜 Завдання дня <span id="dt-count"></span></div>
+      <div class="dt-head"><span class="dt-head-ic">📜</span><div class="dt-head-t"><b>Завдання дня</b><small>по одному на слот · ✓ саме, щойно досягнеш мети</small></div><span id="dt-count"></span></div>
       <div id="dt-rows" role="list" aria-label="Завдання дня"></div>
     </div>
-    <!-- 28.11.2026, за запитом («Похід — основа, решта згорнута»; варіант А з трьох макетів): головна дія — ⚔️ Похід (Enter),
-         поруч 🎓 Набір (лише рівні, БЕЗ напрямку). Гра 60 сек і English-only — у згорнутому «🎯 Інші режими» (стан пам'ятається).
-         Напрямок — тільки для Гри (у списку), Похід — завжди «по черзі». GPT переїхав сюди з лівого нижнього кута. -->
-    <div id="start-row">
-      <button id="quest-btn" title="Без таймера: монстри зі словами, доки сам не зупиниш">⚔️ Похід героя<small>переможи монстрів словами · Enter</small></button>
-      <button id="mode-btn" title="Набір слів (рівні) — для Походу і всіх режимів">🎓 Набір<span id="start-sub"></span></button>
+  </div>
+  <!-- 📈 Прогрес по днях — завжди в меню (крок 2); ⤢ / кнопка доку — той самий список на весь екран (.prog-full) -->
+  <aside class="leaderboard" id="progress-panel" aria-label="Прогрес по днях">
+    <div class="lb-header">
+      <span class="pp-title">📈 Прогрес по днях</span>
+      <span id="prog-streak"></span>
+      <button id="prog-full-btn" class="pp-x" type="button" title="Усі дні, місяці й роки — на весь екран">⤢</button>
     </div>
-    <!-- ⚙ Регулятори походу (05.12.2026, spec v2): смужка-вхід → модалка #qt-modal; діють із наступного походу -->
-    <button id="qt-open" type="button" title="Регулятори походу: фрази, нові слова, «Знаю», екстра, Duolingo, LingoHut — і прогноз точності">⚙ Регулятори походу<span id="qt-sum"></span></button>
-    <div class="panel-lab">Щодня</div>
+    <div id="prog-list"></div>
+    <div class="lb-empty hidden" id="prog-empty">Зіграй кілька ігор, щоб тут з'явились дані.</div>
+  </aside>
+  <!-- 🧰 «Усі режими» — шухляда над доком: колишні «Щодня» + «🎯 Інші режими» в одному місці (кнопки й обробники ті самі).
+       Відкрита/закрита — та сама UI-преференція oxford_ui_more_open_v1; Пробіл — тогл, Esc — закрити. -->
+  <section id="more-list" class="m-modes hidden" aria-label="Усі режими">
+    <div class="m-modes-h"><span class="m-modes-ic">🧰</span><h2>Усі режими</h2><span class="m-keys"><kbd>Пробіл</kbd> відкрити · <kbd>Esc</kbd> закрити</span><button id="more-close" type="button" title="Закрити · Esc">✕</button></div>
+    <div class="panel-lab">Щодня · поза грою</div>
     <div id="daily-row">
       <div id="duo-wrap" class="pair">
         <button id="duo-btn">🦉 Duolingo<span id="duo-count" style="display:none"></span></button>
@@ -2363,27 +2661,52 @@
         <button id="gpt-minus" title="Скасувати останній запит (лише сьогодні)">−</button>
       </div>
     </div>
-    <div class="panel-lab">Інші режими</div>
-    <div id="more-wrap">
-    <button id="more-toggle" type="button">🎯 Інші режими <span id="more-arrow">▾</span></button>
-    <div id="more-list" class="hidden">
-      <div id="game-line">
-        <button id="start-btn" title="Гра на 60 секунд обраним набором — одразу">▶ Гра · 60 сек<small>Ctrl+Enter</small></button>
-        <div id="game-dirs">
-          <button class="gdir" data-dir="ua-en">UA → US</button>
-          <button class="gdir" data-dir="en-ua">US → UA</button>
-          <button class="gdir" data-dir="auto" title="Напрямок чергується щогри">⇄ По черзі</button>
-        </div>
-      </div>
-      <div id="eng-row">
-        <button id="btn-en-def" class="mode-btn">📖 Def<small>тлумачення</small></button>
-        <button id="btn-en-syn" class="mode-btn">🔁 Syn<small>синоніми</small></button>
-        <button id="btn-en-ant" class="mode-btn">↔ Ant<small>антоніми</small></button>
-        <button id="btn-en-cloze" class="mode-btn">📝 Cloze<small>в реченні</small></button>
-        <button id="btn-en-irr" class="mode-btn" title="Неправильні дієслова: see → saw, seen">🔤 Irr<small>дієслова</small></button>
+    <div class="panel-lab">Гра · 60 секунд <small>· напрямок</small></div>
+    <div id="game-line">
+      <button id="start-btn" title="Гра на 60 секунд обраним набором — одразу">▶ Гра · 60 сек<small>Ctrl+Enter</small></button>
+      <div id="game-dirs">
+        <button class="gdir" data-dir="ua-en">UA → US</button>
+        <button class="gdir" data-dir="en-ua">US → UA</button>
+        <button class="gdir" data-dir="auto" title="Напрямок чергується щогри">⇄ По черзі</button>
       </div>
     </div>
+    <div class="panel-lab">Лише англійською <small>· старт одразу</small></div>
+    <div id="eng-row">
+      <button id="btn-en-def" class="mode-btn">📖 Def<small>тлумачення</small></button>
+      <button id="btn-en-syn" class="mode-btn">🔁 Syn<small>синоніми</small></button>
+      <button id="btn-en-ant" class="mode-btn">↔ Ant<small>антоніми</small></button>
+      <button id="btn-en-cloze" class="mode-btn">📝 Cloze<small>в реченні</small></button>
+      <button id="btn-en-irr" class="mode-btn" title="Неправильні дієслова: see → saw, seen">🔤 Irr<small>дієслова</small></button>
     </div>
+  </section>
+  <!-- док: «Усі режими» (Пробіл) + три колишні ліві нижні кнопки (ті самі id і обробники) -->
+  <nav id="bottom-left-btns" class="m-dock" aria-label="Нижня панель">
+    <button id="more-toggle" class="dk" type="button" aria-controls="more-list" aria-expanded="false" title="Усі режими: щодня, гра 60 сек, лише англійською · Пробіл"><span class="dk-ic">🧰</span><b class="dk-b">Усі режими</b><small class="dk-s">щодня · гра · англ.</small><kbd class="dk-k">Пробіл</kbd></button>
+    <button id="progress-btn" class="dk" type="button" title="Прогрес по днях — усі дні, місяці й роки"><span class="dk-ic">📈</span><b class="dk-b">Прогрес по днях</b><small class="dk-s" id="dk-prog-sub"></small></button>
+    <button id="backup-btn" class="dk" type="button" title="Копія всіх даних у файл"><span class="dk-ic">💾</span><b class="dk-b" id="backup-label">Налаштувати копію</b><small class="dk-s">у файл</small></button>
+    <button id="import-btn" class="dk" type="button" title="Відновити дані з файлу копії"><span class="dk-ic">📂</span><b class="dk-b">Відновити</b><small class="dk-s">з файлу</small></button>
+  </nav>
+</section>
+<div class="card">
+  <h1>Англійські слова</h1>
+
+  <!-- START SCREEN — у меню це центральна колонка «Вибір режиму» -->
+  <div id="start-screen">
+    <div class="m-head"><h2>⚔️ Вибір режиму</h2><small>лише старт і налаштування</small></div>
+    <!-- 28.11.2026 (варіант А): головна дія — ⚔️ Похід (Enter), поруч 🎓 Набір (лише рівні, БЕЗ напрямку).
+         Напрямок — тільки для Гри 60 сек (у «Усі режими»), Похід — завжди «по черзі». -->
+    <div id="start-row">
+      <button id="quest-btn" title="Без таймера: монстри зі словами, доки сам не зупиниш"><span class="qb-ic">⚔️</span><span class="qb-t"><b>Похід героя</b><small>переможи монстрів словами <kbd>Enter</kbd></small></span></button>
+      <button id="mode-btn" title="Набір слів (рівні) — для Походу і всіх режимів"><span class="mb-h">🎓 Набір<i>змінити ▸</i></span><span id="start-sub"></span></button>
+    </div>
+    <div class="m-dirnote">напрямок у поході завжди <b>⇄ по черзі</b></div>
+    <!-- ⚙ Регулятори походу (spec v2) — inline (крок 2; до цього модалка #qt-modal): 6 карток 3×2 + прогноз точності -->
+    <section id="qt-box" aria-label="Регулятори походу">
+      <div class="qt-head"><h2>⚙ Регулятори походу</h2><span class="qt-sub">діють із наступного походу · зберігаються одразу</span><button id="qt-reset" type="button" title="Повернути всі шість до стандартних">↺ стандартні</button></div>
+      <div class="qt-grid" id="qt-grid"></div>
+      <div class="qt-pred" id="qt-pred" aria-live="polite"></div>
+    </section>
+    <div class="m-hot" aria-label="Гарячі клавіші"><span><kbd>Enter</kbd> похід</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> гра 60 сек</span><span><kbd>Пробіл</kbd> усі режими</span><span><kbd>Shift</kbd> період рекордів</span><span><kbd>Tab</kbd> вкладки рекордів</span><span><kbd>Esc</kbd> закрити</span></div>
   </div>
 
   <!-- GAME SCREEN -->
@@ -2456,18 +2779,6 @@
     <button id="tm-cancel">Скасувати</button>
   </div>
 </div>
-<div id="qt-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="qt-title">
-  <div class="songs-panel qt-panel">
-    <div class="songs-head"><h2 id="qt-title">⚙ Регулятори походу</h2><span class="sh-sub">діють із наступного походу</span>
-      <span class="w-keys">Esc — закрити</span><button class="songs-close" id="qt-close" type="button" title="Закрити · Esc">✕</button></div>
-    <div class="songs-body">
-      <div class="qt-grid" id="qt-grid"></div>
-      <div class="qt-pred" id="qt-pred" aria-live="polite"></div>
-      <div class="qt-foot"><button id="qt-reset" type="button" title="Повернути всі шість до стандартних">↺ стандартні</button>
-        <span>зберігається одразу</span><button id="qt-done" type="button">✓ Готово</button></div>
-    </div>
-  </div>
-</div>
 <div id="review-mode-modal" class="hidden">
   <div class="rm-card">
     <div class="rm-title">Напрямок перекладу</div>
@@ -2519,23 +2830,9 @@
     <div id="lh-grid"></div>
   </div>
 </aside>
-</div>
 <div id="lb-totals"></div>
-<div id="thermo">
-  <div class="th-title">Плани</div>
-  <div class="th-pts" id="thermo-pts">—</div>
-  <div class="th-body">
-    <div class="th-marks-col" id="thermo-marks"></div>
-    <div class="th-tube-col"><div class="th-tube"><div id="thermo-fill" style="height:0"></div><div id="thermo-carry" style="height:0"></div></div></div>
-  </div>
-  <div class="th-bulb"></div>
-  <div class="th-plans" id="thermo-plans">—</div>
 </div>
-<div id="bottom-left-btns">
-  <button id="progress-btn">📈 Прогрес по днях</button>
-  <button id="backup-btn">💾 <span id="backup-label">Налаштувати копію</span></button>
-  <button id="import-btn">📂 Відновити</button>
-</div>
+<div id="prog-backdrop" class="hidden"></div>
 
 <div id="songs-overlay" class="hidden">
   <div class="songs-panel">
@@ -6317,12 +6614,10 @@ document.getElementById("end-btn").addEventListener("click", () => {
 document.getElementById("mode-btn").addEventListener("click", openTrainModal);
 document.getElementById("start-btn").addEventListener("click", () => startTraining());
 function restoreProgressPanel() {
-  if (localStorage.getItem("oxford_progress_open_v1") === "1") {
-    const panel = document.getElementById("progress-panel");
-    panel.classList.remove("hidden");
-    document.getElementById("progress-btn").classList.add("active");
-    renderProgressPanel();
-  }
+  // крок 2 редизайну: «📈 Прогрес по днях» у меню ВИДНО ЗАВЖДИ (ліва колонка); повноекранний вигляд — згорнути
+  document.getElementById("progress-panel").classList.remove("hidden");
+  setProgFull(false);
+  renderProgressPanel();
   updateLayoutAlign();   // перерахувати зсув ПІСЛЯ фінального стану панелі прогресу
 }
 document.getElementById("restart-btn").addEventListener("click", () => {
@@ -6342,16 +6637,13 @@ document.getElementById("restart-btn").addEventListener("click", () => {
   flushDeferredMilestones();   // тепер ми в меню → показати відкладені вітання
 });
 
+// 📈 кнопка доку (крок 2): панель і так у меню, тож на ПК кнопка розгортає її на весь екран (усі дні, місяці, роки —
+// те саме, що ⤢ у шапці панелі); 📱 на телефоні панель стоїть у колонці — прокручуємо до неї.
+// Колишній перемикач видимості oxford_progress_open_v1 більше не пишемо й не читаємо.
 document.getElementById("progress-btn").addEventListener("click", () => {
   const panel = document.getElementById("progress-panel");
-  const btn = document.getElementById("progress-btn");
-  const opening = panel.classList.toggle("hidden");
-  btn.classList.toggle("active", !opening);
-  if (!opening) renderProgressPanel();
-  localStorage.setItem("oxford_progress_open_v1", opening ? "0" : "1");
-  updateLayoutAlign();
-  // 📱 на телефоні панель стоїть у колонці під карткою, а кнопка — далеко внизу: прокручуємо до неї
-  if (!opening && window.innerWidth < 760) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (window.innerWidth <= 760) { panel.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  setProgFull(!panel.classList.contains("prog-full"));
 });
 document.getElementById("review-btn").addEventListener("click", startReview);
 document.getElementById("review-mode-modal").addEventListener("click", e => {
@@ -7491,10 +7783,10 @@ function handleImportClick() {
       renderXpBar();
       if (!document.getElementById("progress-panel").classList.contains("hidden")) renderProgressPanel();
       updateBackupLabel();
-      const btn = document.getElementById("import-btn");
-      const orig = btn.textContent;
-      btn.textContent = "✓ Відновлено";
-      setTimeout(() => { btn.textContent = orig; }, 2000);
+      const lab = document.querySelector("#import-btn .dk-b") || document.getElementById("import-btn");
+      const orig = lab.textContent;
+      lab.textContent = "✓ Відновлено";
+      setTimeout(() => { lab.textContent = orig; }, 2000);
     } catch(e) { alert("Помилка: не вдалося прочитати файл."); }
   };
   input.click();
@@ -8080,6 +8372,8 @@ function renderProgStreak() {
   el.className = n && !today ? "pending" : "";
   el.textContent = "🔥 " + n + " " + plural(n, "день", "дні", "днів");
   el.title = !n ? "Серії зараз нема — займись сьогодні, щоб почати" : today ? "Поточна серія днів поспіль" : "Серія ще жива — займись сьогодні, щоб продовжити";
+  const dk = document.getElementById("dk-prog-sub");   // підпис кнопки доку «📈 Прогрес по днях»
+  if (dk) dk.textContent = el.textContent + " · усі дні";
 }
 function renderProgressPanel() {
   renderProgStreak();
@@ -8827,7 +9121,8 @@ document.querySelectorAll(".tm-set").forEach(b => {
 // підпис під головною кнопкою меню: чим гратимеш, якщо просто тиснути Enter
 function renderStartSub() {
   const el = document.getElementById("start-sub");
-  if (el) el.innerHTML = trainSetHtml() + " · " + plWords(trainCount());
+  if (el) el.innerHTML = '<b class="ss-set">' + trainSetHtml() + '</b><span class="ss-sep"> · </span><small class="ss-n">' + plWords(trainCount()) + '</small>';
+  qtRefreshSoon();   // набір змінився → «Екстра» й прогноз точності рахуються від нього (відкладено, важке)
   // напрямок Гри 60 сек — кнопки в «🎯 Інші режими» (28.11.2026); «.next» — яким піде наступна гра «по черзі»
   document.querySelectorAll("#game-dirs .gdir").forEach(b => {
     const d = b.dataset.dir;
@@ -8855,20 +9150,21 @@ document.querySelectorAll("#game-dirs .gdir").forEach(b =>
     else { trainDir = b.dataset.dir; trainAuto = false; }
     saveTrainSel(); renderStartSub();
   }));
-// 🎯 «Інші режими» — згорнутий список (28.11.2026, варіант А); стан — UI-преференція, не дані (у бекап не йде)
+// 🧰 «Усі режими» — шухляда над доком (крок 2: колишні «Щодня» + «🎯 Інші режими» разом). Стан — та сама
+// UI-преференція (не дані, у бекап не йде); без ключа — закрита. Закривають: кнопка доку, Пробіл, Esc, ✕.
+// Клік поза шухлядою її НЕ закриває: вона стоїть у своїй колонці й нічого чужого не перекриває.
 const MORE_OPEN_KEY = "oxford_ui_more_open_v1";
 function setMoreOpen(open) {
   document.getElementById("more-list").classList.toggle("hidden", !open);
-  document.getElementById("more-arrow").textContent = open ? "▴" : "▾";
+  const t = document.getElementById("more-toggle");
+  t.classList.toggle("on", open);
+  t.setAttribute("aria-expanded", open ? "true" : "false");
   try { localStorage.setItem(MORE_OPEN_KEY, open ? "1" : "0"); } catch (e) { console.warn("more-open", e); }
 }
 document.getElementById("more-toggle").addEventListener("click", () =>
   setMoreOpen(document.getElementById("more-list").classList.contains("hidden")));
+document.getElementById("more-close").addEventListener("click", () => setMoreOpen(false));
 setMoreOpen(localStorage.getItem(MORE_OPEN_KEY) === "1");
-// клік поза списком — згорнути (список плаває поверх, тож не має висіти відкритим над іншим)
-document.addEventListener("click", e => {
-  if (!document.getElementById("more-list").classList.contains("hidden") && !e.target.closest("#more-wrap")) setMoreOpen(false);
-});
 document.querySelectorAll(".tm-set").forEach(b =>
   b.addEventListener("click", () => { trainSet = b.dataset.set; saveTrainSel(); renderTrainModal(); }));
 document.querySelectorAll(".tm-dir").forEach(b =>
@@ -11293,12 +11589,16 @@ function dtRowHtml(k, v) {
     : u.name + " завдання · " + (k === "d" ? "до кінця доби" : dtDm(v.from) + " – " + dtDm(v.to)) + " · прогрес " + v.p + " з " + v.n +
       (k === "d" ? "" : " · не встигнеш — нове " + next + ", без штрафу");
   return [
+    // крок 2: картка на два рядки — «(p/n) назва» / смужка прогресу · штамп слота · час (макет AC)
     '<div class="dt-row ', u.cls, v.ok ? " ok" : "", '" role="listitem" data-slot="', k, '" title="', tip, '">',
     '<span class="dt-ic t-', v.t, '">', v.icon, '</span>',
+    '<div class="dt-b">',
     '<span class="dt-t"><b>(', v.p, '/', v.n, ')</b> ', v.name, '</span>',
-    '<span class="dt-left">', left, '</span>',
-    '<span class="dt-stamp">', u.stamp, '</span>',
+    '<div class="dt-r">',
     '<i class="dt-bar"><i style="width:', Math.round(v.pct * 100), '%"></i></i>',
+    '<span class="dt-stamp">', u.stamp, '</span>',
+    '<span class="dt-left">', left, '</span>',
+    '</div></div>',
     '</div>'
   ].join("");
 }
@@ -11318,7 +11618,7 @@ function renderDailyTasks() {
   }
   box.innerHTML = rows.join("");
   const cnt = document.getElementById("dt-count");
-  cnt.textContent = rows.length ? "· " + ok + "/" + rows.length + " виконано" : "";
+  cnt.innerHTML = rows.length ? "<b>" + ok + "<small>/" + rows.length + "</small></b>виконано" : "";
   cnt.classList.toggle("all", rows.length > 0 && ok === rows.length);
   panel.classList.toggle("hidden", !rows.length);
   _dtUiDay = today;
@@ -11342,20 +11642,28 @@ function dtStatRowHtml() {
 }
 
 // ── ⚙ РЕГУЛЯТОРИ ПОХОДУ — UI (05.12.2026, spec v2: 6 повзунків; рушій — window.QT вище) ─────────────────────────
-// Тонка смужка «⚙ Регулятори походу» під Походом (#qt-open: «стандартні» або що змінено) → модалка #qt-modal:
-// − / + і повзунок на кожен регулятор, «≈ за похід», «↺ стандартні», «Прогноз точності». Зберігається одразу (QT.set),
-// діє з НАСТУПНОГО походу (модалка відкривається лише з меню). balanceModel (qtBal) важкий — рахується раз при відкритті,
-// під час руху повзунків перераховується лише формула прогнозу (QT.forecast(tune, кеш)).
+// Крок 2 редизайну: регулятори INLINE у центральній колонці меню (#qt-box, 6 карток 3×2 + «Прогноз точності»),
+// модалки #qt-modal і смужки #qt-open більше немає. − / + і повзунок на кожен регулятор, «≈ за похід», «↺ стандартні».
+// Зберігається одразу (QT.set), діє з НАСТУПНОГО походу (панель видно лише в меню). balanceModel (qtBal) важкий (~40 мс) —
+// рахується ВІДКЛАДЕНО (qtRefreshSoon: старт, повернення в меню, зміна набору), під час руху повзунків перераховується
+// лише формула прогнозу (QT.forecast(tune, кеш)).
 const QT_UI = [
-  { k: "phrase",   ic: "💬", name: "Фрази",      col: "#f78fb3", pct: true, max: 30, step: 1,   d: "шанс фрази замість монстра" },
-  { k: "newN",     ic: "●",  name: "Нові слова", col: "#ffa94d", max: 8,  step: 1,   d: "нових слів у черзі на кожні 30" },
-  { k: "kMax",     ic: "✓",  name: "«Знаю»",     col: "#7be07b", max: 12, step: 1,   d: "" },
-  { k: "extraMul", ic: "⭐", name: "Екстра",     col: "#ffd166", max: 3,  step: 0.5, d: "слова з рівнів поза набором · лише «Рівні CEFR»" },
-  { k: "duo",      ic: "🦉", name: "Duolingo",   col: "#7fdd40", pct: true, max: 10, step: 0.5, d: "шанс на паузі · після 10 монстрів" },
-  { k: "lh",       ic: "📚", name: "LingoHut",   col: "#87b4ff", pct: true, max: 10, step: 0.1, d: "шанс на паузі · після 15 монстрів · 🦉 + 📚 ≤ 20 %" }
+  { k: "phrase",   ic: "💬", name: "Фрази",      col: "#f78fb3", pct: true, max: 30, step: 1,   d: "шанс фрази замість монстра",
+    un: ["фраза", "фрази", "фраз", "фрази"] },
+  { k: "newN",     ic: "●",  name: "Нові слова", col: "#ffa94d", max: 8,  step: 1,   d: "нових слів у черзі на кожні 30",
+    un: ["нове", "нові", "нових", "нового"] },
+  { k: "kMax",     ic: "✓",  name: "«Знаю»",     col: "#7be07b", max: 12, step: 1,   d: "",
+    un: ["перевірка", "перевірки", "перевірок", "перевірки"] },
+  { k: "extraMul", ic: "⭐", name: "Екстра",     col: "#ffd166", max: 3,  step: 0.5, d: "слова з рівнів поза набором · лише «Рівні CEFR»",
+    un: ["слово", "слова", "слів", "слова"] },
+  { k: "duo",      ic: "🦉", name: "Duolingo",   col: "#7fdd40", pct: true, max: 10, step: 0.5, d: "шанс на паузі · після 10 монстрів",
+    un: ["урок", "уроки", "уроків", "уроку"] },
+  { k: "lh",       ic: "📚", name: "LingoHut",   col: "#87b4ff", pct: true, max: 10, step: 0.1, d: "шанс на паузі · після 15 монстрів · 🦉 + 📚 ≤ 20 %",
+    un: ["урок", "уроки", "уроків", "уроку"] }
 ];
-const qtModal = document.getElementById("qt-modal");
+const qtBox = document.getElementById("qt-box");
 let _qtBal = null, _qtRaf = 0;
+var _qtRefreshT = 0;   // var — щоб qtRefreshSoon() можна було кликати з будь-якого місця без TDZ
 function qtNum(x) { return String(Math.round(x * 10) / 10).replace(".", ","); }
 function qtFmt(u, v) {
   if (u.pct) return qtNum(v * 100) + " %";
@@ -11363,33 +11671,36 @@ function qtFmt(u, v) {
   if (u.k === "kMax") return v ? "до " + v : "0";
   return "×" + qtNum(v);
 }
-function qtSumHtml() {
-  const t = questTune(), ch = QT_UI.filter(u => t[u.k] !== QT_DEF[u.k]).map(u => u.ic + " " + qtFmt(u, t[u.k]));
-  const el = document.getElementById("qt-sum");
-  el.textContent = (ch.length ? ch.join(" · ") : "стандартні") + " ▸";
-  el.classList.toggle("on", ch.length > 0);
+// «≈ 7 фраз» / «≈ 1,1 слова» / «≈ 0,6 уроку»: від 3 — ціле з відмінком, менше — один знак після коми (родовий однини)
+function qtPer(u, x) {
+  if (x >= 3) { const n = Math.round(x); return "≈ " + n + " " + plural(n, u.un[0], u.un[1], u.un[2]); }
+  const v = Math.round(x * 10) / 10;
+  return "≈ " + qtNum(v) + " " + (v === Math.floor(v) ? plural(v, u.un[0], u.un[1], u.un[2]) : u.un[3]);
 }
 function qtBuild() {
   document.getElementById("qt-grid").innerHTML = QT_UI.map(u => [
     '<div class="qt-c" data-k="', u.k, '" style="--qc:', u.col, '">',
-    '<div class="qt-c-h"><span style="color:', u.col, '">', u.ic, '</span><b>', u.name, '</b><span class="qt-c-v"></span></div>',
+    '<div class="qt-c-h"><span class="qt-c-ic" style="color:', u.col, '">', u.ic, '</span><b class="qt-c-n">', u.name, '</b></div>',
     '<div class="qt-c-d"></div>',
-    '<div class="qt-c-s"><button type="button" data-d="-1" aria-label="менше">−</button>',
-    '<input type="range" min="0" max="', u.max, '" step="', u.step, '" aria-label="', u.name.replace(/[«»]/g, ""), '">',
+    '<div class="qt-c-c"><button type="button" data-d="-1" aria-label="менше">−</button><span class="qt-c-v"></span>',
     '<button type="button" data-d="1" aria-label="більше">+</button></div>',
-    '<div class="qt-c-f"><span>типово ', qtFmt(u, QT_DEF[u.k]), '</span><b>—</b></div>',
+    '<div class="qt-c-s"><input type="range" min="0" max="', u.max, '" step="', u.step, '" aria-label="', u.name.replace(/[«»]/g, ""), '">',
+    '<i class="qt-c-dfl" style="--d:', qtToUi(u, QT_DEF[u.k]) / u.max, '" aria-hidden="true"></i></div>',
+    '<div class="qt-c-r"><span>0</span><span>▲ типово ', qtFmt(u, QT_DEF[u.k]), '</span><span>', u.pct ? u.max + " %" : u.max, '</span></div>',
+    '<div class="qt-c-f"><span>за похід</span><b>—</b></div>',
     '</div>'
   ].join("")).join("");
 }
 // Значення повзунка (у відсотках для шансів) ↔ значення регулятора
-const qtToUi = (u, v) => u.pct ? Math.round(v * 1000) / 10 : v;
-const qtFromUi = (u, x) => u.pct ? x / 100 : x;
+function qtToUi(u, v) { return u.pct ? Math.round(v * 1000) / 10 : v; }
+function qtFromUi(u, x) { return u.pct ? x / 100 : x; }
 function qtRender() {
+  if (!qtBox.querySelector(".qt-c")) qtBuild();
   const t = questTune(), cefr = trainSet === "cefr";
   let lhLeft = true;
   try { lhLeft = lhNextLesson() !== null; } catch (e) { lhLeft = true; }   // ⚠️ не порожній catch: без LingoHut-даних — вважаємо, що уроки є
   for (const u of QT_UI) {
-    const el = qtModal.querySelector('.qt-c[data-k="' + u.k + '"]');
+    const el = qtBox.querySelector('.qt-c[data-k="' + u.k + '"]');
     if (!el) continue;
     el.querySelector(".qt-c-v").textContent = qtFmt(u, t[u.k]);
     const r = el.querySelector("input"), x = qtToUi(u, t[u.k]);
@@ -11399,9 +11710,11 @@ function qtRender() {
     if (u.k === "extraMul" && !cefr) { d = "діє лише з набором «Рівні CEFR»"; off = true; }
     if (u.k === "lh" && !lhLeft) { d = "усі " + LH_TOTAL + " уроків пройдено"; off = true; }
     el.querySelector(".qt-c-d").textContent = d;
+    el.querySelector(".qt-c-d").title = d;
     el.classList.toggle("off", off);
+    el.classList.toggle("chg", t[u.k] !== QT_DEF[u.k]);
   }
-  qtSumHtml();
+  qtBox.classList.toggle("chg", QT_UI.some(u => t[u.k] !== QT_DEF[u.k]));
   cancelAnimationFrame(_qtRaf);
   _qtRaf = requestAnimationFrame(qtRenderForecast);
 }
@@ -11410,68 +11723,155 @@ function qtRenderForecast() {
   let f = null;
   try { f = questAccForecast(t, _qtBal); } catch (e) { console.warn("прогноз точності:", e); }
   const box = document.getElementById("qt-pred");
-  if (!f) { box.innerHTML = '<div class="qt-pred-p">Прогноз зараз недоступний.</div>'; return; }
+  if (!f) { box.innerHTML = '<div class="qt-pred-r"><p class="qt-pred-p">Прогноз зараз недоступний.</p></div>'; return; }
   const per = f.perQuest, W = per ? (1 - t.phrase) * per.M : null, sh = f.share;
   const q = { phrase: per && per.phrases, newN: W != null ? sh.N * W : null, kMax: W != null ? sh.K * W : null,
               extraMul: W != null ? sh.X * W : null, duo: per && per.duo, lh: per && per.lh };
   for (const u of QT_UI) {
-    const b = qtModal.querySelector('.qt-c[data-k="' + u.k + '"] .qt-c-f b');
-    if (b) b.textContent = q[u.k] == null ? "—" : "≈ " + qtNum(q[u.k]) + " за похід";
+    const b = qtBox.querySelector('.qt-c[data-k="' + u.k + '"] .qt-c-f b');
+    if (b) b.textContent = q[u.k] == null ? "—" : qtPer(u, q[u.k]);
   }
-  const cat = (col, ic, name, acc, n) => '<span style="color:' + col + '">' + ic + ' ' + name + ' <b>' + acc + ' %</b>' + (n == null ? "" : ' <i>≈ ' + qtNum(n) + '</i>') + '</span>';
   const L = W != null ? sh.L * W : null;
-  const bar = [["#ffa94d", sh.N], ["#87b4ff", sh.L], ["#7be07b", sh.K], ["#e9c46a", sh.X]]
-    .filter(x => x[1] > 0).map(x => '<i style="flex:' + Math.round(x[1] * 1000) + ';background:' + x[0] + '"></i>').join("");
+  const row = (cls, name, acc, n, first) => ['<li class="', cls, '"><span>', name, '</span><b>', acc, ' %</b><i>',
+    n == null ? "" : '≈ ' + qtNum(n) + (first ? ' за похід' : ''), '</i></li>'].join("");
+  // смуга складу походу: нові / «Вивчаю» / «Знаю» / екстра + фрази (штрихування; у точність не входять)
+  const segs = [["n", sh.N, q.newN], ["l", sh.L, L], ["k", sh.K, q.kMax], ["x", sh.X, q.extraMul]]
+    .filter(x => x[1] > 0)
+    .map(x => '<i class="qt-pb-' + x[0] + '" style="flex:' + Math.round((W != null ? x[2] : x[1]) * 1000) + '">' +
+      (W != null && x[2] >= 3 ? Math.round(x[2]) : "") + '</i>');
+  if (per && per.phrases > 0) segs.push('<i class="qt-pb-p" style="flex:' + Math.round(per.phrases * 1000) + '">' +
+    (per.phrases >= 3 ? "≈" + Math.round(per.phrases) : "") + '</i>');
   const note = f.low ? "мало даних · " + f.total + " " + plural(f.total, "бій", "бої", "боїв")
     : "за останні " + f.total + " " + plural(f.total, "бій", "бої", "боїв");
   box.innerHTML = [
-    '<div class="qt-pred-top"><span class="qt-pred-lab">Прогноз точності</span>',
+    '<div class="qt-pred-h"><span class="qt-pred-lab">Прогноз точності</span>',
     '<span class="qt-pred-big">≈ ', f.pct, ' %', f.ci != null ? '<small>(±' + f.ci + ')</small>' : '', '</span>',
-    '<span class="qt-pred-note">', note, '</span></div>',
-    '<div class="qt-pred-cats">',
-    cat("#ffa94d", "●", "нові", f.acc.N, q.newN), cat("#87b4ff", "↗", "«Вивчаю»", f.acc.L, L), cat("#7be07b", "✓", "«Знаю»", f.acc.K, q.kMax),
-    sh.X > 0 ? cat("#e9c46a", "⭐", "екстра (як нові)", f.acc.N, q.extraMul) : "",
-    '</div>',
-    '<div class="qt-pbar">', bar, '</div>',
-    '<div class="qt-pred-p">',
-    per ? '≈ за похід — з медіани останніх 10 походів (≈ ' + per.M + ' зустрічей, з них ≈ ' + qtNum(per.phrases) + ' фраз — у точність не входять).'
-        : '≈ за похід з\'явиться після першого походу.',
+    '<span class="qt-pred-note">точності<br>', note, '</span></div>',
+    '<div class="qt-pred-r"><ul class="qt-pred-cats">',
+    row("n", "нові", f.acc.N, q.newN, true), row("l", "«Вивчаю»", f.acc.L, L), row("k", "«Знаю»", f.acc.K, q.kMax),
+    sh.X > 0 ? row("x", "екстра (як нові)", f.acc.N, q.extraMul) : "",
+    '</ul>',
+    '<div class="qt-pbar">', segs.join(""), '</div>',
+    '<p class="qt-pred-p">',
+    per ? '<b>≈ за похід</b> — з медіани останніх 10 походів (≈ ' + per.M + ' зустрічей, з них ≈ ' + qtNum(per.phrases) + ' фраз — у точність не входять).'
+        : '<b>≈ за похід</b> з\'явиться після першого походу.',
     f.pooled && !f.low ? ' Нові й «Вивчаю» поки рахуються спільно — мало підписаних боїв.' : '',
-    '</div>'
+    '</p></div>'
   ].join("");
 }
 function qtSet(k, v) { questTuneSet({ [k]: v }); qtRender(); }
-function openQt() {
-  if (!qtModal.querySelector(".qt-c")) qtBuild();
-  try { _qtBal = qtBal(); } catch (e) { _qtBal = null; console.warn("регулятори: balanceModel", e); }   // важке — раз на відкриття
+// Повний перерахунок: важка balanceModel (кеш _qtBal) + картки + прогноз
+function qtRefresh() {
+  _qtRefreshT = 0;
+  // не в меню (гра / фінал) або поверх — похід: перерахуємо, щойно меню знову стане видимим (syncMenuOn / questClose)
+  if (startScreen.classList.contains("hidden") || !document.getElementById("quest-overlay").classList.contains("hidden")) return;
+  try { _qtBal = qtBal(); } catch (e) { _qtBal = null; console.warn("регулятори: balanceModel", e); }
   qtRender();
-  qtModal.classList.remove("hidden");
-  document.getElementById("qt-done").focus({ preventScroll: true });   // Enter = «Готово»; Tab — по регуляторах
 }
-function closeQt() { qtModal.classList.add("hidden"); qtSumHtml(); }
-document.getElementById("qt-open").addEventListener("click", openQt);
-document.getElementById("qt-close").addEventListener("click", closeQt);
-document.getElementById("qt-done").addEventListener("click", closeQt);
+// Відкладений перерахунок — щоб важка модель не гальмувала повернення в меню / зміну набору
+function qtRefreshSoon() {
+  if (_qtRefreshT) clearTimeout(_qtRefreshT);
+  _qtRefreshT = setTimeout(qtRefresh, 60);
+}
 document.getElementById("qt-reset").addEventListener("click", () => { questTuneReset(); qtRender(); });
-qtModal.addEventListener("click", e => { if (e.target === qtModal) closeQt(); });
-qtModal.addEventListener("input", e => {
+qtBox.addEventListener("input", e => {
   const c = e.target.closest(".qt-c"), u = c && QT_UI.find(x => x.k === c.dataset.k);
   if (u && e.target.type === "range") qtSet(u.k, qtFromUi(u, +e.target.value));
 });
-qtModal.addEventListener("click", e => {
+qtBox.addEventListener("click", e => {
   const b = e.target.closest("button[data-d]"), c = b && b.closest(".qt-c"), u = c && QT_UI.find(x => x.k === c.dataset.k);
   if (!u) return;
   const x = qtToUi(u, questTune()[u.k]) + (+b.dataset.d) * u.step;
   qtSet(u.k, qtFromUi(u, Math.round(Math.max(0, Math.min(u.max, x)) / u.step) * u.step));
+  if (e.detail > 0) b.blur();   // клік мишею не лишає фокус на кнопці — Enter далі стартує похід
 });
-// capture: поки модалка відкрита, Enter не стартує похід, Tab не гортає вкладки лідерборда, Shift — періоди
+// capture: фокус у регуляторах (повзунок / − / + / «стандартні») — клавіші НЕ доходять до гарячих клавіш меню
+// (Enter не стартує похід, Tab не гортає вкладки рекордів, Shift — періоди, Пробіл — шухляду). Esc — просто знімає фокус.
 document.addEventListener("keydown", e => {
-  if (qtModal.classList.contains("hidden")) return;
+  if (!(e.target && e.target.closest && e.target.closest("#qt-box"))) return;
   e.stopPropagation();
-  if (e.key === "Escape") { e.preventDefault(); closeQt(); }
-  else if (e.key === "Enter" && !(e.target.closest && e.target.closest("#qt-modal button"))) { e.preventDefault(); closeQt(); }
+  if (e.key === "Escape") { e.preventDefault(); e.target.blur(); }
 }, true);
-qtSumHtml();
+document.addEventListener("keyup", e => {
+  if (e.target && e.target.closest && e.target.closest("#qt-box")) e.stopPropagation();
+}, true);
+qtRender();
+qtRefreshSoon();
+
+// ── 🧭 МЕНЮ: РОЗКЛАДКА МАКЕТА AC (крок 2 редизайну, 05.12.2026) ────────────────────────────────────────────────
+// body.menu-on = видно #start-screen (меню). Сітку меню вмикає CSS лише в цьому стані; у грі й на фіналі .layout —
+// колишній flex-ряд, тож ігрові екрани не змінились. Похід — overlay поверх меню, меню під ним лишається menu-on.
+// Рядок дати під назвою: «субота, 5 грудня · 17:48 · до кінця доби 6 год» (локальний час, як todayKey)
+const UA_WEEKDAYS = ["неділя", "понеділок", "вівторок", "середа", "четвер", "пʼятниця", "субота"];
+const UA_MONTHS_GEN = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
+function renderMenuDate() {
+  const el = document.getElementById("m-date");
+  if (!el) return;
+  const d = new Date(), left = 24 * 60 - (d.getHours() * 60 + d.getMinutes());
+  el.innerHTML = [UA_WEEKDAYS[d.getDay()], ", ", d.getDate(), " ", UA_MONTHS_GEN[d.getMonth()], " · ",
+    String(d.getHours()).padStart(2, "0"), ":", String(d.getMinutes()).padStart(2, "0"),
+    " · до кінця доби <b>", left >= 60 ? Math.floor(left / 60) + " год" : left + " хв", "</b>"].join("");
+}
+renderMenuDate();
+setInterval(() => { if (document.body.classList.contains("menu-on")) renderMenuDate(); }, 30000);
+
+function syncMenuOn() {
+  const on = !startScreen.classList.contains("hidden");
+  const was = document.body.classList.contains("menu-on");
+  document.body.classList.toggle("menu-on", on);
+  if (!on) setProgFull(false);
+  if (on && !was) { renderMenuDate(); qtRefreshSoon(); }
+}
+if (typeof MutationObserver === "function") {
+  new MutationObserver(syncMenuOn).observe(startScreen, { attributes: true, attributeFilter: ["class"] });
+}
+syncMenuOn();
+
+// 📈 «Прогрес по днях» на весь екран (кнопка доку / ⤢ у шапці панелі): та сама панель, клас .prog-full + підкладка
+function setProgFull(on) {
+  const panel = document.getElementById("progress-panel");
+  if (!panel) return;
+  panel.classList.toggle("prog-full", on);
+  document.getElementById("prog-backdrop").classList.toggle("hidden", !on);
+  document.getElementById("progress-btn").classList.toggle("active", on);
+  const x = document.getElementById("prog-full-btn");
+  x.textContent = on ? "✕" : "⤢";
+  x.title = on ? "Згорнути · Esc" : "Усі дні, місяці й роки — на весь екран";
+}
+document.getElementById("prog-full-btn").addEventListener("click", () =>
+  setProgFull(!document.getElementById("progress-panel").classList.contains("prog-full")));
+document.getElementById("prog-backdrop").addEventListener("click", () => setProgFull(false));
+// capture: поки прогрес на весь екран — Esc / Enter згортають його (а не стартують похід), Tab / Пробіл / Shift мовчать.
+// Вікно слів дня (#cat-modal, клік по рядку) стоїть ВИЩЕ — його клавіші не чіпаємо.
+document.addEventListener("keydown", e => {
+  if (!document.getElementById("progress-panel").classList.contains("prog-full")) return;
+  if (!document.getElementById("cat-modal").classList.contains("hidden")) return;
+  if (!document.getElementById("review-mode-modal").classList.contains("hidden")) return;
+  e.stopPropagation();
+  if (e.key === "Escape" || e.key === "Enter") { e.preventDefault(); setProgFull(false); }
+  else if (e.key === "Tab" || e.key === " ") e.preventDefault();
+}, true);
+
+// 🧰 Пробіл — шухляда «Усі режими», Esc — закрити. Лише в меню, без фокусу в полі вводу і без відкритих вікон / гри / походу.
+const MENU_OVERLAYS = ["train-modal", "cat-modal", "review-mode-modal", "cefr-modal", "songs-overlay", "expr-overlay",
+  "records-overlay", "hero-overlay", "qrec-modal", "quest-overlay"];
+function menuKeysFree() {
+  if (!document.body.classList.contains("menu-on") || startScreen.classList.contains("hidden")) return false;
+  if (document.getElementById("progress-panel").classList.contains("prog-full")) return false;
+  return MENU_OVERLAYS.every(id => { const el = document.getElementById(id); return !el || el.classList.contains("hidden"); });
+}
+document.addEventListener("keydown", e => {
+  if (e.key !== " " && e.key !== "Escape") return;
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  if (!menuKeysFree()) return;
+  const open = !document.getElementById("more-list").classList.contains("hidden");
+  if (e.key === "Escape") { if (open) { e.preventDefault(); setMoreOpen(false); } return; }
+  e.preventDefault();   // Пробіл не гортає сторінку і не «клацає» кнопку, що лишилась у фокусі після кліку мишею
+  if (t && t.tagName === "BUTTON") t.blur();
+  if (!e.repeat) setMoreOpen(!open);
+});
 
 // ── ACHIEVEMENTS ──────────────────────────────────────────────────────────────
 // 11 досягнень × 5 ліг (11-те — «Пунктів за місяць», monthly:true: лічильник скидається
@@ -12304,11 +12704,7 @@ dtEnsure();
 renderXpBar();
 updateBackupLabel();
 autoBackup();
-if (localStorage.getItem("oxford_progress_open_v1") === "1") {
-  document.getElementById("progress-panel").classList.remove("hidden");
-  document.getElementById("progress-btn").classList.add("active");
-  renderProgressPanel();
-}
+renderProgressPanel();   // 📈 у меню завжди (крок 2)
 updateLayoutAlign();
 // rAF: повторно вирівняти ПІСЛЯ першого layout (точна висота панелі) і аж тоді показати
 // лейаут — перший видимий кадр уже містить повністю зібрану розкладку (без миготіння смужки).

@@ -16,6 +16,8 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   const ok=[],bad=[]; const t=(n,c,x="")=>(c?ok:bad).push(n+(x?" — "+x:""));
 
   // 1. панель: головна кнопка з підписом, ряди «Щодня» та English-only
+  // крок 2 редизайну (05.12.2026): «Щодня» + «Інші режими» — у шухляді «🧰 Усі режими» (закрита за замовчуванням) → відкрити
+  if (!(await p.isVisible("#duo-btn"))) { await p.click("#more-toggle"); await p.waitForTimeout(150); }
   t("головна кнопка видима", await p.isVisible("#start-btn"));
   t("підпис показує набір і напрямок", /·/.test(await p.textContent("#start-sub")), await p.textContent("#start-sub"));
   for (const id of ["duo-btn","lh-btn","songs-btn","expr-btn","movie-btn"])
@@ -180,20 +182,19 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
         _progMetaHtml(143, 1, 6, 0, 0, 0, 9, 15) + '</span>' + _progDeltaHtml(246, 393, 443, 10273);
       document.getElementById("prog-list").appendChild(li);
       const cells = li.querySelector(".prog-cells");
-      const mr = parseInt(getComputedStyle(document.querySelector(".layout")).marginRight) || 0;
-      return { vw: innerWidth, cardCenter: Math.round((card.l + card.r) / 2),
-        viewCenter: Math.round(innerWidth / 2), progW: prog.w, lbW: lb.w, mr,
+      return { vw: innerWidth, progW: prog.w, lbW: lb.w, progR: Math.round(prog.r), cardL: Math.round(card.l), cardR: Math.round(card.r), lbL: Math.round(lb.l),
         monthWrapped: cells.getBoundingClientRect().height > 34 };
     });
-    t(`центр картки == центр екрана (${vw}px)`, geo.cardCenter === geo.viewCenter,
-      "картка " + geo.cardCenter + " vs екран " + geo.viewCenter);
-    t(`компенсація == різниця ширин панелей (${vw}px)`, geo.mr === geo.progW - geo.lbW,
-      "margin-right " + geo.mr + " vs " + geo.progW + "−" + geo.lbW);
+    // ⚠️ КРОК 2 РЕДИЗАЙНУ (05.12.2026): меню — сітка макета AC (ліва колонка з «Прогресом» · «Вибір режиму» · Рекорди ·
+    // Статистика). Інваріант «центр картки == центр екрана» (компенсація .balance-center) у МЕНЮ більше не діє за задумом —
+    // колонки нерівні (540fr · 540fr · 420fr · 252). Перевіряємо новий: колонки по порядку без накладань, а прогрес — не вужчий
+    // за колишні 487 / 447 px, тож щільний місячний рядок і далі вміщається. (На фіналі гри стара розкладка лишилась.)
+    t(`колонки меню по порядку без накладань: прогрес · картка · рекорди (${vw}px)`, geo.progR <= geo.cardL && geo.cardR <= geo.lbL, JSON.stringify(geo));
     if (vw >= 1860) {
-      t("широкий екран: панель прогресу 487px", geo.progW === 487, String(geo.progW));
+      t("широкий екран: панель прогресу ≥ 487px", geo.progW >= 487, String(geo.progW));
       t("щільний місячний рядок НЕ переноситься", geo.monthWrapped === false);
     } else {
-      t("вузький екран: ширина 447px", geo.progW === 447, String(geo.progW));
+      t("вузький екран: панель прогресу ≥ 447px", geo.progW >= 447, String(geo.progW));
     }
     // ⚠️ ПОВНОТА «Загальної статистики» (сесія 50). Привід: я дописав коментар `//`
     // У КІНЦІ рядка всередині конкатенації `row(...) + row(...) + …` — він з'їв

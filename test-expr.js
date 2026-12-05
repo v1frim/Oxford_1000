@@ -31,6 +31,8 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   t("нові ключі в BACKUP_KEYS", consts.backup);
 
   // ── 2. Модалка відкривається, є обидва ряди вкладок ─────────────────────────
+  // крок 2 редизайну: «💬 Вирази» — у шухляді «🧰 Усі режими» (закрита за замовчуванням) → спершу відкрити її
+  if (!(await p.isVisible("#expr-btn"))) { await p.click("#more-toggle"); await p.waitForTimeout(150); }
   await p.click("#expr-btn"); await p.waitForTimeout(250);
   t("модалка виразів відкрилась", await p.isVisible("#expr-overlay"));
   t("три вкладки категорій", (await p.$$(".expr-tab")).length === 3);

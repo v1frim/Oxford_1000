@@ -1,6 +1,7 @@
-// UI-тест «📜 Завдання дня» + «⚙ Регулятори походу» в меню (05.12.2026, крок 1 — у поточному стилі): рядки завдань,
-// відмінки, ✓, оновлення після «+»/«−», північ (таймер відкритої вкладки), модалка регуляторів (−/+/повзунок, збереження,
-// «↺ стандартні», прогноз), клавіші в модалці, плашка «📜 Завдання дня» у «Загальній статистиці», 0 помилок консолі.
+// UI-тест «📜 Завдання дня» + «⚙ Регулятори походу» в меню (05.12.2026; крок 2 — розкладка макета AC): картки завдань,
+// відмінки, ✓, оновлення після «+»/«−», північ (таймер відкритої вкладки), регулятори INLINE у «Вибір режиму» (−/+/повзунок,
+// збереження, «↺ стандартні», прогноз), ізоляція клавіш у регуляторах, плашка «📜 Завдання дня» у «Загальній статистиці»,
+// 0 помилок консолі.
 // Профіль — реалістичний (≈6 тижнів гри), час зафіксовано, пояс — Київ.
 // Запуск: PW_CORE=$(dirname $(node -e 'console.log(require.resolve("playwright"))')) node test-daily-ui.js
 const fs = require("fs"), path = require("path");
@@ -67,7 +68,7 @@ function seedProfile() {
 
   // ── 1. панель «📜 Завдання дня» ──
   const rows = () => p.evaluate(() => ({
-    head: document.querySelector("#dt-panel .panel-lab").textContent.replace(/\s+/g, " ").trim(),
+    head: ("📜 " + document.querySelector("#dt-panel .dt-head-t b").textContent + " · " + document.getElementById("dt-count").innerText).replace(/\s+/g, " ").trim(),
     hidden: document.getElementById("dt-panel").classList.contains("hidden"),
     r: [...document.querySelectorAll("#dt-rows .dt-row")].map(e => ({ slot: e.dataset.slot, ok: e.classList.contains("ok"),
       t: e.querySelector(".dt-t").textContent, left: e.querySelector(".dt-left").textContent, stamp: e.querySelector(".dt-stamp").innerText,
@@ -80,10 +81,11 @@ function seedProfile() {
   t("денне ✓: «(12/10) Пройди 10 фраз», «✓ виконано», смужка 100 %", r0.r[0].ok && r0.r[0].t === "(12/10) Пройди 10 фраз" && r0.r[0].left === "✓ виконано" && r0.r[0].bar === "100%", J(r0.r[0]));
   t("тижневе: «(6/10) Переведи 10 слів у «Знаю»», «ще 4 дн.», 60 %", !r0.r[1].ok && r0.r[1].t === "(6/10) Переведи 10 слів у «Знаю»" && r0.r[1].left === "ще 4 дн." && r0.r[1].bar === "60%", J(r0.r[1]));
   t("місячне: «(11/20) 20 уроків Duolingo», «ще 22 дн.»", !r0.r[2].ok && r0.r[2].t === "(11/20) 20 уроків Duolingo" && r0.r[2].left === "ще 22 дн.", J(r0.r[2]));
-  t("1920: рядки в один поверх (≤ 32 px), без переповнення", r0.r.every(x => x.h <= 32 && !x.over), J(r0.r.map(x => [x.h, x.over])));
-  const pos = await p.evaluate(() => { const y = s => document.querySelector(s).getBoundingClientRect().top;
-    return { xp: y("#xp-section"), dt: y("#dt-panel"), quest: y("#quest-btn"), regs: y("#qt-open"), daily: y("#daily-row") }; });
-  t("місце в меню: герой → завдання → Похід → ⚙ регулятори → «Щодня»", pos.xp < pos.dt && pos.dt < pos.quest && pos.quest < pos.regs && pos.regs < pos.daily, J(pos));
+  t("1920: картка завдання в два поверхи (≤ 56 px), без переповнення", r0.r.every(x => x.h <= 56 && !x.over), J(r0.r.map(x => [x.h, x.over])));
+  const pos = await p.evaluate(() => { const g = s => { const r = document.querySelector(s).getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right }; };
+    return { xp: g("#xp-section"), dt: g("#dt-panel"), quest: g("#quest-btn"), regs: g("#qt-box"), lb: g("#leaderboard") }; });
+  t("місце в меню: герой угорі → завдання ліворуч → Похід у центрі → ⚙ регулятори під ним → Рекорди праворуч",
+    pos.xp.b <= pos.dt.t && pos.dt.r <= pos.quest.l && pos.quest.b <= pos.regs.t && pos.regs.r <= pos.lb.l, J(pos));
 
   // ── 2. відмінки ──
   const pl = await p.evaluate(() => [["duo", 1], ["duo", 2], ["duo", 5], ["duo", 21], ["duo", 22], ["duo", 11], ["duo", 12], ["phr", 1], ["phr", 3], ["phr", 25],
@@ -117,17 +119,20 @@ function seedProfile() {
   t("підписи: денних · тижневих · місячних · усього; легенда «📜 Завдання дня»", J(st.caps) === '["денних","тижневих","місячних","усього"]' && st.lg === "📜 Завдання дня", J([st.caps, st.lg]));
   t("плашка — після «Точність · 300 слів», статистика не обірвана", /Точність · 300 слів/.test(st.after) && st.rows >= 17, J([st.after, st.rows]));
 
-  // ── 5. регулятори: смужка-вхід і модалка ──
-  const sum0 = await p.evaluate(() => document.getElementById("qt-sum").textContent);
-  t("смужка «⚙ Регулятори походу · стандартні ▸»", sum0 === "стандартні ▸", sum0);
-  await p.click("#qt-open"); await p.waitForTimeout(300);
-  const mo = await p.evaluate(() => ({ vis: !document.getElementById("qt-modal").classList.contains("hidden"),
-    cards: [...document.querySelectorAll("#qt-grid .qt-c")].map(c => c.dataset.k + "=" + c.querySelector(".qt-c-v").textContent),
-    per: [...document.querySelectorAll("#qt-grid .qt-c-f b")].map(x => x.textContent), pred: document.getElementById("qt-pred").innerText.replace(/\s+/g, " "),
-    sub: document.querySelector("#qt-modal .sh-sub").textContent, focus: document.activeElement && document.activeElement.id }));
-  t("модалка відкрилась: 6 регуляторів зі стандартними значеннями", mo.vis && J(mo.cards) === J(["phrase=15 %", "newN=4 на 30", "kMax=до 8", "extraMul=×1", "duo=3 %", "lh=1,8 %"]), J(mo.cards));
-  t("«≈ за похід» на кожному регуляторі", mo.per.length === 6 && mo.per.every(x => /^≈ \d+(,\d)? за похід$/.test(x)), J(mo.per));
-  t("підпис «діють із наступного походу», фокус на «Готово»", mo.sub === "діють із наступного походу" && mo.focus === "qt-done", J([mo.sub, mo.focus]));
+  // ── 5. регулятори INLINE у «Вибір режиму» (крок 2: модалки й смужки-входу більше нема) ──
+  const mo = await p.evaluate(() => { const box = document.getElementById("qt-box"), r = box.getBoundingClientRect();
+    return { vis: !!box.offsetParent && r.height > 0, inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth,
+      gone: ["qt-modal", "qt-open", "qt-sum", "qt-done"].every(id => !document.getElementById(id)),
+      cards: [...document.querySelectorAll("#qt-grid .qt-c")].map(c => c.dataset.k + "=" + c.querySelector(".qt-c-v").textContent),
+      per: [...document.querySelectorAll("#qt-grid .qt-c-f")].map(x => x.querySelector("span").textContent + "|" + x.querySelector("b").textContent),
+      dfl: [...document.querySelectorAll("#qt-grid .qt-c-r span:nth-child(2)")].map(x => x.textContent),
+      pred: document.getElementById("qt-pred").innerText.replace(/\s+/g, " "), sub: document.querySelector("#qt-box .qt-sub").textContent,
+      chg: box.classList.contains("chg") }; });
+  t("регулятори видно одразу в меню (без кліку), у вікні; модалки / смужки нема", mo.vis && mo.inView && mo.gone, J([mo.vis, mo.inView, mo.gone]));
+  t("6 регуляторів зі стандартними значеннями", J(mo.cards) === J(["phrase=15 %", "newN=4 на 30", "kMax=до 8", "extraMul=×1", "duo=3 %", "lh=1,8 %"]), J(mo.cards));
+  t("«за похід ≈ N …» на кожному регуляторі (з відмінком)", mo.per.length === 6 && mo.per.every(x => /^за похід\|≈ \d+(,\d)? [а-яіїєґ]+$/.test(x)), J(mo.per));
+  t("▲ типово на кожному повзунку", J(mo.dfl) === J(["▲ типово 15 %", "▲ типово 4 на 30", "▲ типово до 8", "▲ типово ×1", "▲ типово 3 %", "▲ типово 1,8 %"]), J(mo.dfl));
+  t("підпис «діють із наступного походу · зберігаються одразу»; без змін «стандартні» приглушено", mo.sub === "діють із наступного походу · зберігаються одразу" && !mo.chg, J([mo.sub, mo.chg]));
   t("прогноз: «≈ X % (±Y)», нові / «Вивчаю» / «Знаю» / екстра, примітка про медіану 10 походів",
     /Прогноз точності ≈ \d+ %\(±\d+\)/i.test(mo.pred) && /нові \d+ %/.test(mo.pred) && /«Вивчаю» \d+ %/.test(mo.pred) && /«Знаю» \d+ %/.test(mo.pred)
     && /екстра \(як нові\)/.test(mo.pred) && /≈ за похід — з медіани останніх 10 походів/.test(mo.pred), mo.pred);
@@ -137,38 +142,45 @@ function seedProfile() {
   await p.fill('.qt-c[data-k="newN"] input', "8"); await p.waitForTimeout(150);
   await p.click('.qt-c[data-k="lh"] button[data-d="-1"]'); await p.waitForTimeout(150);
   const ch = await p.evaluate(() => ({ q: QT.get(), raw: JSON.parse(localStorage.getItem(QT.KEY) || "null"),
-    v: [...document.querySelectorAll("#qt-grid .qt-c-v")].map(x => x.textContent), sum: document.getElementById("qt-sum").textContent }));
+    v: [...document.querySelectorAll("#qt-grid .qt-c-v")].map(x => x.textContent),
+    chg: [...document.querySelectorAll("#qt-grid .qt-c.chg")].map(c => c.dataset.k), box: document.getElementById("qt-box").classList.contains("chg"),
+    focus: document.activeElement && document.activeElement.tagName }));
   const pc8 = await pct();
   t("+ фрази → 16 %, повзунок нових → 8, − LingoHut → 1,7 % (QT і сховище)", ch.q.phrase === 0.16 && ch.q.newN === 8 && ch.q.lh === 0.017 && ch.raw && ch.raw.newN === 8,
     J(ch.q));
   t("значення в картках оновились", ch.v[0] === "16 %" && ch.v[1] === "8 на 30" && ch.v[5] === "1,7 %", J(ch.v));
+  t("змінені картки позначені, «↺ стандартні» активна", J(ch.chg) === '["phrase","newN","lh"]' && ch.box, J([ch.chg, ch.box]));
+  t("клік мишею по −/+ не лишає фокусу на кнопці (Enter далі = похід)", ch.focus !== "BUTTON", ch.focus);
   t("більше нових → прогноз точності нижчий", pc8 < pc4, pc4 + " → " + pc8);
-  t("смужка в меню показує змінене", /💬 16 %/.test(ch.sum) && /● 8 на 30/.test(ch.sum) && /📚 1,7 %/.test(ch.sum), ch.sum);
 
-  // клавіші в модалці: Enter не стартує похід, Tab не гортає лідерборд, Shift — період; Esc закриває
-  const kb = await p.evaluate(() => ({ tab: lbActiveTab, per: lbPeriod }));
-  await p.keyboard.press("Tab"); await p.waitForTimeout(80);
-  const kb1 = await p.evaluate(() => ({ tab: lbActiveTab, per: lbPeriod }));
+  // клавіші з фокусом у регуляторах НЕ доходять до гарячих клавіш меню: Enter, Tab, Shift, Пробіл; Esc лише знімає фокус
+  const kst = () => p.evaluate(() => ({ tab: lbActiveTab, per: lbPeriod, drawer: !document.getElementById("more-list").classList.contains("hidden"),
+    quest: !document.getElementById("quest-overlay").classList.contains("hidden"), game: !document.getElementById("game").classList.contains("hidden"),
+    inBox: !!(document.activeElement && document.activeElement.closest && document.activeElement.closest("#qt-box")) }));
+  await p.focus('.qt-c[data-k="kMax"] input');
+  const kb = await kst();
+  await p.keyboard.press("Enter"); await p.waitForTimeout(150);
+  await p.keyboard.press("Control+Enter"); await p.waitForTimeout(150);
   await p.keyboard.press("Shift"); await p.waitForTimeout(80);
-  const kb2 = await p.evaluate(() => ({ tab: lbActiveTab, per: lbPeriod, open: !document.getElementById("qt-modal").classList.contains("hidden") }));
-  t("Tab у модалці не гортає вкладки лідерборда, Shift — періоди", kb1.tab === kb.tab && kb2.tab === kb.tab && kb2.per === kb.per && kb2.open, J([kb, kb1, kb2]));
-  await p.evaluate(() => document.getElementById("qt-done").blur());
-  await p.keyboard.press("Enter"); await p.waitForTimeout(250);
-  const en = await p.evaluate(() => ({ open: !document.getElementById("qt-modal").classList.contains("hidden"), quest: typeof Q !== "undefined" && !!Q,
-    ov: !document.getElementById("quest-overlay").classList.contains("hidden") }));
-  t("Enter у модалці = «Готово»: модалка закрилась, похід НЕ стартував", !en.open && !en.quest && !en.ov, J(en));
+  await p.keyboard.press("Space"); await p.waitForTimeout(80);
+  const kb1 = await kst();
+  t("фокус на повзунку: Enter / Ctrl+Enter / Shift / Пробіл не стартують похід і гру, не гортають період, не відкривають шухляду",
+    kb.inBox && !kb1.quest && !kb1.game && kb1.per === kb.per && kb1.tab === kb.tab && kb1.drawer === kb.drawer && kb1.inBox, J([kb, kb1]));
+  await p.keyboard.press("Tab"); await p.waitForTimeout(80);
+  const kb2 = await kst();
+  t("Tab у регуляторах ходить по них, а не по вкладках рекордів", kb2.tab === kb.tab && kb2.inBox, J(kb2));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(80);
+  const kb3 = await kst();
+  t("Esc знімає фокус із регуляторів (без інших дій)", !kb3.inBox && !kb3.quest && kb3.drawer === kb.drawer, J(kb3));
   await p.reload(); await p.waitForTimeout(1000);
-  const per = await p.evaluate(() => ({ q: QT.get(), sum: document.getElementById("qt-sum").textContent, on: document.getElementById("qt-sum").classList.contains("on") }));
-  t("після перезавантаження налаштування на місці (і в смужці)", per.q.phrase === 0.16 && per.q.newN === 8 && per.q.lh === 0.017 && per.on, J(per));
-  await p.click("#qt-open"); await p.waitForTimeout(250);
+  const per = await p.evaluate(() => ({ q: QT.get(), chg: [...document.querySelectorAll("#qt-grid .qt-c.chg")].map(c => c.dataset.k),
+    v: [...document.querySelectorAll("#qt-grid .qt-c-v")].map(x => x.textContent) }));
+  t("після перезавантаження налаштування на місці (і в картках)", per.q.phrase === 0.16 && per.q.newN === 8 && per.q.lh === 0.017 && J(per.chg) === '["phrase","newN","lh"]' && per.v[1] === "8 на 30", J(per));
   await p.click("#qt-reset"); await p.waitForTimeout(250);
   const rs = await p.evaluate(() => ({ q: QT.get(), raw: localStorage.getItem(QT.KEY), v: [...document.querySelectorAll("#qt-grid .qt-c-v")].map(x => x.textContent),
-    r: [...document.querySelectorAll("#qt-grid input")].map(x => x.value) }));
+    r: [...document.querySelectorAll("#qt-grid input")].map(x => x.value), chg: document.querySelectorAll("#qt-grid .qt-c.chg").length }));
   t("«↺ стандартні»: QT = стандартні, ключ прибрано, картки й повзунки скинуто",
-    J(rs.q) === J({ phrase: 0.15, newN: 4, kMax: 8, extraMul: 1, duo: 0.03, lh: 0.018 }) && rs.raw === null && rs.v[0] === "15 %" && J(rs.r) === '["15","4","8","1","3","1.8"]', J(rs));
-  await p.keyboard.press("Escape"); await p.waitForTimeout(150);
-  const esc = await p.evaluate(() => ({ open: !document.getElementById("qt-modal").classList.contains("hidden"), sum: document.getElementById("qt-sum").textContent }));
-  t("Esc закриває; смужка знову «стандартні»", !esc.open && esc.sum === "стандартні ▸", J(esc));
+    J(rs.q) === J({ phrase: 0.15, newN: 4, kMax: 8, extraMul: 1, duo: 0.03, lh: 0.018 }) && rs.raw === null && rs.v[0] === "15 %" && J(rs.r) === '["15","4","8","1","3","1.8"]' && !rs.chg, J(rs));
   await p.close();
 
   // ── 6. вкладка, відкрита через північ: таймер сам переводить завдання на новий день ──
@@ -179,34 +191,31 @@ function seedProfile() {
   const n0 = await p2.evaluate(() => [...document.querySelectorAll("#dt-rows .dt-row")].map(e => e.dataset.slot + (e.classList.contains("ok") ? "✓" : "") + " " + e.querySelector(".dt-left").textContent));
   await p2.clock.runFor(5 * 60 * 1000);   // 00:03 наступного дня — без reload / visibilitychange / кліків
   const n1 = await p2.evaluate(() => ({ day: DT.state().day, r: [...document.querySelectorAll("#dt-rows .dt-row")].map(e => e.dataset.slot + (e.classList.contains("ok") ? "✓" : "") + " " + e.querySelector(".dt-left").textContent),
-    head: document.querySelector("#dt-panel .panel-lab").textContent, stat: document.querySelector("#lb-totals .lb-dt").innerText.replace(/\s+/g, " ") }));
+    head: document.getElementById("dt-count").innerText.replace(/\s+/g, " "), stat: document.querySelector("#lb-totals .lb-dt").innerText.replace(/\s+/g, " ") }));
   t("23:58: денне ✓, тижневе «ще 4 дн.», місячне «ще 22 дн.»", J(n0) === J(["d✓ ✓ виконано", "w ще 4 дн.", "m ще 22 дн."]), J(n0));
   t("00:03 без дій користувача: новий день, нове денне (не ✓), тижневе «ще 3 дн.», місячне «ще 21 дн.»",
     n1.day === "2026-12-06" && /^d ⌛ до 23:59$/.test(n1.r[0]) && n1.r[1] === "w ще 3 дн." && n1.r[2] === "m ще 21 дн." && /0\/3 виконано/.test(n1.head), J(n1));
   t("учорашнє денне ✓ — у статистиці раз (32 денних, 37 усього)", /32 денних/.test(n1.stat) && /37 усього/.test(n1.stat), n1.stat);
   await p2.close();
 
-  // ── 7. 1366×768 і телефон: без обрізання й горизонтального гортання ──
+  // ── 7. 1366×768 і телефон: без обрізання й горизонтального гортання (крок 2: на 1366 сторінка може гортатись по вертикалі) ──
   for (const [w, h] of [[1366, 768], [390, 844]]) {
     const c3 = await b.newContext({ viewport: { width: w, height: h }, timezoneId: "Europe/Kyiv" });
     const p3 = await c3.newPage(); watch(p3, w + ": ");
     await p3.clock.setFixedTime(new Date("2026-12-05T15:00:00+02:00"));
     await p3.goto(PAGE + "?tod=night"); await p3.waitForTimeout(400);
     await p3.evaluate(seedProfile); await p3.reload(); await p3.waitForTimeout(1100);
-    const g = await p3.evaluate(() => { const card = document.querySelector(".card").getBoundingClientRect(), tot = document.getElementById("lb-totals");
-      return { hScroll: document.documentElement.scrollWidth > innerWidth, cardBottom: Math.round(card.bottom), vh: innerHeight, docH: document.documentElement.scrollHeight,
-        totTop: Math.round(tot.getBoundingClientRect().top), totFits: tot.scrollHeight <= tot.clientHeight + 1,
+    const g = await p3.evaluate(() => { const card = document.querySelector(".card"), box = document.getElementById("qt-box").getBoundingClientRect(), grid = document.getElementById("qt-grid");
+      return { hScroll: document.documentElement.scrollWidth > innerWidth, cardFits: card.scrollHeight <= card.clientHeight + 1,
+        boxIn: box.left >= 0 && box.right <= innerWidth, gridOver: grid.scrollWidth > grid.clientWidth + 1, cols: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+        vOver: [...document.querySelectorAll("#qt-grid .qt-c-v, #qt-grid .qt-c-f b")].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent),
         rowsOver: [...document.querySelectorAll("#dt-rows .dt-row")].filter(e => e.scrollWidth > e.clientWidth + 1).length }; });
-    await p3.click("#qt-open"); await p3.waitForTimeout(300);
-    const mg = await p3.evaluate(() => { const r = document.querySelector(".qt-panel").getBoundingClientRect(), grid = document.getElementById("qt-grid");
-      return { inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, gridOver: grid.scrollWidth > grid.clientWidth + 1,
-        cols: getComputedStyle(grid).gridTemplateColumns.split(" ").length }; });
     if (w === 1366) {
-      t("1366×768: картка й «Загальна статистика» вміщаються без гортання сторінки", !g.hScroll && g.docH <= g.vh && g.cardBottom <= g.vh && g.totTop >= 0 && g.totFits && !g.rowsOver, J(g));
-      t("1366×768: модалка регуляторів у вікні, 3 колонки, без переповнення", mg.inView && !mg.gridOver && mg.cols === 3, J(mg));
+      t("1366×768: без горизонтального гортання; «Вибір режиму» вміщає регулятори й прогноз, 3 колонки, числа не обрізані",
+        !g.hScroll && g.cardFits && g.boxIn && !g.gridOver && g.cols === 3 && !g.vOver.length && !g.rowsOver, J(g));
     } else {
-      t("телефон: без горизонтального гортання, рядки завдань не обрізані", !g.hScroll && !g.rowsOver, J(g));
-      t("телефон: модалка в одну колонку, у вікні", mg.inView && !mg.gridOver && mg.cols === 1, J(mg));
+      t("телефон: без горизонтального гортання, регулятори 2 колонки, числа й рядки завдань не обрізані",
+        !g.hScroll && g.boxIn && !g.gridOver && g.cols === 2 && !g.vOver.length && !g.rowsOver, J(g));
     }
     await c3.close();
   }
