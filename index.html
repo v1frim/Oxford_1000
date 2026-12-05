@@ -2155,6 +2155,108 @@
   .prog-delta { border-left: 1px solid rgba(255,209,102,0.28); padding-left: 5px; gap: 0; align-items: center; }
   .prog-delta .prog-none { opacity: 0.35; padding: 0 4px; }
   .prog-row.prog-group .pgc-v { font-size: 12px; }
+  /* ═══ 📜 ЗАВДАННЯ ДНЯ + ⚙ РЕГУЛЯТОРИ ПОХОДУ (05.12.2026, крок 1 редизайну: у ПОТОЧНОМУ стилі меню) ═══
+     Завдання — три компактні рядки під блоком героя (денне / тижневе / місячне): рядок = іконка, «(p/n) назва»,
+     ⌛ час, штамп слота, тонка смужка прогресу ПО НИЖНЬОМУ КРАЮ (висоти не додає). Кольори слотів — як у макеті AC:
+     денне — помаранч «Нові», тижневе — синій «Вивчаю», місячне — фіолет «Пісні/Вирази»; ✓ — зелений «Знаю».
+     Регулятори — тонка смужка під Походом + модалка (оверлей, як «Рекорди»): у потоці меню місця на 6 повзунків нема,
+     а модалка не зсуває колонки (скарга 28.11 «менюшки пригають»). */
+  #dt-panel.hidden { display: none; }   /* ⚠️ ID б'є .hidden — парне правило обов'язкове (пастка сесії 20) */
+  #dt-panel .panel-lab { margin: 12px 0 6px; }
+  #dt-count { letter-spacing: 0.08em; color: rgba(255,209,102,0.78); }
+  #dt-count.all { color: #7be07b; }
+  #dt-rows { display: flex; flex-direction: column; gap: 3px; }
+  .dt-row { --dc: #ffa94d; position: relative; display: flex; align-items: center; gap: 7px; min-height: 29px; padding: 5px 9px 6px 7px;
+    border-radius: 10px; overflow: hidden; text-align: left; font-size: 12.5px; line-height: 1.25;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--dc) 11%, transparent), rgba(255,255,255,0.025) 70%), rgba(10,14,30,0.92);
+    border: 1px solid color-mix(in srgb, var(--dc) 30%, transparent); }
+  .dt-row.dt-w { --dc: #87b4ff; }
+  .dt-row.dt-m { --dc: #c89bff; }
+  .dt-ic { flex: 0 0 18px; text-align: center; font-size: 13px; }
+  .dt-ic.t-know { color: #7be07b; font-weight: 800; }   /* ✓ «Знаю» і ● «Нові» — кольори чипів меню, а не білий «✓ виконано» */
+  .dt-ic.t-new { color: #ffa94d; }
+  .dt-t { flex: 1 1 auto; min-width: 0; font-weight: 600; color: rgba(255,255,255,0.9); }
+  .dt-t b { color: var(--dc); font-weight: 800; margin-right: 2px; }
+  .dt-left { flex: 0 0 auto; font-size: 10.5px; color: rgba(255,255,255,0.55); white-space: nowrap; }
+  .dt-stamp { flex: 0 0 auto; font-size: 8.5px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; white-space: nowrap;
+    color: var(--dc); border: 1px solid color-mix(in srgb, var(--dc) 50%, transparent); border-radius: 5px; padding: 1px 5px; }
+  .dt-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255,255,255,0.07); pointer-events: none; }
+  .dt-bar i { display: block; height: 100%; background: var(--dc); border-radius: 0 2px 2px 0; transition: width .3s ease; }
+  .dt-row.ok { border-color: rgba(123,224,123,0.42); }
+  .dt-row.ok .dt-t b, .dt-row.ok .dt-left { color: #7be07b; font-weight: 800; }
+  .dt-row.ok .dt-bar i { background: #7be07b; border-radius: 0; }
+  /* ⚙ смужка-вхід під Походом: червоний відтінок Походу, а не пунктир «Інших режимів» */
+  #dt-panel:not(.hidden) ~ #start-row { margin-top: 12px; }
+  #qt-open { display: flex; align-items: center; gap: 8px; width: 100%; margin: 6px 0 0; padding: 5px 11px; border-radius: 10px; cursor: pointer;
+    font-family: inherit; font-size: 11.5px; font-weight: 700; color: rgba(255,200,185,0.85); text-align: left;
+    background: linear-gradient(0deg, rgba(192,57,43,0.10), rgba(192,57,43,0.10)), rgba(10,14,30,0.92); border: 1px solid rgba(255,120,90,0.30); }
+  #qt-open:hover { background: linear-gradient(0deg, rgba(192,57,43,0.22), rgba(192,57,43,0.22)), rgba(10,14,30,0.95); color: #fff; }
+  #qt-sum { margin-left: auto; font-weight: 600; font-size: 11px; color: rgba(255,255,255,0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #qt-sum.on { color: #ffd166; }
+  /* модалка регуляторів — панель того ж роду, що «Рекорди» / «Герой» (.songs-panel + тема) */
+  #qt-modal { position: fixed; inset: 0; z-index: 220; display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(4,6,14,0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #qt-modal.hidden { display: none; }
+  .qt-panel { width: 660px; height: auto; max-height: calc(100vh - 32px); }
+  .qt-panel .songs-head { padding: 13px 18px; }
+  .qt-panel .songs-head h2 { color: #ffd166; }
+  .qt-panel .songs-body { padding: 14px 18px 16px; }
+  .qt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }   /* minmax(0,…): повзунок не розпирає колонку */
+  .qt-c { --qc: #ffd166; display: flex; flex-direction: column; gap: 5px; padding: 9px 10px 8px; border-radius: 12px; text-align: left;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--qc) 10%, transparent), rgba(255,255,255,0.02)); border: 1px solid color-mix(in srgb, var(--qc) 30%, transparent); }
+  .qt-c.off { opacity: 0.55; }
+  .qt-c-h { display: flex; align-items: baseline; gap: 6px; font-size: 13px; }
+  .qt-c-h b { font-weight: 800; color: var(--qc); }
+  .qt-c-v { margin-left: auto; font-size: 15px; font-weight: 800; color: #fff; white-space: nowrap; }
+  .qt-c-d { font-size: 10.5px; color: rgba(255,255,255,0.5); line-height: 1.25; min-height: 26px; }
+  .qt-c-s { display: flex; align-items: center; gap: 5px; }
+  .qt-c-s button { flex: 0 0 24px; height: 24px; padding: 0; border-radius: 7px; cursor: pointer; font-size: 15px; font-weight: 800; line-height: 1;
+    color: var(--qc); background: rgba(10,14,30,0.92); border: 1px solid color-mix(in srgb, var(--qc) 40%, transparent); }
+  .qt-c-s button:hover { background: color-mix(in srgb, var(--qc) 18%, rgba(10,14,30,0.95)); }
+  .qt-c-s input { flex: 1 1 auto; min-width: 0; accent-color: var(--qc); cursor: pointer; margin: 0; }
+  .qt-c-f { display: flex; justify-content: space-between; gap: 6px; font-size: 10.5px; color: rgba(255,255,255,0.45); white-space: nowrap; }
+  .qt-c-f b { color: rgba(255,255,255,0.85); font-weight: 700; }
+  .qt-pred { margin-top: 10px; padding: 10px 14px; border-radius: 12px; text-align: left;
+    background: linear-gradient(90deg, rgba(124,58,237,0.20), rgba(124,58,237,0.06)); border: 1px solid rgba(196,181,253,0.34); }
+  .qt-pred-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .qt-pred-lab { font-size: 10px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #c4b5fd; }
+  .qt-pred-big { font-size: 24px; font-weight: 800; color: #fff; }
+  .qt-pred-big small { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.55); margin-left: 4px; }
+  .qt-pred-note { margin-left: auto; font-size: 11px; color: rgba(255,255,255,0.5); }
+  .qt-pred-cats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12px; color: rgba(255,255,255,0.75); }
+  .qt-pred-cats b { font-weight: 800; }
+  .qt-pred-cats i { font-style: normal; color: rgba(255,255,255,0.45); }
+  .qt-pbar { display: flex; height: 6px; border-radius: 4px; overflow: hidden; margin: 7px 0 6px; background: rgba(255,255,255,0.07); }
+  .qt-pbar i { display: block; height: 100%; }
+  .qt-pred-p { font-size: 11px; color: rgba(255,255,255,0.5); line-height: 1.4; }
+  .qt-foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .qt-foot span { font-size: 11px; color: rgba(255,255,255,0.45); }
+  #qt-reset { margin-right: auto; padding: 7px 13px; border-radius: 10px; cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 700;
+    color: rgba(255,255,255,0.75); background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.18); }
+  #qt-reset:hover { background: rgba(255,255,255,0.12); color: #fff; }
+  #qt-done { padding: 8px 18px; border-radius: 12px; cursor: pointer; font-family: inherit; font-size: 13.5px; font-weight: 800; color: #1a1206;
+    background: linear-gradient(180deg, #ffe08a, #ffc94d); border: 1px solid #ffd166; box-shadow: 0 6px 18px rgba(255,201,77,0.25); }
+  #qt-done:hover { background: linear-gradient(180deg, #fff0b8, #ffd166); }
+  /* «Загальна статистика» → 📜 одна плашка на чотири числа, підпис блоку — «легендою» на рамці (висоти майже не додає:
+     на 1366×768 панель і так займає ~713 з 768) */
+  .lb-stat-row.lb-dt { position: relative; margin-top: 9px; padding-top: 5px; border-color: rgba(255,169,77,0.30); }
+  .lb-dt-lg { position: absolute; top: -7px; left: 30px; padding: 0 5px; font-size: 8.5px; font-weight: 800; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #ffb37a; background: #0e1226; border-radius: 4px; line-height: 12px; white-space: nowrap; }
+  /* 🛟 на низьких екранах (1366×768) статистика не вилазить за верх вікна — гортається всередині */
+  #lb-totals { max-height: calc(100vh - 36px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,209,102,0.25) transparent; }
+  /* низький екран (1366×768): плашки щільніше на 2 px — плюс рядок 📜 вміщається без гортання */
+  @media (min-width: 761px) and (max-height: 820px) { #lb-totals { padding-top: 9px; padding-bottom: 9px; } #lb-totals .lb-stat-row { margin: 2px 0; } }
+  @media (max-width: 760px) {
+    .qt-grid { grid-template-columns: minmax(0, 1fr); }
+    .qt-pred-note { margin-left: 0; }
+    .qt-panel .songs-head { flex-wrap: wrap; row-gap: 2px; padding: 11px 14px; }
+    .qt-panel .songs-head h2 { font-size: 17px; }
+    .qt-panel .sh-sub { order: 3; flex: 1 0 100%; }
+    .qt-panel .w-keys { display: none; }
+    .qt-panel .songs-body { padding: 12px 12px 14px; }
+    .qt-c-d { min-height: 0; }
+    #lb-totals { max-height: none; overflow-y: visible; }
+  }
   /* ═══ 📱 МОБІЛЬНА ВЕРСІЯ (08.11.2026, за запитом «на всякий та на майбутнє») ═══
      На ПК #lb-totals / #thermo / #bottom-left-btns висять position:fixed по кутах, а body — flex-РЯДОК.
      На вузькому екрані вони лягали поверх картки. Тут: body — колонка, ці три блоки — у звичайному потоці
@@ -2223,6 +2325,11 @@
         </div>
       </div>
     </div>
+    <!-- 📜 Завдання дня (05.12.2026, spec v3/v3.1): денне / тижневе / місячне — по рядку; ✓ ставить рушій сам, без XP і кнопок -->
+    <div id="dt-panel" class="hidden">
+      <div class="panel-lab">📜 Завдання дня <span id="dt-count"></span></div>
+      <div id="dt-rows" role="list" aria-label="Завдання дня"></div>
+    </div>
     <!-- 28.11.2026, за запитом («Похід — основа, решта згорнута»; варіант А з трьох макетів): головна дія — ⚔️ Похід (Enter),
          поруч 🎓 Набір (лише рівні, БЕЗ напрямку). Гра 60 сек і English-only — у згорнутому «🎯 Інші режими» (стан пам'ятається).
          Напрямок — тільки для Гри (у списку), Похід — завжди «по черзі». GPT переїхав сюди з лівого нижнього кута. -->
@@ -2230,6 +2337,8 @@
       <button id="quest-btn" title="Без таймера: монстри зі словами, доки сам не зупиниш">⚔️ Похід героя<small>переможи монстрів словами · Enter</small></button>
       <button id="mode-btn" title="Набір слів (рівні) — для Походу і всіх режимів">🎓 Набір<span id="start-sub"></span></button>
     </div>
+    <!-- ⚙ Регулятори походу (05.12.2026, spec v2): смужка-вхід → модалка #qt-modal; діють із наступного походу -->
+    <button id="qt-open" type="button" title="Регулятори походу: фрази, нові слова, «Знаю», екстра, Duolingo, LingoHut — і прогноз точності">⚙ Регулятори походу<span id="qt-sum"></span></button>
     <div class="panel-lab">Щодня</div>
     <div id="daily-row">
       <div id="duo-wrap" class="pair">
@@ -2345,6 +2454,18 @@
     <label class="tm-kb" title="Гра сама підставляє літери потрібної мови за фізичною клавішею — розкладку Windows перемикати не треба"><input type="checkbox" id="tm-kb"> ⌨️ Автомова клавіатури <small>набирай на будь-якій розкладці</small></label>
     <button id="tm-go">✓ Готово<small></small></button>
     <button id="tm-cancel">Скасувати</button>
+  </div>
+</div>
+<div id="qt-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="qt-title">
+  <div class="songs-panel qt-panel">
+    <div class="songs-head"><h2 id="qt-title">⚙ Регулятори походу</h2><span class="sh-sub">діють із наступного походу</span>
+      <span class="w-keys">Esc — закрити</span><button class="songs-close" id="qt-close" type="button" title="Закрити · Esc">✕</button></div>
+    <div class="songs-body">
+      <div class="qt-grid" id="qt-grid"></div>
+      <div class="qt-pred" id="qt-pred" aria-live="polite"></div>
+      <div class="qt-foot"><button id="qt-reset" type="button" title="Повернути всі шість до стандартних">↺ стандартні</button>
+        <span>зберігається одразу</span><button id="qt-done" type="button">✓ Готово</button></div>
+    </div>
   </div>
 </div>
 <div id="review-mode-modal" class="hidden">
@@ -4318,6 +4439,7 @@ function endGame(endedEarly) {
     // `sfxCleared` і CSS `.ms-box.cleared` прибрані разом із ним).
   }
   checkAchievements(true);
+  dtEnsure();   // 📜 завдання дня — прогрес гри (відкат/новий день; повторення теж проходить тут)
   renderLeaderboard(newEntryId, newDayKey);
   setFilter("all");
   endScreen.classList.remove("hidden");
@@ -6942,6 +7064,7 @@ function kcPass(idx, mode, got, total) {
   let res = "pass";
   if (!kcPending(idx, all).length) { r.done = 1; res = "closed"; }
   saveKchk(all);
+  qDayAdd("kcPass");   // 📜 (05.12.2026) лічильник пройдених перевірок «Знаю» за день — метрика завдання дня «kc» (гра й похід)
   return res;
 }
 // Частка перевірок «Знаю» в черзі: 10% + 40% · K/(K+L), у межах 10–40%. K — незакриті «Знаю», L — «Вивчаю».
@@ -6975,7 +7098,7 @@ const BAL_K = [4, 8], BAL_K_W = 0.7;
 // у поході прибрано (лише плутав: без таких слів віддавався новим). Симуляція 4/30: A1–B1 за ~7 міс., «Вивчаю» росте повільно
 // (2187 → ~2775 за рік) — прийнятно, користувачу озвучено.
 const BAL_NEW = 4;
-function balanceModel(pool) {
+function balanceModel(pool, tune) {
   const m = loadMastery(), kc = loadKchk(), keys = new Set();
   const ra = recentAccuracy(300);
   const p = Math.max(0.5, Math.min(0.95, ra ? ra.pct / 100 : 0.75));
@@ -6996,12 +7119,140 @@ function balanceModel(pool) {
     } else { L++; wB += E(st); }
   }
   const W = wA + wB + wC || 1, Q = SCHED_QUEUE_LEN;
-  const n = N ? BAL_NEW : 0;   // нові — фіксовано
+  // 🎛 (05.12.2026) регулятори походу: нові й МАКСИМУМ «Знаю» — з questTune() (за замовчуванням BAL_NEW і BAL_K[1]);
+  // мінімум «Знаю» = min(BAL_K[0], макс). k і a перевизначаються РАЗОМ (test-sched звіряє capK = round(30·a)).
+  const tn = tune || questTune(), kHi = tn.kMax, kLo = Math.min(BAL_K[0], kHi);
+  const n = N ? tn.newN : 0;   // нові — фіксовано (регулятор)
   const wAk = wA * BAL_K_W;   // «Вивчаю» — пріоритетніше
-  const k = K ? Math.max(BAL_K[0], Math.min(BAL_K[1], Math.round((Q - n) * wAk / Math.max(1, wAk + wB)))) : 0;   // «Знаю» vs «Вивчаю» — за обсягом
+  const k = K && kHi ? Math.max(kLo, Math.min(kHi, Math.round((Q - n) * wAk / Math.max(1, wAk + wB)))) : 0;   // «Знаю» vs «Вивчаю» — за обсягом
   return { p, K, L, N, wA: Math.round(wA), wB: Math.round(wB), wC, k, n, l: Q - k - n, a: k / Q, c: n / Q };
 }
 function kcShare() { const { K, L } = kcCounts(); return Math.max(0.10, Math.min(0.40, 0.10 + 0.40 * K / Math.max(1, K + L))); }
+// ── 🎛 РЕГУЛЯТОРИ ПОХОДУ (05.12.2026, рішення користувача — spec v2: 6 повзунків) ─────────────────────────────
+// 💬 фрази 0–30 % (15) · ● нові 0–8 на 30 (4) · ✓ «Знаю» в черзі — МАКСИМУМ 0–12 (8; мінімум = min(4, макс)) ·
+// ⭐ екстра-слова ×0–×3 (×1) · 🦉 Duolingo 0–10 % (3) · 📚 LingoHut 0–10 % (1,8); duo + lh ≤ 20 % (спільний кидок паузи).
+// Пріоритет: тестові window.__QUEST_CHANCE (test-quest/hero/extra) > налаштування > значення за замовчуванням.
+// Нові й «Знаю» діють із наступної перебудови черги (старт походу, qNextIdx); фрази/🦉/📚/⭐ — наживо.
+// ⚠️ Оголошено ДО першого виклику під час завантаження (balanceModel/прогноз на головній) — інакше TDZ.
+const QT_KEY = "oxford_quest_tune_v1";   // UI-налаштування → СВІДОМО не в BACKUP_KEYS (як oxford_lb_period_v1)
+const QT_DEF = { phrase: 0.15, newN: BAL_NEW, kMax: BAL_K[1], extraMul: 1, duo: 0.03, lh: 0.018 };
+const QT_LIM = { phrase: [0, 0.3], newN: [0, 8], kMax: [0, 12], extraMul: [0, 3], duo: [0, 0.1], lh: [0, 0.1] };
+const QT_INT = { newN: 1, kMax: 1 };
+const QT_SIDE_MAX = 0.2;   // 🦉 + 📚 разом
+// Довільний об'єкт → повний набір у межах (нечислове/відсутнє → значення за замовчуванням)
+function qtClamp(o) {
+  const t = {};
+  for (const k of Object.keys(QT_DEF)) {
+    // число або числовий рядок (значення повзунка input[type=range] — рядок) → число; інше → стандартне
+    const x = o ? (typeof o[k] === "string" && o[k].trim() !== "" ? +o[k] : o[k]) : undefined;
+    let v = typeof x === "number" && isFinite(x) ? x : QT_DEF[k];
+    v = Math.max(QT_LIM[k][0], Math.min(QT_LIM[k][1], v));
+    t[k] = QT_INT[k] ? Math.round(v) : Math.round(v * 1000) / 1000;
+  }
+  if (t.duo + t.lh > QT_SIDE_MAX) t.lh = Math.round((QT_SIDE_MAX - t.duo) * 1000) / 1000;
+  return t;
+}
+function questTune() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(QT_KEY) || "null"); } catch (e) { raw = null; }   // зіпсований JSON → стандартні
+  return qtClamp(raw);
+}
+function questTuneSet(patch) {
+  const t = qtClamp(Object.assign(questTune(), patch || {}));
+  localStorage.setItem(QT_KEY, JSON.stringify(Object.assign({ v: 1 }, t)));
+  return t;
+}
+function questTuneReset() { localStorage.removeItem(QT_KEY); return questTune(); }   // «↺ стандартні»
+// Шанс походу: phrase / duo / lh. window.__QUEST_CHANCE — той самий об'єкт, що й const QUEST_CHANCE (тести мутують його).
+function qChance(k) {
+  const o = window.__QUEST_CHANCE;
+  if (o) return +o[k] || 0;
+  return questTune()[k] || 0;
+}
+// {n, k} черги з 30 при цих регуляторах — balanceModel по пулу походу (важко: рахувати раз при відкритті панелі)
+function qtBal(tune) {
+  const pool = trainPool() || [...Array(WORDS.length).keys()];
+  const b = balanceModel(questSchedPool(pool), qtClamp(tune || questTune()));
+  return { n: b.n, k: b.k, N: b.N, K: b.K, p: b.p, wA: b.wA, wB: b.wB };
+}
+// 📈 ПРОГНОЗ «≈ % точності» походу (spec v1 §2.2). Прогнозуємо плитку походу qAccPct = won/(won+qBad()) — лише бої.
+// Дані: останні 300 боїв журналу походів (нові → старі), бонусні syn:1 пропускаємо. Категорія — rec.st ("new"/"learn"/
+// "known"; англ. завдання /^en-/ — «Знаю»). ⚠️ До 05.12.2026 час картки писався в те саме st (числом) — такі й старіші
+// записи без st = «без категорії» (U), вони йдуть лише в спільний пул T = N ∪ L ∪ U.
+// Згладжування acc = (ok + 10·p0)/(n + 10); поки на N або L < 30 підписаних — acc_N = acc_L = acc_T («мало даних»).
+// Частки: s_N = n/(30+n), s_K = k/(30+n), s_L = решта; екстра ε = mul·Σ1/EXTRA_EVERY поза вибором → s′ = (1−ε)·s,
+// прогноз = Σ s′·acc + ε·acc_N, похибка ±1.96·√(Σ s′²·acc(1−acc)/(n+10)). bal = {n, k} (з qtBal), без нього — рахується тут.
+function questAccForecast(tune, bal) {
+  tune = qtClamp(tune || questTune());
+  let log = [];
+  try { log = JSON.parse(localStorage.getItem("oxford_quest_log_v1") || "[]"); } catch (e) { log = []; }   // ⚠️ ЛІТЕРАЛ: QUEST_LOG_KEY оголошено нижче (TDZ)
+  if (!Array.isArray(log)) log = [];
+  const c = { N: { n: 0, ok: 0 }, L: { n: 0, ok: 0 }, K: { n: 0, ok: 0 }, U: { n: 0, ok: 0 } };
+  let tot = 0, okAll = 0;
+  const Ms = [];
+  // вікно точності — 300 боїв, але M (медіана за останні 10 походів) — завжди 10 походів: довгі свіжі походи
+  // не мають обрізати Ms до 4–6 записів (тоді M тягнеться до них і всі «≈ за похід» завищені)
+  for (let i = log.length - 1; i >= 0 && (tot < 300 || Ms.length < 10); i--) {
+    const rec = log[i], ms = rec && rec.monsters;
+    if (!Array.isArray(ms)) continue;
+    if (Ms.length < 10) Ms.push(ms.length + (rec.phr || 0));
+    for (let j = ms.length - 1; j >= 0 && tot < 300; j--) {
+      const r = ms[j];
+      if (!r || r.syn) continue;
+      const st = typeof r.st === "string" ? r.st : null;
+      const cat = /^en-/.test(r.dir || "") || st === "known" ? "K" : st === "new" ? "N" : st === "learn" ? "L" : "U";
+      c[cat].n++; tot++;
+      if (r.ok) { c[cat].ok++; okAll++; }
+    }
+  }
+  const p0 = tot ? okAll / tot : 0.75;
+  const sm = x => (x.ok + 10 * p0) / (x.n + 10);
+  const T = { n: c.N.n + c.L.n + c.U.n, ok: c.N.ok + c.L.ok + c.U.ok };
+  const few = { N: c.N.n < 30, L: c.L.n < 30, K: c.K.n < 30 };
+  const pooled = few.N || few.L;
+  const acc = { N: pooled ? sm(T) : sm(c.N), L: pooled ? sm(T) : sm(c.L), K: sm(c.K) };
+  const nEff = { N: (pooled ? T.n : c.N.n) + 10, L: (pooled ? T.n : c.L.n) + 10, K: c.K.n + 10 };
+  if (!bal) { try { bal = qtBal(tune); } catch (e) { bal = null; } }
+  // Кеш bal із qtBal (є N/K/wA/wB) — n і k ПЕРЕРАХОВУЮТЬСЯ з поточних регуляторів тією ж формулою, що в balanceModel:
+  // інакше рух повзунків «● нові» / «✓ Знаю» не рухав би прогноз (bal рахується раз при відкритті панелі).
+  let n, k;
+  if (bal && bal.N != null && bal.wA != null) {
+    n = bal.N ? tune.newN : 0;
+    const wAk = bal.wA * BAL_K_W, kLo = Math.min(BAL_K[0], tune.kMax);
+    k = bal.K && tune.kMax ? Math.max(kLo, Math.min(tune.kMax, Math.round((SCHED_QUEUE_LEN - n) * wAk / Math.max(1, wAk + bal.wB)))) : 0;
+  } else if (bal) { n = bal.n; k = bal.k; }
+  else { n = tune.newN; k = Math.min(tune.kMax, Math.max(Math.min(BAL_K[0], tune.kMax), 6)); }
+  const Q = SCHED_QUEUE_LEN, s = { N: n / (Q + n), K: k / (Q + n) };
+  s.L = Math.max(0, 1 - s.N - s.K);
+  let eps = 0;
+  try {
+    if (trainSet === "cefr") { const X = extraInit(); if (X) eps = X.levels.reduce((a, L) => a + tune.extraMul / EXTRA_EVERY[L], 0); }
+  } catch (e) { eps = 0; }   // набір ще не ініціалізовано — без екстра
+  eps = Math.min(0.5, eps);
+  const sp = { N: (1 - eps) * s.N, L: (1 - eps) * s.L, K: (1 - eps) * s.K, X: eps };
+  const pred = sp.N * acc.N + sp.L * acc.L + sp.K * acc.K + eps * acc.N;
+  let v = 0;
+  for (const cc of ["N", "L", "K"]) v += sp[cc] * sp[cc] * acc[cc] * (1 - acc[cc]) / nEff[cc];
+  v += eps * eps * acc.N * (1 - acc.N) / nEff.N;
+  const low = tot < 30;
+  // за похід: M — медіана (монстри + фрази) за останні 10 походів; Duolingo/LingoHut — лише після 10/15 боїв
+  const M = Ms.length ? Ms.slice().sort((a, b) => a - b)[Math.floor(Ms.length / 2)] : null;
+  const r1 = x => Math.round(x * 10) / 10;
+  let lhLeft = true;
+  try { lhLeft = lhNextLesson() !== null; } catch (e) { lhLeft = true; }
+  const per = M == null ? null : {
+    M, phrases: r1(tune.phrase * M), words: r1((1 - tune.phrase) * M),
+    fresh: r1((sp.N + eps) * (1 - tune.phrase) * M),
+    duo: r1(tune.duo * Math.max(0, M - 10)), lh: lhLeft ? r1(tune.lh * Math.max(0, M - 15)) : 0
+  };
+  return {
+    pct: Math.round(pred * 100), ci: low ? null : Math.round(1.96 * Math.sqrt(v) * 100),
+    low, pooled, few, p0: Math.round(p0 * 1000) / 1000, total: tot,
+    acc: { N: Math.round(acc.N * 100), L: Math.round(acc.L * 100), K: Math.round(acc.K * 100) },
+    count: { N: c.N.n, L: c.L.n, K: c.K.n, U: c.U.n }, share: sp, n, k, perQuest: per
+  };
+}
+window.QT = { get: questTune, set: questTuneSet, reset: questTuneReset, forecast: questAccForecast, bal: qtBal, chance: qChance, KEY: QT_KEY, DEF: QT_DEF };
 // Разово: старі «Знаю» з ревізією далеко попереду (до 3000–10000+ показів) підтягуємо в 0–KCHK_FIRST_CAP, щоб перевірки
 // режимами пішли «звичним потоком», а не за півроку. Серія/r/день не чіпаються.
 function kcMigrate() {
@@ -7073,7 +7324,10 @@ const BACKUP_KEYS = [
   "oxford_expr_status_ua_v1","oxford_expr_xp_v1","oxford_seen_v1","oxford_quest_arena_v1","oxford_quest_log_v1","oxford_quest_carry_v1","oxford_quest_side_v1",
   "oxford_expr_due_v1","oxford_irr_v1","oxford_kchk_v1",
   // ⚠️ (05.12.2026) досі БРАКУВАЛО: історія Duolingo і уроків LingoHut (сирі дані — з копії не відновлювались) і XP
-  "oxford_duolingo_v1","oxford_lingohut_v1","oxford_xp_v1","oxford_xp_day_v1"
+  "oxford_duolingo_v1","oxford_lingohut_v1","oxford_xp_v1","oxford_xp_day_v1",
+  // 📜 (05.12.2026) завдання дня: стан слотів, історія, підсумки — з інших даних не відновити
+  "oxford_daily_tasks_v1"
+  // ⚠️ oxford_quest_tune_v1 (регулятори походу) — UI-налаштування, СВІДОМО не в BACKUP_KEYS
 ];
 const BACKUP_IDB = "oxford_backup";
 const BACKUP_IDB_STORE = "handles";
@@ -7230,6 +7484,7 @@ function handleImportClick() {
     try {
       const obj = JSON.parse(await file.text());
       Object.entries(obj).forEach(([k, v]) => localStorage.setItem(k, v));
+      dtEnsure();   // 📜 відновлені завдання дня (oxford_daily_tasks_v1) — підхопити/перевести день
       renderLeaderboard();
       renderStartSub(); renderDueBanner();
       renderMasteryStats();
@@ -7644,6 +7899,10 @@ function updateMastery(wordIndex, correct) {
     else if (prev >= 3) { addXp(-3); recordMasteryTrans("l", key); }
   }
   saveMastery(m);
+  // 📜 Перша зустріч — єдина подія, що змінює K+L: знімок дня одразу (ПІСЛЯ saveMastery — знімок перечитує mastery).
+  // Інакше слова, зустрінуті до півночі в поході, що закрився після неї (або у вкладці, вбитій без pagehide), лягали
+  // в знімок наступного дня: «N нових слів» учорашнього денного / терміну, що скінчився опівночі, — expired при виконаному.
+  if (prev === undefined) saveMasterySnapshot();
 }
 
 function loadMasteryHistory() {
@@ -7657,11 +7916,7 @@ function saveMasterySnapshot() {
   // й модалки категорій: осиротілі ключі mastery (перейменоване слово лишає streak
   // у сховищі) в знімок НЕ потрапляють. Дельти ✓/↗ у «Прогресі» тепер звіряються
   // з бейджами один в один.
-  let known = 0, learning = 0;
-  for (const wk of uniqueWordKeys()) {
-    const st = mStreak(m[wk]);
-    if (st >= 3) known++; else if (st !== undefined) learning++;
-  }
+  const { k: known, l: learning } = masteryKL(m);   // той самий цикл — у хелпері (завдання дня «new»)
   const today = todayKey();
   const history = loadMasteryHistory();
   // t = ЗАПИСИ бази (WORDS.length, 3242), НЕ унікальні ключі — дельта «+N ●» в прогресі
@@ -8465,11 +8720,13 @@ function extraCandidates(X, L) {
   return X.cache[L];
 }
 // → {idx, L} або null. Кидок один: r < Σ 1/N — випало, рівень — той, у чий відрізок потрапив r.
-function extraPick(X, avoid) {
+// mul — регулятор походу «⭐ ×0–×3» (05.12.2026): шанс кожного рівня ×mul; гра 60 с кличе без нього (×1)
+function extraPick(X, avoid, mul) {
   if (!X) return null;
+  const k = mul == null ? 1 : mul;
   let r = Math.random();
   for (const L of X.levels) {
-    const p = 1 / EXTRA_EVERY[L];
+    const p = k / EXTRA_EVERY[L];
     if (r < p) {
       const c = extraCandidates(X, L).filter(i => !(avoid && avoid.includes(i)));
       return c.length ? { idx: c[Math.floor(Math.random() * c.length)], L } : null;
@@ -9427,9 +9684,20 @@ function renderTabQuests() {
   if (at >= LB_LIMIT) html += '<li class="lb-sep"></li>' + renderQuestRow(newest, "lb-latest", at + 1, qlog);
   lbListEl.innerHTML = html;
 }
+// 📜 Запис дня лише з лічильника kcPass (05.12.2026: kcPass пише поле дня ще ПОСЕРЕД гри — кинута гра лишає запис
+// {correct:0,…, kcPass, wordCount}) — НЕ ігровий день: без цього «Найкращі ігрові дні» показували б рядок «0 (0/0)» і роздували
+// «місце серед N днів». Ховаємо ЛИШЕ такі записи (усе, крім kcPass/wordCount, — 0): решта — як до завдань дня
+// (напр. день лише з «Повторити помилки» {…0, reviewCorrect} лишається у списку, як і був).
+function lbPlayDays() {
+  const out = {};
+  Object.entries(loadDays()).forEach(([k, s]) => {
+    if (s && !((s.kcPass || 0) > 0 && Object.keys(s).every(f => f === "kcPass" || f === "wordCount" || !s[f]))) out[k] = s;
+  });
+  return out;
+}
 function renderTabDays() {
   setLbTitle("Найкращі ігрові дні");
-  const days = loadDays();
+  const days = lbPlayDays();
   const today = todayKey();
   const todayEntry = days[today] ? { key: today, ...days[today] } : null;
   const entries = Object.entries(days)
@@ -9617,7 +9885,7 @@ function renderLeaderboard(newGameId, newDayKey) {
 function renderTodayStrip() {
   const el = document.getElementById("lb-today-strip");
   if (!el) return;
-  const days = loadDays(), today = todayKey(), t = days[today];
+  const days = lbPlayDays(), today = todayKey(), t = days[today];
   const cap = s => '<span class="lb-strip-cap">' + s + '</span>';
   // 🎮 Остання гра (сесія 65, за запитом) — рядком НАД «за день». Місце — серед УСІХ ігор журналу
   // (порядок як у 🕒: рахунок ↓, помилки ↑, час ↑), а не обраного чипса: смужку видно з будь-якої
@@ -9780,6 +10048,7 @@ function renderLbTotals() {
     // Ловить лише перевірка повноти в `test-panel.js` (сесія 50 — я саме так і зробив).
     row("📈", "Точність · 300 слів", accRecHtml, "",
         "Точність за останні ~300 відповідей — вікно свіжої форми; слово, що траплялось у кількох іграх, рахується щоразу") +
+    dtStatRowHtml() +
     row("🦉", "Duolingo", getTotalDuoSessions(), "#7fdd40") +
     row("📚", "Уроки LingoHut", lhDoneCount + " / 125", "#87b4ff") +
     row("🤖", "Запити GPT", getTotalGptRequests(), "#2dd4bf") +
@@ -10077,6 +10346,8 @@ function thermoColor(t) {
   return a.map((v, i) => Math.round(v + (b[i] - v) * lt));
 }
 function renderThermo() {
+  dtEnsure();   // 📜 завдання дня: новий день / ✓ після «+» / відкат ✓ після «−» (до завантаження — no-op, див. _dtBoot)
+  renderDailyTasks();   // рядки «📜 Завдання дня» в меню: прогрес (p/n) міняється й без зміни стану
   const today = todayKey();
   const days  = loadDays();
   const duo   = loadDuoSessions();
@@ -10659,6 +10930,548 @@ function uncountGptRequest() {
   renderLbTotals();
   renderProgressPanel();
 }
+
+// ── 📜 ЗАВДАННЯ ДНЯ (05.12.2026, рішення користувача — spec v3 поверх spec v1/v2) ─────────────────────────────
+// Три слоти, у кожному ОДНЕ завдання з ОДНИМ порогом N: ☀️ денне (d, до 23:59) · 📅 тижневе (w, 7 днів) ·
+// 🗓 місячне (m, 30 днів). Типи в слотах не повторюються.
+// НІЯКОЇ нагороди (ні XP, ні пунктів «Плани» — «щоби не збило балансу»), жодних етапів/медалей/комбо, кнопки «Забрати»
+// немає: прогрес сягнув N → завдання САМЕ стає ✓ (done = день, коли поріг перетнуто, dtCrossDay) і рахується в статистиці.
+// Прогрес — ЧИСТА функція журналів (Σ метрики(d) від from до min(to, сьогодні) − b0), тож «−» (Duolingo/GPT) зменшує його
+// сам: виконане СЬОГОДНІ, що впало нижче N, знову не виконане (лічильник −1). Виконане в минулі дні — заморожене: на
+// переході дня ✓ минулого дня заморожується (dtMark його вже не перевіряє, «−» його не знімає).
+// v3.1 (05.12.2026, рішення користувача): виконане лишається ✓ до кінця СВОГО терміну (to) — денне до півночі, ТИЖНЕВЕ /
+// МІСЯЧНЕ до останнього дня свого ковзного вікна (7 / 30 днів від появи); нове того ж слота — лише НАСТУПНОГО дня після
+// to, тим самим шляхом, що й після прострочення. Довге, не виконане до кінця терміну, — в історію як expired, наступного
+// дня нове. LingoHut, що став неможливим, — cancelled (без штрафу).
+// Підсумки tot {d, w, m} і по днях dn {день: виконано} — лише ЗАКРИТІ слоти; живі ✓ додаються на льоту (dtStats/dtByDay),
+// тож подвійного рахунку немає за побудовою. XP і oxford_days_v1 / oxford_xp_day_v1 рушій НЕ пише взагалі.
+// Дві вкладки: стан щоразу читається зі сховища, а лічильники — похідні від нього (нічого не «нараховується»).
+// ⚠️ Дати — лише todayKey()/tsToDayKey() (dtAddDays — через new Date(y, m−1, d+k)), НІКОЛИ toISOString.
+// ⚠️ Оголошено ДО першого виклику під час завантаження; сам dtEnsure до _dtBoot (кінець завантаження) нічого не робить.
+const DT_KEY = "oxford_daily_tasks_v1";   // ✅ у BACKUP_KEYS — історію завдань з інших даних не відновити
+const DT_V = 2;                           // v1 — стан епохи комбо (у прод не виходив): скидається в чистий
+// name — форма «5+» (довідково); у UI — dtName(t, n): узгодження з числом [1 · 2–4 · 5+] (знахідний після «Пройди»)
+const DT_TYPES = {
+  phr:  { icon: "💬", name: "Пройди N фраз",             forms: ["Пройди N фразу", "Пройди N фрази", "Пройди N фраз"] },
+  new:  { icon: "●",  name: "N нових слів у «Вивчаю»",   forms: ["N нове слово у «Вивчаю»", "N нові слова у «Вивчаю»", "N нових слів у «Вивчаю»"] },
+  know: { icon: "✓",  name: "Переведи N слів у «Знаю»",  forms: ["Переведи N слово у «Знаю»", "Переведи N слова у «Знаю»", "Переведи N слів у «Знаю»"] },
+  kc:   { icon: "🎯", name: "Пройди N перевірок «Знаю»", forms: ["Пройди N перевірку «Знаю»", "Пройди N перевірки «Знаю»", "Пройди N перевірок «Знаю»"] },
+  duo:  { icon: "🦉", name: "N уроків Duolingo",          forms: ["N урок Duolingo", "N уроки Duolingo", "N уроків Duolingo"] },
+  lh:   { icon: "📚", name: "N уроків LingoHut",          forms: ["N урок LingoHut", "N уроки LingoHut", "N уроків LingoHut"] },
+  gpt:  { icon: "🤖", name: "N запитів GPT",              forms: ["N запит GPT", "N запити GPT", "N запитів GPT"] }
+};
+function dtName(t, n) { const f = DT_TYPES[t].forms; return plural(n, f[0], f[1], f[2]).replace("N", n); }
+const DT_IDS = Object.keys(DT_TYPES);
+const DT_SLOTS = ["d", "w", "m"];
+const DT_BASE = ["phr", "duo", "lh", "gpt", "kc"];   // «підштовхування» тижневого — базові звички
+// Відносна вартість (час) однієї одиниці — лише для вибору типу місячного («головна справа» = частка в РОБОТІ). НЕ XP.
+const DT_UNIT_COST = { phr: 2, new: 3, know: 10, kc: 2, duo: 15, lh: 25, gpt: 6 };
+const DT_SLOT_LEN = { d: 1, w: 7, m: 30 };
+// Межі кількості [мін, макс] по слотах (spec v1 §1.4)
+const DT_FC = {
+  phr:  { d: [5, 60], w: [20, 250], m: [60, 800] },
+  new:  { d: [3, 30], w: [15, 150], m: [50, 500] },
+  know: { d: [2, 20], w: [10, 100], m: [30, 350] },
+  kc:   { d: [5, 40], w: [20, 200], m: [60, 700] },
+  duo:  { d: [1, 3],  w: [2, 10],   m: [6, 30] },
+  lh:   { d: [1, 3],  w: [2, 7],    m: [5, 20] },
+  gpt:  { d: [2, 8],  w: [4, 30],   m: [10, 100] }
+};
+const DT_HIST_MAX = 200;   // історія — лише для UI; лічильники tot/dn від неї не залежать
+let _dtBoot = false;       // true — наприкінці завантаження (після міграцій)
+
+function dtAddDays(key, k) {
+  return tsToDayKey(new Date(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10) + k, 12));
+}
+// «Гарні» числа: до 10 — ціле, до 50 — кратне 5, до 200 — кратне 10, далі — кратне 25; мінімум 1
+function dtNice(x) {
+  const r = x <= 10 ? Math.round(x) : x <= 50 ? Math.round(x / 5) * 5 : x <= 200 ? Math.round(x / 10) * 10 : Math.round(x / 25) * 25;
+  return Math.max(1, r);
+}
+// Живі «Знаю»/«Вивчаю»/Нові по унікальних ключах — той самий цикл, що в saveMasterySnapshot
+function masteryKL(m) {
+  m = m || loadMastery();
+  const keys = uniqueWordKeys();
+  let k = 0, l = 0;
+  for (const wk of keys) { const st = mStreak(m[wk]); if (st >= 3) k++; else if (st !== undefined) l++; }
+  return { k, l, u: keys.length - k - l };
+}
+// Ледачі журнали на один прохід (кожен парситься не більше разу)
+function dtCtx(today) {
+  const memo = {};
+  const m = (key, f) => (key in memo ? memo[key] : (memo[key] = f()));
+  return {
+    today,
+    expr: () => m("expr", loadExprXpLog),
+    trans: () => m("trans", loadMasteryTrans),
+    days: () => m("days", loadDays),
+    duo: () => m("duo", loadDuoSessions),
+    gpt: () => m("gpt", loadGptRequests),
+    lhBy: () => m("lhBy", () => { const o = {}; Object.values(loadLhDone()).forEach(d => { if (typeof d === "string") o[d] = (o[d] || 0) + 1; }); return o; }),
+    lhLeft: () => m("lhLeft", () => { const d = loadLhDone(); let n = 0; for (let i = 1; i <= LH_TOTAL; i++) if (!d[i]) n++; return n; }),
+    hist: () => m("hist", () => { const h = loadMasteryHistory(); return { h, ds: Object.keys(h).sort() }; }),
+    // Звідки відома історія «kc»: поле дня kcPass з'явилось разом із завданнями дня (05.12.2026), до нього — НЕВІДОМО,
+    // а не «0 перевірок». Перший день із kcPass у записах днів; жодного (деплой щойно, старий бекап) — сьогодні.
+    // Із даних, а не константою: перше завдання генерується саме на завантаженні після деплою, дату якого наперед не знати.
+    kcSince: () => m("kcSince", () => { let s = today; for (const [d, x] of Object.entries(m("days", loadDays))) if (x && x.kcPass > 0 && d < s) s = d; return s; }),
+    kl: () => m("kl", masteryKL),
+    kc: () => m("kc", kcCounts)
+  };
+}
+// «Нові → Вивчаю» за день d: Δ(K+L) знімків (інваріант: = перших зустрічей). Сьогодні — живе K+L мінус останній
+// знімок ДО сьогодні. День без знімка = 0 (його зустрічі перейдуть у наступний день зі знімком — сума коректна).
+function dtNewOn(d, c) {
+  const { h, ds } = c.hist(), kl = r => (r.k || 0) + (r.l || 0);
+  let prev = null;
+  for (const x of ds) { if (x < d) prev = x; else break; }
+  if (d === c.today) { const L = c.kl(); return Math.max(0, L.k + L.l - (prev ? kl(h[prev]) : 0)); }
+  if (!h[d] || !prev) return 0;
+  return Math.max(0, kl(h[d]) - kl(h[prev]));
+}
+// Метрика типу t за день d
+function dtVal(t, d, c) {
+  switch (t) {
+    case "phr": { const x = c.expr()[d]; return x ? (x.r || 0) + (x.q || 0) : 0; }
+    case "new": return dtNewOn(d, c);
+    case "know": { const x = c.trans()[d]; return x && Array.isArray(x.k) ? x.k.length : 0; }
+    case "kc": { const x = c.days()[d]; return (x && x.kcPass) || 0; }
+    case "duo": return c.duo()[d] || 0;
+    case "lh": return c.lhBy()[d] || 0;
+    case "gpt": return c.gpt()[d] || 0;
+  }
+  return 0;
+}
+function dtProgress(s, c) {
+  const end = s.to < c.today ? s.to : c.today;
+  let p = 0;
+  for (let d = s.from; d <= end; d = dtAddDays(d, 1)) p += dtVal(s.t, d, c);
+  return Math.max(0, p - (s.b0 || 0));
+}
+// День, у який прогрес уперше сягнув N (= день виконання). Кличеться лише коли прогрес ≥ N.
+function dtCrossDay(s, c) {
+  const end = s.to < c.today ? s.to : c.today;
+  let p = -(s.b0 || 0), last = s.from;
+  for (let d = s.from; d <= end; d = dtAddDays(d, 1)) { const v = dtVal(s.t, d, c); p += v; if (v > 0) last = d; if (p >= s.n) return d; }
+  return last;
+}
+// Статистика типу за минулі дні (без сьогодні): S28 — сума за 28 днів, A14 — активних днів із 14,
+// med — медіана ненульових за останні 14 активних днів (не далі 60 днів назад)
+function dtTypeStats(t, c) {
+  let S28 = 0, A14 = 0;
+  const nz = [];
+  for (let i = 1; i <= 60; i++) {
+    const v = dtVal(t, dtAddDays(c.today, -i), c);
+    if (i <= 28) S28 += v;
+    if (i <= 14 && v > 0) A14++;
+    if (v > 0 && nz.length < 14) nz.push(v);
+    if (i >= 28 && nz.length >= 14) break;
+  }
+  nz.sort((a, b) => a - b);
+  const med = nz.length ? (nz.length % 2 ? nz[(nz.length - 1) / 2] : (nz[nz.length / 2 - 1] + nz[nz.length / 2]) / 2) : null;
+  return { S28, A14, med };
+}
+// Чи можливе завдання зараз і верхня межа кількості (cap) — null = без межі
+function dtAvail(t, slot, c) {
+  if (t === "new") { const u = c.kl().u; return { ok: u > 0, cap: u }; }
+  if (t === "know") { const L = c.kl().l; return { ok: L > 0, cap: slot === "d" ? L : null }; }
+  if (t === "kc") return { ok: c.kc().K > 0, cap: null };
+  if (t === "lh") { const left = c.lhLeft(); return { ok: left > 0, cap: left }; }
+  return { ok: true, cap: null };
+}
+function dtQty(slot, t, S, cap) {
+  const [F, C] = DT_FC[t][slot];
+  const neglected = S.med == null || S.S28 < DT_FC[t].w[0];   // холодний старт або занедбаний тип → мінімум
+  const x = neglected ? F : slot === "d" ? S.med * 1.15 : slot === "w" ? S.S28 / 4 * 1.1 : S.S28 * 30 / 28;
+  let n = Math.max(F, Math.min(C, dtNice(Math.max(F, Math.min(C, x)))));
+  if (cap != null) n = Math.max(1, Math.min(n, cap));
+  return n;
+}
+function dtWeighted(list) {   // [{t, w}] → t
+  const sum = list.reduce((a, x) => a + x.w, 0);
+  let r = Math.random() * sum;
+  for (const x of list) { r -= x.w; if (r < 0) return x.t; }
+  return list[list.length - 1].t;
+}
+// Нове завдання слота. Тестове window.__DT_FORCE = {d:{t, n}, w:…, m:…} обходить випадковість.
+// rolled — слот заповнюється на ПЕРЕХОДІ дня (dtEnsure з відомого попереднього дня): тоді він належить новому дню з 00:00.
+function dtGen(slot, st, c, rolled) {
+  const force = (window.__DT_FORCE && window.__DT_FORCE[slot]) || null;
+  const used = new Set(DT_SLOTS.filter(k => k !== slot && st.slots[k]).map(k => st.slots[k].t));
+  let t = force && force.t && DT_TYPES[force.t] ? force.t : null;
+  if (!t) {
+    let cand = DT_IDS.filter(x => !used.has(x) && dtAvail(x, slot, c).ok);
+    if (slot === "d" && st.prevD && cand.length > 1) cand = cand.filter(x => x !== st.prevD);   // не вчорашній денний
+    if (!cand.length) return null;
+    const S = {};
+    cand.forEach(x => { S[x] = dtTypeStats(x, c); });
+    // kc «наосліп»: вікно A14 / S28 сягає раніше за kcSince — нулі там означають «даних нема», а не «занедбано».
+    // Тоді kc — нейтральна вага й без підштовхування; інакше ~2 тижні після деплою кожне підштовхування = kc,
+    // а денна/місячна вага kc — мінімальна, хоча «Знаю» перевіряється щодня.
+    const kcBlind = n => dtAddDays(c.today, -n) < c.kcSince();
+    const kc14 = cand.includes("kc") && kcBlind(14), kc28 = cand.includes("kc") && kcBlind(28);
+    const dayW = () => cand.map(x => ({ t: x, w: 0.15 + (x === "kc" && kc14 ? 0.5 : S[x].A14 / 14) }));
+    if (slot === "m") {
+      // «головна справа»: частка в РОБОТІ (S28 × вартість одиниці), а не в штуках — фрази й уроки непорівнянні
+      const work = {};
+      cand.forEach(x => { work[x] = S[x].S28 * DT_UNIT_COST[x]; });
+      if (kc28) { const o = cand.filter(x => x !== "kc"); work.kc = o.length ? o.reduce((a, x) => a + work[x], 0) / o.length : 0; }   // kc — середня частка решти
+      const tot = cand.reduce((a, x) => a + work[x], 0) || 1;
+      t = dtWeighted(cand.map(x => ({ t: x, w: work[x] / tot + 0.1 })));
+    } else if (slot === "w" && Math.random() < 0.5) {
+      const base = cand.filter(x => DT_BASE.includes(x) && !(x === "kc" && kc14));   // 50 % — підштовхування: найзанедбаніша базова звичка (kc — лише з відомою історією)
+      if (base.length) {
+        const min = Math.min(...base.map(x => S[x].A14));
+        const lo = base.filter(x => S[x].A14 === min);
+        t = lo[Math.floor(Math.random() * lo.length)];
+      } else t = dtWeighted(dayW());
+    } else t = dtWeighted(dayW());
+  }
+  const av = dtAvail(t, slot, c);
+  const n = force && force.n ? force.n : dtQty(slot, t, dtTypeStats(t, c), av.cap);
+  const from = c.today, to = dtAddDays(from, DT_SLOT_LEN[slot] - 1);
+  // b0: довгі зараховують лише роботу ПІСЛЯ появи завдання; денне — всю добу. На переході дня b0 = 0: заміна з'являється
+  // з півночі, а заняття нового дня ДО цього ensure — з вкладки, яка ще не перейшла на новий день (відкрита через північ,
+  // сесія через 00:00: колода фраз / гра / похід / «+» Duolingo пишуть журнал раніше, ніж кличуть renderThermo).
+  // Без цього та сама робота рахувалась би 0 або повністю залежно від того, чи був перед нею reload / visibilitychange.
+  // b0 > 0 лишається лише для холодного старту (st.day == null) і для слота, що став можливим посеред дня.
+  const b0 = slot === "d" || rolled ? 0 : dtVal(t, from, c);
+  return { t, n, from, to, b0, done: null };
+}
+// Стан: { v, day, slots: {d|w|m: {t, n, from, to, b0, done}}, hist: [{s, t, n, from, to, st, p, done?}],
+//         tot: {d, w, m} — виконано (закриті слоти), dn: {день: виконано} (закриті слоти), prevD — тип учорашнього денного }
+const DT_DAY_RE = /^\d{4}-\d\d-\d\d$/;
+function dtFresh() { return { v: DT_V, day: null, slots: {}, hist: [], tot: { d: 0, w: 0, m: 0 }, dn: {}, prevD: null }; }
+function dtLoad() {
+  let st = null;
+  try { st = JSON.parse(localStorage.getItem(DT_KEY) || "null"); } catch (e) { st = null; }   // зіпсований JSON → чистий стан
+  const f = dtFresh();
+  // інша версія (v1 епохи комбо — у прод не виходила) або сміття → чистий стан; dtEnsure згенерує завдання заново
+  if (!st || typeof st !== "object" || Array.isArray(st) || st.v !== DT_V) return f;
+  const day = x => typeof x === "string" && DT_DAY_RE.test(x);
+  const slots = st.slots && typeof st.slots === "object" ? st.slots : {};
+  f.slots = {};
+  for (const k of DT_SLOTS) {
+    const s = slots[k];
+    if (s && DT_TYPES[s.t] && s.n > 0 && day(s.from) && day(s.to)) f.slots[k] = Object.assign(s, { done: day(s.done) ? s.done : null, b0: +s.b0 || 0 });
+  }
+  f.day = day(st.day) ? st.day : null;
+  f.hist = Array.isArray(st.hist) ? st.hist.filter(h => h && typeof h === "object") : [];
+  for (const k of DT_SLOTS) f.tot[k] = st.tot && +st.tot[k] > 0 ? Math.floor(+st.tot[k]) : 0;
+  if (st.dn && typeof st.dn === "object") for (const [d, n] of Object.entries(st.dn)) if (DT_DAY_RE.test(d) && +n > 0) f.dn[d] = Math.floor(+n);
+  f.prevD = DT_TYPES[st.prevD] ? st.prevD : null;
+  return f;
+}
+function dtSave(st) { localStorage.setItem(DT_KEY, JSON.stringify(st)); }
+function dtEmit() {
+  try { window.dispatchEvent(new CustomEvent("dtchange")); } catch (e) { /* стенд без CustomEvent (loadtest) — UI підписки нема */ }
+}
+// Поріг перетнуто → ✓ у день перетину. → true, якщо позначено
+function dtMark(s, c) {
+  if (s.done || dtProgress(s, c) < s.n) return false;
+  s.done = dtCrossDay(s, c);
+  return true;
+}
+// Закрити слот: res = "done" | "expired" | "cancelled". Запис в історію; виконане — у лічильники tot і dn (день виконання).
+function dtClose(st, slot, c, res) {
+  const s = st.slots[slot];
+  // прогрес виконаного — на день виконання (робота після ✓ до наступного завдання не домальовується)
+  const h = { s: slot, t: s.t, n: s.n, from: s.from, to: s.to, st: res, p: dtProgress(res === "done" ? Object.assign({}, s, { to: s.done }) : s, c) };
+  if (res === "done") {
+    h.done = s.done;
+    st.tot[slot]++;
+    st.dn[s.done] = (st.dn[s.done] || 0) + 1;
+  }
+  st.hist.push(h);
+  if (st.hist.length > DT_HIST_MAX) st.hist = st.hist.slice(-DT_HIST_MAX);
+  if (slot === "d") st.prevD = s.t;
+  delete st.slots[slot];
+}
+// b0 довгого слота = заняття дня появи ДО завдання. Якщо того ж дня «−» опустив лічильник нижче b0 (виправлення
+// помилкового «+», зробленого ще до завдання), b0 опускається слідом — інакше дефіцит з'їдав би наступну реальну
+// роботу (b0 2, «−» → 1, «+» → 2: прогрес лишався б 0 замість 1).
+function dtB0Fix(s, c) {
+  if (s.from !== c.today || !s.b0) return false;
+  const v = dtVal(s.t, s.from, c);
+  if (v >= s.b0) return false;
+  s.b0 = v;
+  return true;
+}
+// Ідемпотентна генерація/перевірка: при завантаженні, у renderThermo (після кожного «+»/«−»), у кінці гри й походу,
+// після імпорту, на visibilitychange (вкладка, відкрита через північ).
+// Новий день: ✓ і прострочені, чий термін (to) минув, — в історію, неможливий LingoHut — знято; порожні слоти — заповнити;
+// далі для кожного слота: поріг перетнуто → ✓, ✓ СЬОГОДНІ впало нижче N → знову не виконане.
+function dtEnsure() {
+  if (!_dtBoot) return null;
+  const c = dtCtx(todayKey()), st = dtLoad();
+  let ch = false;
+  const rolled = !!st.day && st.day < c.today;   // перехід з відомого попереднього дня (не холодний старт)
+  if (st.day !== c.today) {
+    for (const slot of DT_SLOTS) {
+      const s = st.slots[slot];
+      if (!s) continue;
+      dtMark(s, c);   // поріг перетнуто, а ensure того дня не кликався (вкладка над північчю) — ✓ у день перетину
+      // v3.1: виконане (заморожене з дня виконання) висить ✓ до кінця терміну; нове — наступного дня після to
+      if (s.done && s.to < c.today) dtClose(st, slot, c, "done");
+      else if (!s.done && s.to < c.today) dtClose(st, slot, c, "expired");
+      // N став недосяжним (LingoHut: уроків лишилось менше, ніж бракує) — знімаємо без штрафу, нове — сьогодні
+      else if (!s.done && s.t === "lh" && c.lhLeft() < s.n - dtProgress(s, c)) dtClose(st, slot, c, "cancelled");
+    }
+    st.day = c.today;
+    ch = true;
+  }
+  for (const slot of ["m", "w", "d"]) {
+    if (st.slots[slot]) continue;
+    const s = dtGen(slot, st, c, rolled);
+    if (s) { st.slots[slot] = s; ch = true; }
+  }
+  for (const slot of DT_SLOTS) {
+    const s = st.slots[slot];
+    if (!s) continue;
+    if (dtB0Fix(s, c)) ch = true;
+    if (s.done === c.today) { if (dtProgress(s, c) < s.n) { s.done = null; ch = true; } }   // «−» того ж дня — відкат ✓
+    else if (dtMark(s, c)) ch = true;
+  }
+  if (!ch) return st;
+  dtSave(st);
+  dtEmit();
+  return st;
+}
+// Подання слота для UI: «(p/n) назва», смужка pct, ⌛ daysLeft (0 — до 23:59), ok/done — ✓ і день виконання
+function dtView(slot, s, c) {
+  // ✓ минулого дня (тижневе/місячне висить до кінця терміну) — прогрес заморожений на день виконання, як в історії:
+  // робота після ✓ його не домальовує. ✓ сьогодні — живий (видно перевиконання, «−» може зняти ✓).
+  const p = dtProgress(s.done && s.done < c.today ? Object.assign({}, s, { to: s.done }) : s, c);
+  return {
+    slot, t: s.t, icon: DT_TYPES[s.t].icon, name: dtName(s.t, s.n), n: s.n, p,
+    pct: Math.min(1, p / s.n), from: s.from, to: s.to, daysLeft: dayDiff(s.to, c.today), ok: !!s.done, done: s.done
+  };
+}
+function dtProgressView(slot) {
+  const st = dtEnsure() || dtLoad(), c = dtCtx(todayKey()), out = {};
+  for (const k of DT_SLOTS) out[k] = st.slots[k] ? dtView(k, st.slots[k], c) : null;
+  return slot ? out[slot] : out;
+}
+// Виконано по днях {день: N} — закриті (dn) + живі ✓ (для «Прогресу по днях»)
+function dtByDay(st) {
+  st = st || dtEnsure() || dtLoad();
+  const o = Object.assign({}, st.dn);
+  for (const k of DT_SLOTS) { const s = st.slots[k]; if (s && s.done) o[s.done] = (o[s.done] || 0) + 1; }
+  return o;
+}
+// «Загальна статистика» → «📜 Завдання дня»: виконано денних · тижневих · місячних (закриті + живі ✓), today — за сьогодні
+function dtStats(st) {
+  st = st || dtEnsure() || dtLoad();   // st — уже прочитаний стан (UI статистики: без ensure, лише показ)
+  const T = Object.assign({}, st.tot);
+  for (const k of DT_SLOTS) { const s = st.slots[k]; if (s && s.done) T[k]++; }
+  return { d: T.d, w: T.w, m: T.m, total: T.d + T.w + T.m, today: dtByDay(st)[todayKey()] || 0 };
+}
+window.DT = { ensure: dtEnsure, state: dtLoad, view: dtProgressView, progress: dtProgressView, stats: dtStats, byDay: dtByDay,
+              types: DT_TYPES, len: DT_SLOT_LEN, KEY: DT_KEY };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) dtEnsure(); });
+// Друга вкладка змінила стан (✓ / новий день) — повідомити UI цієї вкладки (dtchange), щоб перемалював рядки завдань
+window.addEventListener("storage", e => { if (e.key === DT_KEY) dtEmit(); });
+
+// ── 📜 ЗАВДАННЯ ДНЯ — UI (05.12.2026, крок 1 редизайну: у ПОТОЧНОМУ стилі меню) ───────────────────────────────────
+// Три компактні рядки в меню (#dt-panel, під блоком героя): іконка, «(p/n) назва» (відмінок за числом — dtName),
+// ⌛ «до 23:59» / «ще N дн.», штамп слота, смужка; ✓ — коли рушій сам поставив done. Ні кнопок, ні XP (spec v3).
+// Перемальовується: renderThermo() (кожен «+»/«−», повернення в меню, кінець гри/походу), подія dtchange (✓ / новий
+// день / друга вкладка) і таймер півночі (вкладка, відкрита через 00:00, щохвилини звіряє todayKey()).
+// Сам рендер стан НЕ змінює (dtLoad, без ensure): ensure кличуть renderThermo / таймер / visibilitychange.
+const DT_SLOT_UI = {
+  d: { cls: "dt-d", stamp: "Сьогодні", name: "Денне" },
+  w: { cls: "dt-w", stamp: "Тижневе", name: "Тижневе" },
+  m: { cls: "dt-m", stamp: "Місячне", name: "Місячне" }
+};
+let _dtUiDay = null;   // день, на який намальовано панель (для таймера півночі)
+function dtDm(d) { return d.slice(8, 10) + "." + d.slice(5, 7); }
+function dtRowHtml(k, v) {
+  const u = DT_SLOT_UI[k];
+  const left = v.ok ? "✓ виконано" : v.daysLeft <= 0 ? "⌛ до 23:59" : "ще " + v.daysLeft + " дн.";
+  const next = v.daysLeft <= 0 ? "завтра" : "з " + dtDm(dtAddDays(v.to, 1));   // v3.1: нове — наступного дня після to
+  const tip = v.ok
+    ? u.name + " завдання ✓ виконано " + dtDm(v.done) + " · нове завдання цього слота — " + next
+    : u.name + " завдання · " + (k === "d" ? "до кінця доби" : dtDm(v.from) + " – " + dtDm(v.to)) + " · прогрес " + v.p + " з " + v.n +
+      (k === "d" ? "" : " · не встигнеш — нове " + next + ", без штрафу");
+  return [
+    '<div class="dt-row ', u.cls, v.ok ? " ok" : "", '" role="listitem" data-slot="', k, '" title="', tip, '">',
+    '<span class="dt-ic t-', v.t, '">', v.icon, '</span>',
+    '<span class="dt-t"><b>(', v.p, '/', v.n, ')</b> ', v.name, '</span>',
+    '<span class="dt-left">', left, '</span>',
+    '<span class="dt-stamp">', u.stamp, '</span>',
+    '<i class="dt-bar"><i style="width:', Math.round(v.pct * 100), '%"></i></i>',
+    '</div>'
+  ].join("");
+}
+function renderDailyTasks() {
+  const panel = document.getElementById("dt-panel"), box = document.getElementById("dt-rows");
+  if (!panel || !box) return;
+  const today = todayKey(), st = dtLoad();
+  if (st.day !== today) return;   // стан ще вчорашній (до завантаження / над північчю до ensure) — чекаємо dtchange
+  const c = dtCtx(today), rows = [];
+  let ok = 0;
+  for (const k of DT_SLOTS) {
+    const s = st.slots[k];
+    if (!s) continue;
+    const v = dtView(k, s, c);
+    if (v.ok) ok++;
+    rows.push(dtRowHtml(k, v));
+  }
+  box.innerHTML = rows.join("");
+  const cnt = document.getElementById("dt-count");
+  cnt.textContent = rows.length ? "· " + ok + "/" + rows.length + " виконано" : "";
+  cnt.classList.toggle("all", rows.length > 0 && ok === rows.length);
+  panel.classList.toggle("hidden", !rows.length);
+  _dtUiDay = today;
+}
+// Новий стан завдань (✓ / відкат / новий день / друга вкладка) → рядки меню і «Загальна статистика»
+window.addEventListener("dtchange", () => { renderDailyTasks(); renderLbTotals(); });
+// Вкладка відкрита через північ: раз на хвилину — чи не змінився день (ensure сам закриє/видасть завдання і кине dtchange)
+setInterval(() => { if (_dtBoot && todayKey() !== _dtUiDay) { dtEnsure(); renderDailyTasks(); } }, 60000);
+// «Загальна статистика» → 📜 одна плашка: денних · тижневих · місячних · усього (виконані; закриті + живі ✓, без подвоєння)
+function dtStatRowHtml() {
+  const s = dtStats(dtLoad());
+  const cell = (n, cap, col) => '<span class="lb-trio-c"><b' + (col ? ' style="color:' + col + '"' : '') + '>' + n + '</b><small>' + cap + '</small></span>';
+  return [
+    '<div class="lb-stat-row lb-trio lb-dt" title="📜 Завдання дня — скільки виконано: денних · тижневих · місячних · усього. ',
+    'Виконане рахується раз — у день, коли досягнуто мети">',
+    '<span class="lb-dt-lg">📜 Завдання дня</span>',
+    '<span class="lb-stat-ic">📜</span>',
+    cell(s.d, "денних", "#ffb37a"), cell(s.w, "тижневих", "#a9c8ff"), cell(s.m, "місячних", "#d4b8ff"), cell(s.total, "усього", "#ffd166"),
+    '</div>'
+  ].join("");
+}
+
+// ── ⚙ РЕГУЛЯТОРИ ПОХОДУ — UI (05.12.2026, spec v2: 6 повзунків; рушій — window.QT вище) ─────────────────────────
+// Тонка смужка «⚙ Регулятори походу» під Походом (#qt-open: «стандартні» або що змінено) → модалка #qt-modal:
+// − / + і повзунок на кожен регулятор, «≈ за похід», «↺ стандартні», «Прогноз точності». Зберігається одразу (QT.set),
+// діє з НАСТУПНОГО походу (модалка відкривається лише з меню). balanceModel (qtBal) важкий — рахується раз при відкритті,
+// під час руху повзунків перераховується лише формула прогнозу (QT.forecast(tune, кеш)).
+const QT_UI = [
+  { k: "phrase",   ic: "💬", name: "Фрази",      col: "#f78fb3", pct: true, max: 30, step: 1,   d: "шанс фрази замість монстра" },
+  { k: "newN",     ic: "●",  name: "Нові слова", col: "#ffa94d", max: 8,  step: 1,   d: "нових слів у черзі на кожні 30" },
+  { k: "kMax",     ic: "✓",  name: "«Знаю»",     col: "#7be07b", max: 12, step: 1,   d: "" },
+  { k: "extraMul", ic: "⭐", name: "Екстра",     col: "#ffd166", max: 3,  step: 0.5, d: "слова з рівнів поза набором · лише «Рівні CEFR»" },
+  { k: "duo",      ic: "🦉", name: "Duolingo",   col: "#7fdd40", pct: true, max: 10, step: 0.5, d: "шанс на паузі · після 10 монстрів" },
+  { k: "lh",       ic: "📚", name: "LingoHut",   col: "#87b4ff", pct: true, max: 10, step: 0.1, d: "шанс на паузі · після 15 монстрів · 🦉 + 📚 ≤ 20 %" }
+];
+const qtModal = document.getElementById("qt-modal");
+let _qtBal = null, _qtRaf = 0;
+function qtNum(x) { return String(Math.round(x * 10) / 10).replace(".", ","); }
+function qtFmt(u, v) {
+  if (u.pct) return qtNum(v * 100) + " %";
+  if (u.k === "newN") return v + " на 30";
+  if (u.k === "kMax") return v ? "до " + v : "0";
+  return "×" + qtNum(v);
+}
+function qtSumHtml() {
+  const t = questTune(), ch = QT_UI.filter(u => t[u.k] !== QT_DEF[u.k]).map(u => u.ic + " " + qtFmt(u, t[u.k]));
+  const el = document.getElementById("qt-sum");
+  el.textContent = (ch.length ? ch.join(" · ") : "стандартні") + " ▸";
+  el.classList.toggle("on", ch.length > 0);
+}
+function qtBuild() {
+  document.getElementById("qt-grid").innerHTML = QT_UI.map(u => [
+    '<div class="qt-c" data-k="', u.k, '" style="--qc:', u.col, '">',
+    '<div class="qt-c-h"><span style="color:', u.col, '">', u.ic, '</span><b>', u.name, '</b><span class="qt-c-v"></span></div>',
+    '<div class="qt-c-d"></div>',
+    '<div class="qt-c-s"><button type="button" data-d="-1" aria-label="менше">−</button>',
+    '<input type="range" min="0" max="', u.max, '" step="', u.step, '" aria-label="', u.name.replace(/[«»]/g, ""), '">',
+    '<button type="button" data-d="1" aria-label="більше">+</button></div>',
+    '<div class="qt-c-f"><span>типово ', qtFmt(u, QT_DEF[u.k]), '</span><b>—</b></div>',
+    '</div>'
+  ].join("")).join("");
+}
+// Значення повзунка (у відсотках для шансів) ↔ значення регулятора
+const qtToUi = (u, v) => u.pct ? Math.round(v * 1000) / 10 : v;
+const qtFromUi = (u, x) => u.pct ? x / 100 : x;
+function qtRender() {
+  const t = questTune(), cefr = trainSet === "cefr";
+  let lhLeft = true;
+  try { lhLeft = lhNextLesson() !== null; } catch (e) { lhLeft = true; }   // ⚠️ не порожній catch: без LingoHut-даних — вважаємо, що уроки є
+  for (const u of QT_UI) {
+    const el = qtModal.querySelector('.qt-c[data-k="' + u.k + '"]');
+    if (!el) continue;
+    el.querySelector(".qt-c-v").textContent = qtFmt(u, t[u.k]);
+    const r = el.querySelector("input"), x = qtToUi(u, t[u.k]);
+    if (+r.value !== x) r.value = x;
+    let d = u.d, off = false;
+    if (u.k === "kMax") d = t.kMax ? "авто " + Math.min(BAL_K[0], t.kMax) + "–" + t.kMax + " у черзі з 30" : "«Знаю» не стають у чергу";
+    if (u.k === "extraMul" && !cefr) { d = "діє лише з набором «Рівні CEFR»"; off = true; }
+    if (u.k === "lh" && !lhLeft) { d = "усі " + LH_TOTAL + " уроків пройдено"; off = true; }
+    el.querySelector(".qt-c-d").textContent = d;
+    el.classList.toggle("off", off);
+  }
+  qtSumHtml();
+  cancelAnimationFrame(_qtRaf);
+  _qtRaf = requestAnimationFrame(qtRenderForecast);
+}
+function qtRenderForecast() {
+  const t = questTune();
+  let f = null;
+  try { f = questAccForecast(t, _qtBal); } catch (e) { console.warn("прогноз точності:", e); }
+  const box = document.getElementById("qt-pred");
+  if (!f) { box.innerHTML = '<div class="qt-pred-p">Прогноз зараз недоступний.</div>'; return; }
+  const per = f.perQuest, W = per ? (1 - t.phrase) * per.M : null, sh = f.share;
+  const q = { phrase: per && per.phrases, newN: W != null ? sh.N * W : null, kMax: W != null ? sh.K * W : null,
+              extraMul: W != null ? sh.X * W : null, duo: per && per.duo, lh: per && per.lh };
+  for (const u of QT_UI) {
+    const b = qtModal.querySelector('.qt-c[data-k="' + u.k + '"] .qt-c-f b');
+    if (b) b.textContent = q[u.k] == null ? "—" : "≈ " + qtNum(q[u.k]) + " за похід";
+  }
+  const cat = (col, ic, name, acc, n) => '<span style="color:' + col + '">' + ic + ' ' + name + ' <b>' + acc + ' %</b>' + (n == null ? "" : ' <i>≈ ' + qtNum(n) + '</i>') + '</span>';
+  const L = W != null ? sh.L * W : null;
+  const bar = [["#ffa94d", sh.N], ["#87b4ff", sh.L], ["#7be07b", sh.K], ["#e9c46a", sh.X]]
+    .filter(x => x[1] > 0).map(x => '<i style="flex:' + Math.round(x[1] * 1000) + ';background:' + x[0] + '"></i>').join("");
+  const note = f.low ? "мало даних · " + f.total + " " + plural(f.total, "бій", "бої", "боїв")
+    : "за останні " + f.total + " " + plural(f.total, "бій", "бої", "боїв");
+  box.innerHTML = [
+    '<div class="qt-pred-top"><span class="qt-pred-lab">Прогноз точності</span>',
+    '<span class="qt-pred-big">≈ ', f.pct, ' %', f.ci != null ? '<small>(±' + f.ci + ')</small>' : '', '</span>',
+    '<span class="qt-pred-note">', note, '</span></div>',
+    '<div class="qt-pred-cats">',
+    cat("#ffa94d", "●", "нові", f.acc.N, q.newN), cat("#87b4ff", "↗", "«Вивчаю»", f.acc.L, L), cat("#7be07b", "✓", "«Знаю»", f.acc.K, q.kMax),
+    sh.X > 0 ? cat("#e9c46a", "⭐", "екстра (як нові)", f.acc.N, q.extraMul) : "",
+    '</div>',
+    '<div class="qt-pbar">', bar, '</div>',
+    '<div class="qt-pred-p">',
+    per ? '≈ за похід — з медіани останніх 10 походів (≈ ' + per.M + ' зустрічей, з них ≈ ' + qtNum(per.phrases) + ' фраз — у точність не входять).'
+        : '≈ за похід з\'явиться після першого походу.',
+    f.pooled && !f.low ? ' Нові й «Вивчаю» поки рахуються спільно — мало підписаних боїв.' : '',
+    '</div>'
+  ].join("");
+}
+function qtSet(k, v) { questTuneSet({ [k]: v }); qtRender(); }
+function openQt() {
+  if (!qtModal.querySelector(".qt-c")) qtBuild();
+  try { _qtBal = qtBal(); } catch (e) { _qtBal = null; console.warn("регулятори: balanceModel", e); }   // важке — раз на відкриття
+  qtRender();
+  qtModal.classList.remove("hidden");
+  document.getElementById("qt-done").focus({ preventScroll: true });   // Enter = «Готово»; Tab — по регуляторах
+}
+function closeQt() { qtModal.classList.add("hidden"); qtSumHtml(); }
+document.getElementById("qt-open").addEventListener("click", openQt);
+document.getElementById("qt-close").addEventListener("click", closeQt);
+document.getElementById("qt-done").addEventListener("click", closeQt);
+document.getElementById("qt-reset").addEventListener("click", () => { questTuneReset(); qtRender(); });
+qtModal.addEventListener("click", e => { if (e.target === qtModal) closeQt(); });
+qtModal.addEventListener("input", e => {
+  const c = e.target.closest(".qt-c"), u = c && QT_UI.find(x => x.k === c.dataset.k);
+  if (u && e.target.type === "range") qtSet(u.k, qtFromUi(u, +e.target.value));
+});
+qtModal.addEventListener("click", e => {
+  const b = e.target.closest("button[data-d]"), c = b && b.closest(".qt-c"), u = c && QT_UI.find(x => x.k === c.dataset.k);
+  if (!u) return;
+  const x = qtToUi(u, questTune()[u.k]) + (+b.dataset.d) * u.step;
+  qtSet(u.k, qtFromUi(u, Math.round(Math.max(0, Math.min(u.max, x)) / u.step) * u.step));
+});
+// capture: поки модалка відкрита, Enter не стартує похід, Tab не гортає вкладки лідерборда, Shift — періоди
+document.addEventListener("keydown", e => {
+  if (qtModal.classList.contains("hidden")) return;
+  e.stopPropagation();
+  if (e.key === "Escape") { e.preventDefault(); closeQt(); }
+  else if (e.key === "Enter" && !(e.target.closest && e.target.closest("#qt-modal button"))) { e.preventDefault(); closeQt(); }
+}, true);
+qtSumHtml();
 
 // ── ACHIEVEMENTS ──────────────────────────────────────────────────────────────
 // 11 досягнень × 5 ліг (11-те — «Пунктів за місяць», monthly:true: лічильник скидається
@@ -11485,6 +12298,9 @@ if (!localStorage.getItem("oxford_xp_formula_v19")) {
     localStorage.setItem("oxford_xp_formula_v19", "1");
   } catch(e) {}
 }
+// 📜 завдання дня — наприкінці завантаження, ПІСЛЯ міграцій (журнали, з яких рахується прогрес, уже в сталому вигляді)
+_dtBoot = true;
+dtEnsure();
 renderXpBar();
 updateBackupLabel();
 autoBackup();
@@ -13082,7 +13898,7 @@ function qDirFor(idx) {
   return Q.dir;
 }
 function qNextIdx() {
-  const ex = extraPick(Q.extra, Q.recent);           // ⭐ екстра-слово з рівня поза вибором (сесія 64)
+  const ex = extraPick(Q.extra, Q.recent, questTune().extraMul);   // ⭐ екстра-слово з рівня поза вибором (сесія 64); ×регулятор
   Q.extraL = ex ? ex.L : null;
   if (ex) { Q.recent.push(ex.idx); if (Q.recent.length > 12) Q.recent.shift(); return ex.idx; }
   for (let guard = 0; guard < 200; guard++) {
@@ -13351,7 +14167,9 @@ function qWalk() {
 // Усі уроки LingoHut пройдено → лишається тільки Duolingo зі своїми 3%.
 // 💬 фраза 13% → 15% (29.11.2026, за запитом: з повторами й перевірками фраз стало більше). Раніше 8% → 13% (23.11.2026, за запитом «щоб фрази закінчились синхронно з грою»; компроміс: ≈2/3 із 2054 фраз
 // до кінця словника, монстрів-слів ≈ −5%). 19% закрило б усі в одному напрямку, але −12% слів — відхилено.
-const QUEST_CHANCE = window.__QUEST_CHANCE || { phrase: 0.15, duo: 0.03, lh: 0.018 };   // тести підставляють свої (addInitScript)
+// 🎛 (05.12.2026) шанси тепер — регулятори походу (questTune, QT_DEF: 15 % / 3 % / 1,8 %), читаються через qChance(k).
+// QUEST_CHANCE лишився ЛИШЕ як тестове перевизначення: той самий об'єкт, що window.__QUEST_CHANCE (тести мутують його).
+const QUEST_CHANCE = window.__QUEST_CHANCE || null;   // тести підставляють свої (addInitScript)
 function qPhraseStart() {
   const seen = Q.phrases || (Q.phrases = new Set());
   // 💬 (29.11.2026) напрямок — за станом фрази, не 50/50: нова й «вчу» — US→UA, перевірки «Знаю» — UA→US (див. exprQuestPick)
@@ -13420,7 +14238,7 @@ function qLhNext() { return lhNextLesson(); }
 // QUEST_SIDE_MIN.lh (15). Імовірності ті самі: випав квест раніше строку — цієї паузи просто без квесту.
 const QUEST_SIDE_MIN = window.__QUEST_SIDE_MIN || { duo: 10, lh: 15 };   // тести підставляють свої (addInitScript)
 function qSideRoll() {
-  const r = Math.random(), d = QUEST_CHANCE.duo || 0, l = QUEST_CHANCE.lh || 0, n = Q && Q.mlog ? Q.mlog.length : 0;
+  const r = Math.random(), d = qChance("duo"), l = qChance("lh"), n = Q && Q.mlog ? Q.mlog.length : 0;   // 🎛 регулятори
   return r < d ? (n >= QUEST_SIDE_MIN.duo ? "duo" : null) : r < d + l && n >= QUEST_SIDE_MIN.lh && qLhNext() ? "lh" : null;
 }
 function qSideOffer(kind) {
@@ -13514,7 +14332,7 @@ function qKcFeed(kc) {
 }
 function qFight(noPhrase) {
   if (!Q || Q.stage !== "road") return;
-  if (noPhrase !== true && Math.random() < QUEST_CHANCE.phrase && qPhraseStart()) return;   // 💬 13% — фраза замість монстра
+  if (noPhrase !== true && Math.random() < qChance("phrase") && qPhraseStart()) return;   // 💬 15% (регулятор) — фраза замість монстра
   const idx = qNextIdx(), en = qEnTask(idx), dir = en ? en.task : qDirFor(idx);
   Q.side = Math.random() < 0.5 ? "left" : "right";
   // 📝 англійське завдання: глобали гри — як у режимі en-cloze (isCorrect приймає en + enAlt картки)
