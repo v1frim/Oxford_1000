@@ -196,8 +196,8 @@ function seedProfile() {
   const n1 = await p2.evaluate(() => ({ day: DT.state().day, r: [...document.querySelectorAll("#dt-rows .dt-row")].map(e => e.dataset.slot + (e.classList.contains("ok") ? "✓" : "") + " " + e.querySelector(".dt-left").textContent),
     head: document.getElementById("dt-count").innerText.replace(/\s+/g, " "), stat: document.querySelector("#lb-totals .lb-dt").innerText.replace(/\s+/g, " ") }));
   t("сб 23:58: денне ✓, тижневе «ще 1 дн.», місячне «ще 26 дн.»", J(n0) === J(["d✓ ✓ виконано", "w ще 1 дн.", "m ще 26 дн."]), J(n0));
-  t("нд 00:03 без дій користувача: новий день, нове денне (не ✓), тижневе — останній день «ще 23 год 57 хв», місячне «ще 25 дн.»; відлік іде без дій",
-    n1.day === "2026-12-06" && /^d ще 23 год 5\d хв$/.test(n1.r[0]) && /^w ще 23 год 5\d хв$/.test(n1.r[1]) && n1.r[2] === "m ще 25 дн." && /0\/3 виконано/.test(n1.head), J(n1));
+  t("нд 00:03 без дій користувача: новий день, нове денне (не ✓), тижневе — останній день «ще 23 год», місячне «ще 25 дн.»; відлік іде без дій",
+    n1.day === "2026-12-06" && n1.r[0] === "d ще 23 год" && n1.r[1] === "w ще 23 год" && n1.r[2] === "m ще 25 дн." && /0\/3 виконано/.test(n1.head), J(n1));
   t("учорашнє денне ✓ — у статистиці раз (32 денних, 37 усього)", /32 денних/.test(n1.stat) && /37 усього/.test(n1.stat), n1.stat);
   await p2.close();
 
