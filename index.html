@@ -12169,14 +12169,18 @@ const DT_SLOT_UI = {
 };
 let _dtUiDay = null;   // день, на який намальовано панель (для таймера півночі)
 function dtDm(d) { return d.slice(8, 10) + "." + d.slice(5, 7); }
-// «31 груд.» — число + скорочений місяць у родовому (як CLDR uk)
-const DT_MON_SHORT = ["січ.", "лют.", "бер.", "квіт.", "трав.", "черв.", "лип.", "серп.", "вер.", "жовт.", "лист.", "груд."];
-function dtDayMon(d) { return +d.slice(8, 10) + " " + DT_MON_SHORT[+d.slice(5, 7) - 1]; }
-// Скільки лишилось: останній день періоду — «⌛ до 23:59»; тижневе — «до неділі»; місячне — «до 31 груд.» (календар)
-function dtLeftText(k, v) {
+// Скільки лишилось до кінця періоду (місцева північ після дня to): «ще 26 дн.» · «ще 1 дн. 6 год» · «ще 6 год 12 хв» · «ще 25 хв».
+// 05.12.2026, власник: «краще пиши скільки ще залишилося днів чи годин, чи хвилин» — замість «до неділі» / «до 31 груд.» / «до 23:59».
+// now — для тестів; панель у меню перемальовується раз на хвилину (таймер нижче).
+function dtLeftText(k, v, now) {
   if (v.ok) return "✓ виконано";
-  if (v.daysLeft <= 0) return "⌛ до 23:59";
-  return k === "w" ? "до неділі" : k === "m" ? "до " + dtDayMon(v.to) : "ще " + v.daysLeft + " дн.";
+  const end = new Date(+v.to.slice(0, 4), +v.to.slice(5, 7) - 1, +v.to.slice(8, 10) + 1);   // конструктор — місцевий час, перехід годинника врахований
+  const min = Math.max(1, Math.ceil((end - (now == null ? Date.now() : now)) / 60000));
+  if (min < 60) return "ще " + min + " хв";
+  const h = Math.floor(min / 60), m = min % 60;
+  if (h < 24) return "ще " + h + " год" + (m ? " " + m + " хв" : "");
+  const d = Math.floor(h / 24), hh = h % 24;
+  return "ще " + d + " дн." + (d < 2 && hh ? " " + hh + " год" : "");
 }
 function dtRowHtml(k, v) {
   const u = DT_SLOT_UI[k];
@@ -12223,8 +12227,14 @@ function renderDailyTasks() {
 }
 // Новий стан завдань (✓ / відкат / новий день / друга вкладка) → рядки меню і «Загальна статистика»
 window.addEventListener("dtchange", () => { renderDailyTasks(); renderLbTotals(); });
-// Вкладка відкрита через північ: раз на хвилину — чи не змінився день (ensure сам закриє/видасть завдання і кине dtchange)
-setInterval(() => { if (_dtBoot && todayKey() !== _dtUiDay) { dtEnsure(); renderDailyTasks(); } }, 60000);
+// Раз на хвилину: вкладка через північ — ensure (сам закриє/видасть завдання і кине dtchange);
+// у меню — перемалювати «ще N год M хв» (зворотний відлік, 05.12.2026)
+setInterval(() => {
+  if (!_dtBoot) return;
+  const rolled = todayKey() !== _dtUiDay;
+  if (rolled) dtEnsure();
+  if (rolled || document.body.classList.contains("menu-on")) renderDailyTasks();
+}, 60000);
 // «Загальна статистика» → 📜 одна плашка: денних · тижневих · місячних · усього (виконані; закриті + живі ✓, без подвоєння)
 function dtStatRowHtml() {
   const s = dtStats(dtLoad());

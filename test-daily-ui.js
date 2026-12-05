@@ -79,8 +79,8 @@ function seedProfile() {
   t("заголовок: «📜 Завдання дня · 1/3 виконано»", r0.head === "📜 Завдання дня · 1/3 виконано", r0.head);
   t("штампи: СЬОГОДНІ / ТИЖНЕВЕ / МІСЯЧНЕ", J(r0.r.map(x => x.stamp)) === '["СЬОГОДНІ","ТИЖНЕВЕ","МІСЯЧНЕ"]', J(r0.r.map(x => x.stamp)));
   t("денне ✓: «(12/10) Пройди 10 фраз», «✓ виконано», смужка 100 %", r0.r[0].ok && r0.r[0].t === "(12/10) Пройди 10 фраз" && r0.r[0].left === "✓ виконано" && r0.r[0].bar === "100%", J(r0.r[0]));
-  t("тижневе: «(6/10) Переведи 10 слів у «Знаю»», «до неділі», 60 %", !r0.r[1].ok && r0.r[1].t === "(6/10) Переведи 10 слів у «Знаю»" && r0.r[1].left === "до неділі" && r0.r[1].bar === "60%", J(r0.r[1]));
-  t("місячне: «(6/20) 20 уроків Duolingo», «до 31 груд.»", !r0.r[2].ok && r0.r[2].t === "(6/20) 20 уроків Duolingo" && r0.r[2].left === "до 31 груд.", J(r0.r[2]));
+  t("тижневе: «(6/10) Переведи 10 слів у «Знаю»», відлік «ще …», 60 %", !r0.r[1].ok && r0.r[1].t === "(6/10) Переведи 10 слів у «Знаю»" && /^ще \d/.test(r0.r[1].left) && r0.r[1].bar === "60%", J(r0.r[1]));
+  t("місячне: «(6/20) 20 уроків Duolingo», відлік у днях", !r0.r[2].ok && r0.r[2].t === "(6/20) 20 уроків Duolingo" && /^ще \d+ дн\./.test(r0.r[2].left), J(r0.r[2]));
   const tip = await p.evaluate(() => [...document.querySelectorAll("#dt-rows .dt-row")].map(e => e.title));
   t("підказки: тижневе «03.12 – 06.12 … нове з 07.12», місячне «01.12 – 31.12 … нове з 01.01»",
     /03\.12 – 06\.12/.test(tip[1]) && /нове з 07\.12/.test(tip[1]) && /01\.12 – 31\.12/.test(tip[2]) && /нове з 01\.01/.test(tip[2]), J(tip));
@@ -107,7 +107,7 @@ function seedProfile() {
   t("«+ Duolingo» → місячне (7/20) одразу", r1.r[2].t === "(7/20) 20 уроків Duolingo", r1.r[2].t);
   await p.evaluate(() => { const l = loadExprXpLog(); l[todayKey()] = { r: 9, k: 1 }; saveExprXpLog(l); renderThermo(); });
   const r2 = await rows(), s2 = await p.evaluate(() => document.querySelector("#lb-totals .lb-dt").innerText.replace(/\s+/g, " "));
-  t("фраз стало 9 → денне вже не ✓, «⌛ до 23:59», заголовок 0/3", !r2.r[0].ok && r2.r[0].left === "⌛ до 23:59" && /0\/3 виконано/.test(r2.head), J([r2.head, r2.r[0]]));
+  t("фраз стало 9 → денне вже не ✓, відлік «ще …», заголовок 0/3", !r2.r[0].ok && /^ще \d+ (год|хв)/.test(r2.r[0].left) && /0\/3 виконано/.test(r2.head), J([r2.head, r2.r[0]]));
   t("«Загальна статистика» слідом (dtchange): денних 31, усього 36", /31 денних/.test(s2) && /36 усього/.test(s2), s2);
   await p.evaluate(() => { const l = loadExprXpLog(); l[todayKey()] = { r: 12, k: 1 }; saveExprXpLog(l); renderThermo(); });
   const r3 = await rows();
@@ -195,9 +195,9 @@ function seedProfile() {
   await p2.clock.runFor(5 * 60 * 1000);   // 00:03 наступного дня — без reload / visibilitychange / кліків
   const n1 = await p2.evaluate(() => ({ day: DT.state().day, r: [...document.querySelectorAll("#dt-rows .dt-row")].map(e => e.dataset.slot + (e.classList.contains("ok") ? "✓" : "") + " " + e.querySelector(".dt-left").textContent),
     head: document.getElementById("dt-count").innerText.replace(/\s+/g, " "), stat: document.querySelector("#lb-totals .lb-dt").innerText.replace(/\s+/g, " ") }));
-  t("сб 23:58: денне ✓, тижневе «до неділі», місячне «до 31 груд.»", J(n0) === J(["d✓ ✓ виконано", "w до неділі", "m до 31 груд."]), J(n0));
-  t("нд 00:03 без дій користувача: новий день, нове денне (не ✓), тижневе — останній день «⌛ до 23:59», місячне «до 31 груд.»",
-    n1.day === "2026-12-06" && /^d ⌛ до 23:59$/.test(n1.r[0]) && n1.r[1] === "w ⌛ до 23:59" && n1.r[2] === "m до 31 груд." && /0\/3 виконано/.test(n1.head), J(n1));
+  t("сб 23:58: денне ✓, тижневе «ще 1 дн.», місячне «ще 26 дн.»", J(n0) === J(["d✓ ✓ виконано", "w ще 1 дн.", "m ще 26 дн."]), J(n0));
+  t("нд 00:03 без дій користувача: новий день, нове денне (не ✓), тижневе — останній день «ще 23 год 57 хв», місячне «ще 25 дн.»; відлік іде без дій",
+    n1.day === "2026-12-06" && /^d ще 23 год 5\d хв$/.test(n1.r[0]) && /^w ще 23 год 5\d хв$/.test(n1.r[1]) && n1.r[2] === "m ще 25 дн." && /0\/3 виконано/.test(n1.head), J(n1));
   t("учорашнє денне ✓ — у статистиці раз (32 денних, 37 усього)", /32 денних/.test(n1.stat) && /37 усього/.test(n1.stat), n1.stat);
   await p2.close();
 
