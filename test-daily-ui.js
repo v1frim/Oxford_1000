@@ -11,8 +11,8 @@ function chromium(){ for (const t of [process.env.PW_CORE,"playwright-core"].fil
 function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d/.test(x));
   if(!d){console.log("⚠️  немає Chromium");process.exit(2);} return "/opt/pw-browsers/"+d+"/chrome-linux/chrome"; }
 
-// Реалістичний профіль — виконується в сторінці (функції гри доступні). Завдання: денне ✓ (12/10 фраз),
-// тижневе «Знаю» 6/10 (з 03.12), місячне Duolingo 11/20 (з 28.11).
+// Реалістичний профіль — виконується в сторінці (функції гри доступні). Завдання (календар: тиждень пн..нд, місяць 1..останнє):
+// денне ✓ (12/10 фраз), тижневе «Знаю» 6/10 (з'явилось у чт 03.12, до нд 06.12), місячне Duolingo 6/20 (з 01.12 до 31.12).
 function seedProfile() {
   const T = todayKey(), D = k => dtAddDays(T, -k);
   localStorage.clear();
@@ -45,10 +45,10 @@ function seedProfile() {
   localStorage.setItem(MASTERY_TRANS_KEY, JSON.stringify(tr)); localStorage.setItem(LH_KEY, JSON.stringify(lh));
   localStorage.setItem(QUEST_LOG_KEY, JSON.stringify(qlog)); localStorage.setItem(GAMES_LOG_KEY, JSON.stringify(glog));
   localStorage.setItem(XP_KEY, "49746");
-  const W0 = D(2), M0 = D(7);
+  const W0 = D(2), M0 = dtPeriodStart("m", T);
   localStorage.setItem(DT.KEY, JSON.stringify({ v: 2, day: T, prevD: "gpt", hist: [], tot: { d: 31, w: 4, m: 1 }, dn: {},
-    slots: { d: { t: "phr", n: 10, from: T, to: T, b0: 0, done: T }, w: { t: "know", n: 10, from: W0, to: dtAddDays(W0, 6), b0: 0, done: null },
-      m: { t: "duo", n: 20, from: M0, to: dtAddDays(M0, 29), b0: 0, done: null } } }));
+    slots: { d: { t: "phr", n: 10, from: T, to: T, b0: 0, done: T }, w: { t: "know", n: 10, from: W0, to: dtPeriodEnd("w", W0), b0: 0, done: null },
+      m: { t: "duo", n: 20, from: M0, to: dtPeriodEnd("m", M0), b0: 0, done: null } } }));
 }
 
 (async () => {
@@ -79,8 +79,11 @@ function seedProfile() {
   t("заголовок: «📜 Завдання дня · 1/3 виконано»", r0.head === "📜 Завдання дня · 1/3 виконано", r0.head);
   t("штампи: СЬОГОДНІ / ТИЖНЕВЕ / МІСЯЧНЕ", J(r0.r.map(x => x.stamp)) === '["СЬОГОДНІ","ТИЖНЕВЕ","МІСЯЧНЕ"]', J(r0.r.map(x => x.stamp)));
   t("денне ✓: «(12/10) Пройди 10 фраз», «✓ виконано», смужка 100 %", r0.r[0].ok && r0.r[0].t === "(12/10) Пройди 10 фраз" && r0.r[0].left === "✓ виконано" && r0.r[0].bar === "100%", J(r0.r[0]));
-  t("тижневе: «(6/10) Переведи 10 слів у «Знаю»», «ще 4 дн.», 60 %", !r0.r[1].ok && r0.r[1].t === "(6/10) Переведи 10 слів у «Знаю»" && r0.r[1].left === "ще 4 дн." && r0.r[1].bar === "60%", J(r0.r[1]));
-  t("місячне: «(11/20) 20 уроків Duolingo», «ще 22 дн.»", !r0.r[2].ok && r0.r[2].t === "(11/20) 20 уроків Duolingo" && r0.r[2].left === "ще 22 дн.", J(r0.r[2]));
+  t("тижневе: «(6/10) Переведи 10 слів у «Знаю»», «до неділі», 60 %", !r0.r[1].ok && r0.r[1].t === "(6/10) Переведи 10 слів у «Знаю»" && r0.r[1].left === "до неділі" && r0.r[1].bar === "60%", J(r0.r[1]));
+  t("місячне: «(6/20) 20 уроків Duolingo», «до 31 груд.»", !r0.r[2].ok && r0.r[2].t === "(6/20) 20 уроків Duolingo" && r0.r[2].left === "до 31 груд.", J(r0.r[2]));
+  const tip = await p.evaluate(() => [...document.querySelectorAll("#dt-rows .dt-row")].map(e => e.title));
+  t("підказки: тижневе «03.12 – 06.12 … нове з 07.12», місячне «01.12 – 31.12 … нове з 01.01»",
+    /03\.12 – 06\.12/.test(tip[1]) && /нове з 07\.12/.test(tip[1]) && /01\.12 – 31\.12/.test(tip[2]) && /нове з 01\.01/.test(tip[2]), J(tip));
   t("1920: картка завдання в два поверхи (≤ 56 px), без переповнення", r0.r.every(x => x.h <= 56 && !x.over), J(r0.r.map(x => [x.h, x.over])));
   const pos = await p.evaluate(() => { const g = s => { const r = document.querySelector(s).getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right }; };
     return { xp: g("#xp-section"), dt: g("#dt-panel"), quest: g("#quest-btn"), regs: g("#qt-box"), lb: g("#leaderboard") }; });
@@ -101,7 +104,7 @@ function seedProfile() {
   // ── 3. живе оновлення: «+»/«−» → рядок і ✓ без перезавантаження ──
   await p.evaluate(() => addDuoSession());
   const r1 = await rows();
-  t("«+ Duolingo» → місячне (12/20) одразу", r1.r[2].t === "(12/20) 20 уроків Duolingo", r1.r[2].t);
+  t("«+ Duolingo» → місячне (7/20) одразу", r1.r[2].t === "(7/20) 20 уроків Duolingo", r1.r[2].t);
   await p.evaluate(() => { const l = loadExprXpLog(); l[todayKey()] = { r: 9, k: 1 }; saveExprXpLog(l); renderThermo(); });
   const r2 = await rows(), s2 = await p.evaluate(() => document.querySelector("#lb-totals .lb-dt").innerText.replace(/\s+/g, " "));
   t("фраз стало 9 → денне вже не ✓, «⌛ до 23:59», заголовок 0/3", !r2.r[0].ok && r2.r[0].left === "⌛ до 23:59" && /0\/3 виконано/.test(r2.head), J([r2.head, r2.r[0]]));
@@ -192,9 +195,9 @@ function seedProfile() {
   await p2.clock.runFor(5 * 60 * 1000);   // 00:03 наступного дня — без reload / visibilitychange / кліків
   const n1 = await p2.evaluate(() => ({ day: DT.state().day, r: [...document.querySelectorAll("#dt-rows .dt-row")].map(e => e.dataset.slot + (e.classList.contains("ok") ? "✓" : "") + " " + e.querySelector(".dt-left").textContent),
     head: document.getElementById("dt-count").innerText.replace(/\s+/g, " "), stat: document.querySelector("#lb-totals .lb-dt").innerText.replace(/\s+/g, " ") }));
-  t("23:58: денне ✓, тижневе «ще 4 дн.», місячне «ще 22 дн.»", J(n0) === J(["d✓ ✓ виконано", "w ще 4 дн.", "m ще 22 дн."]), J(n0));
-  t("00:03 без дій користувача: новий день, нове денне (не ✓), тижневе «ще 3 дн.», місячне «ще 21 дн.»",
-    n1.day === "2026-12-06" && /^d ⌛ до 23:59$/.test(n1.r[0]) && n1.r[1] === "w ще 3 дн." && n1.r[2] === "m ще 21 дн." && /0\/3 виконано/.test(n1.head), J(n1));
+  t("сб 23:58: денне ✓, тижневе «до неділі», місячне «до 31 груд.»", J(n0) === J(["d✓ ✓ виконано", "w до неділі", "m до 31 груд."]), J(n0));
+  t("нд 00:03 без дій користувача: новий день, нове денне (не ✓), тижневе — останній день «⌛ до 23:59», місячне «до 31 груд.»",
+    n1.day === "2026-12-06" && /^d ⌛ до 23:59$/.test(n1.r[0]) && n1.r[1] === "w ⌛ до 23:59" && n1.r[2] === "m до 31 груд." && /0\/3 виконано/.test(n1.head), J(n1));
   t("учорашнє денне ✓ — у статистиці раз (32 денних, 37 усього)", /32 денних/.test(n1.stat) && /37 усього/.test(n1.stat), n1.stat);
   await p2.close();
 

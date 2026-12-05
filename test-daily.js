@@ -1,4 +1,6 @@
-// Тест «📜 Завдання дня» (spec v3 + v3.1: один поріг N, без нагороди, авто-✓; ✓ довгого висить до кінця терміну) + «🎛 Регулятори походу» (05.12.2026) — лише рушій (UI ще немає): window.DT / window.QT.
+// Тест «📜 Завдання дня» (spec v3 + v3.1: один поріг N, без нагороди, авто-✓; ✓ довгого висить до кінця терміну;
+// КАЛЕНДАР: тиждень пн..нд, місяць 1..останнє число, неповний період — N пропорційно, міграція ковзних вікон)
+// + «🎛 Регулятори походу» (05.12.2026) — рушій: window.DT / window.QT. 05.12.2026 — субота.
 // Час зафіксовано (page.clock), пояс — Київ: північ перевіряється за МІСЦЕВОЮ датою (00:30 Києва = 22:30 UTC «учора»).
 // Запуск: PW_CORE=$(dirname $(node -e 'console.log(require.resolve("playwright"))')) node test-daily.js
 const fs = require("fs"), path = require("path");
@@ -23,10 +25,12 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   // ── 1. генерація, ключі, API ──
   const g0 = await p.evaluate(() => { const s = DT.state(); return { v: s.v, day: s.day, today: todayKey(), types: ["d","w","m"].map(k => s.slots[k] && s.slots[k].t),
     w: s.slots.w, m: s.slots.m, d: s.slots.d, bk: BACKUP_KEYS.includes("oxford_daily_tasks_v1"), bkTune: BACKUP_KEYS.includes("oxford_quest_tune_v1"),
-    api: Object.keys(DT).sort(), st: DT.stats() }; });
+    api: Object.keys(DT).sort(), st: DT.stats(), fc: { w: DT_FC[s.slots.w.t].w[0], m: DT_FC[s.slots.m.t].m[0] } }; });
   t("при завантаженні згенеровано 3 слоти на сьогодні (стан v2)", g0.v === 2 && g0.day === "2026-12-05" && g0.today === "2026-12-05" && g0.types.every(Boolean), J(g0.types));
   t("типи в трьох слотах не повторюються", new Set(g0.types).size === 3, J(g0.types));
-  t("терміни: денне = доба, тижневе 7 днів, місячне 30", g0.d.to === "2026-12-05" && g0.w.to === "2026-12-11" && g0.m.to === "2027-01-03", g0.w.to + " " + g0.m.to);
+  t("терміни — календар: денне = доба, тижневе до неділі (06.12), місячне до 31.12", g0.d.to === "2026-12-05" && g0.w.to === "2026-12-06" && g0.m.to === "2026-12-31", g0.w.to + " " + g0.m.to);
+  t("холодний старт у суботу: тижневе / місячне — нижня межа слота (масштаб неповного періоду не опускає нижче DT_FC)",
+    g0.w.n === g0.fc.w && g0.m.n === g0.fc.m, J([g0.w, g0.m, g0.fc]));
   t("слоти без етапів/нагороди: {t, n, from, to, b0, done:null}", ["d","w","m"].every(k => J(Object.keys(g0[k]).sort()) === J(["b0","done","from","n","t","to"]) && g0[k].done === null), J(g0.d));
   t("ключ oxford_daily_tasks_v1 у BACKUP_KEYS, регулятори — СВІДОМО ні", g0.bk && !g0.bkTune);
   t("API window.DT: без claim / stageXp / medal / thr", J(g0.api) === J(["KEY","byDay","ensure","len","progress","state","stats","types","view"]), J(g0.api));
@@ -49,7 +53,7 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   });
   t("денне: «(0/10) Пройди 10 фраз», ⌛ до 23:59 (0 дн.), не виконане", setup.v.d.p === 0 && setup.v.d.n === 10 && setup.v.d.name === "Пройди 10 фраз" && setup.v.d.daysLeft === 0
     && !setup.v.d.ok && setup.v.d.done === null && setup.v.d.icon === "💬" && setup.v.d.pct === 0, J(setup.v.d));
-  t("тижневе: b0 = заняття до появи завдання (2 уроки Duolingo), ще 6 дн.; місячне — ще 29", setup.s.w.b0 === 2 && setup.s.w.t === "duo" && setup.v.w.daysLeft === 6 && setup.v.m.daysLeft === 29, J(setup.s.w));
+  t("тижневе: b0 = заняття до появи завдання (2 уроки Duolingo), до неділі — 1 дн.; місячне — 26 (до 31.12)", setup.s.w.b0 === 2 && setup.s.w.t === "duo" && setup.v.w.daysLeft === 1 && setup.v.m.daysLeft === 26, J(setup.s.w));
   const x0 = await XPS();
   const phr = n => p.evaluate(n => { const l = loadExprXpLog(); l[todayKey()] = { r: n, k: 0 }; saveExprXpLog(l); }, n);
   await phr(7);
@@ -112,17 +116,17 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
     localStorage.setItem(LB_DAYS_KEY, JSON.stringify(days)); const r = k in lbPlayDays(); delete days[k]; localStorage.setItem(LB_DAYS_KEY, JSON.stringify(days)); return r; });
   t("запис дня лише з kcPass (кинута гра) — не «ігровий день»", !lbk);
 
-  // ── 7. північ (Київ): денне ✓ — в історію (заморожене), нове денне; ✓ ТИЖНЕВЕ висить до кінця терміну (v3.1) ──
+  // ── 7. північ (Київ) на неділю 06.12: денне ✓ — в історію (заморожене), нове денне; ✓ ТИЖНЕВЕ висить до кінця тижня (v3.1) ──
   await at("2026-12-06T00:30:00+02:00");
   const r1 = await p.evaluate(() => { const utc = new Date().getUTCDate();
     DT.ensure(); const s = DT.state(); return { utc, today: todayKey(), s, st: DT.stats(), by: DT.byDay(), vw: DT.view("w") }; });
   const hd = r1.s.hist.find(h => h.s === "d"), hw = r1.s.hist.find(h => h.s === "w");
   t("00:30 Києва (UTC ще 5-те) — новий день 2026-12-06", r1.utc === 5 && r1.today === "2026-12-06" && r1.s.day === "2026-12-06", r1.today);
   t("денне 05.12 → історія done (05.12), нове денне з 06.12", hd && hd.st === "done" && hd.done === "2026-12-05" && hd.p === 10 && r1.s.slots.d.from === "2026-12-06" && !r1.s.slots.d.done, J(hd));
-  t("v3.1: виконане тижневе (05–11.12) лишається ✓ у слоті, в історію не йде, нового тижневого нема",
-    !hw && r1.s.slots.w.t === "duo" && r1.s.slots.w.from === "2026-12-05" && r1.s.slots.w.to === "2026-12-11" && r1.s.slots.w.done === "2026-12-05"
-    && r1.vw.ok && r1.vw.done === "2026-12-05" && r1.vw.daysLeft === 5, J([r1.s.slots.w, r1.vw]));
-  t("невиконане місячне живе далі (з 05.12 до 03.01)", r1.s.slots.m.from === "2026-12-05" && r1.s.slots.m.t === "gpt" && !r1.s.slots.m.done, J(r1.s.slots.m));
+  t("v3.1 + календар: виконане тижневе (05–06.12) у неділю лишається ✓ у слоті (⌛ 0 дн.), в історію не йде, нового тижневого нема",
+    !hw && r1.s.slots.w.t === "duo" && r1.s.slots.w.from === "2026-12-05" && r1.s.slots.w.to === "2026-12-06" && r1.s.slots.w.done === "2026-12-05"
+    && r1.vw.ok && r1.vw.done === "2026-12-05" && r1.vw.daysLeft === 0, J([r1.s.slots.w, r1.vw]));
+  t("невиконане місячне живе далі (з 05.12 до 31.12)", r1.s.slots.m.from === "2026-12-05" && r1.s.slots.m.to === "2026-12-31" && r1.s.slots.m.t === "gpt" && !r1.s.slots.m.done, J(r1.s.slots.m));
   t("нове денне — не вчорашній тип і не типи інших слотів (✓ тижневе теж займає свій тип)", !["phr", "duo", "gpt"].includes(r1.s.slots.d.t), r1.s.slots.d.t);
   t("лічильники: закриті tot {d1}, живе ✓ тижневе — в stats (w1, усього 2), byDay {05.12: 2}, сьогодні 0",
     J(r1.s.tot) === J({ d: 1, w: 0, m: 0 }) && J(r1.st) === J({ d: 1, w: 1, m: 0, total: 2, today: 0 }) && J(r1.by) === J({ "2026-12-05": 2 }), J([r1.s.tot, r1.st, r1.by]));
@@ -130,13 +134,24 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
     const a = localStorage.getItem(DT.KEY); renderThermo(); DT.ensure(); return { same: a === localStorage.getItem(DT.KEY), st: DT.stats(), w: DT.view("w").ok }; });
   t("виконане вчора заморожене: журнали 05.12 обнулено — ✓ тижневе на місці, лічильники ті самі", fz.same && fz.w && fz.st.total === 2, J(fz));
 
-  // ── 7b. v3.1: ✓ тижневе висить — дні 3…7 терміну (07–11.12) ✓ і рахується РАЗ; день 8 (12.12) — нове тижневе ──
-  // По дорозі (10.12) — місячне «10 GPT»: 4 + 3 + 3 → ✓ 10.12; воно теж висить до кінця свого терміну (03.01).
+  // ── 7b. календар: понеділок 07.12 — ✓ тижневе 05–06.12 в історію РАЗ, нове тижневе 07–13.12 (з понеділка, повний тиждень).
+  // Воно ✓ у вівторок 08.12 і висить ✓ до неділі 13.12 (⌛ 4…0 дн.), 14.12 — нове. По дорозі (10.12) місячне «10 GPT»: 4 + 3 + 3 → ✓ 10.12.
+  await at("2026-12-07T09:00:00+02:00");
+  const w7 = await p.evaluate(() => { window.__DT_FORCE = { w: { t: "duo", n: 2 } }; DT.ensure(); delete window.__DT_FORCE;
+    const s = DT.state(); return { w: s.slots.w, hw: s.hist.filter(h => h.s === "w"), st: DT.stats(), by: DT.byDay() }; });
+  t("пн 07.12: тижневе 05–06.12 → історія done (05.12) РАЗ, нове тижневе з 07.12 до 13.12 (з 00:00 — b0 0)",
+    w7.hw.length === 1 && w7.hw[0].st === "done" && w7.hw[0].done === "2026-12-05" && w7.hw[0].to === "2026-12-06"
+    && w7.w.from === "2026-12-07" && w7.w.to === "2026-12-13" && w7.w.b0 === 0 && !w7.w.done, J(w7));
+  t("після закриття — без подвоєння: тижневих 1, byDay[05.12] = 2", w7.st.w === 1 && w7.by["2026-12-05"] === 2, J([w7.st, w7.by]));
+  await at("2026-12-08T10:00:00+02:00");
+  await duo(2);
+  const w8 = await p.evaluate(() => ({ v: DT.view("w"), st: DT.stats() }));
+  t("вт 08.12: 2 уроки → нове тижневе ✓ 08.12 (тижневих 2, сьогодні 1)", w8.v.ok && w8.v.done === "2026-12-08" && w8.v.from === "2026-12-07" && w8.st.w === 2 && w8.st.today === 1, J(w8));
   const gptD = (d, n) => p.evaluate(([d, n]) => { const o = loadGptRequests(); o[d] = n; localStorage.setItem(GPT_KEY, JSON.stringify(o)); }, [d, n]);
   const hang = [];
   const wDay = () => p.evaluate(() => { DT.ensure(); const s = DT.state(), v = DT.view("w");
-    return { d: todayKey(), ok: v.ok, done: v.done, from: v.from, left: v.daysLeft, st: DT.stats(), hw: s.hist.filter(h => h.s === "w").length }; });
-  for (const d of ["07", "08", "09"]) { await at(`2026-12-${d}T09:00:00+02:00`); hang.push(await wDay()); }
+    return { d: todayKey(), ok: v.ok, done: v.done, from: v.from, to: v.to, left: v.daysLeft, st: DT.stats(), hw: s.hist.filter(h => h.s === "w").length }; });
+  await at("2026-12-09T09:00:00+02:00"); hang.push(await wDay());
   await at("2026-12-10T12:00:00+02:00");
   await gptD("2026-12-07", 3); await gptD("2026-12-10", 3);   // 4 + 3 + 3 = 10
   const m1 = await p.evaluate(() => { renderThermo(); return { v: DT.view("m"), st: DT.stats() }; });
@@ -145,61 +160,76 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   await at("2026-12-11T09:00:00+02:00");
   await gptD("2026-12-11", 2);   // робота після ✓ — не домальовується (ні в слот, ні в історію)
   hang.push(await wDay());
-  t("тижневе ✓ 05.12 видно як ✓ у дні 3…7 (07–11.12): той самий from, ⌛ 4…0 дн., в історії нема",
-    hang.length === 5 && hang.every((h, i) => h.ok && h.done === "2026-12-05" && h.from === "2026-12-05" && h.left === 4 - i && h.hw === 0), J(hang));
-  t("…і рахується РАЗ: тижневих 1 щодня, сьогодні (не день ✓) — 0 від нього", hang.every(h => h.st.w === 1) && hang.slice(0, 3).every(h => h.st.today === 0), J(hang.map(h => h.st)));
   const m3 = await p.evaluate(() => { DT.ensure(); const s = DT.state(); return { m: s.slots.m, v: DT.view("m"), hm: s.hist.filter(h => h.s === "m"), st: DT.stats(), by: DT.byDay() }; });
-  t("11.12: v3.1 — виконане місячне ✓ лишається (05.12–03.01, done 10.12), прогрес заморожено на 10, в історії нема",
-    m3.hm.length === 0 && m3.m.from === "2026-12-05" && m3.m.done === "2026-12-10" && m3.v.ok && m3.v.p === 10 && m3.v.daysLeft === 23, J(m3));
+  t("11.12: v3.1 — виконане місячне ✓ лишається (05–31.12, done 10.12), прогрес заморожено на 10, в історії нема",
+    m3.hm.length === 0 && m3.m.from === "2026-12-05" && m3.m.to === "2026-12-31" && m3.m.done === "2026-12-10" && m3.v.ok && m3.v.p === 10 && m3.v.daysLeft === 20, J(m3));
   t("лічильники: місячних 1, byDay[10.12] = 1 (денні 06–10.12 не виконані)", m3.st.m === 1 && m3.by["2026-12-10"] === 1 && m3.st.d === 1, J([m3.st, m3.by]));
-  await at("2026-12-12T08:00:00+02:00");
-  const w8 = await p.evaluate(() => { window.__DT_FORCE = { w: { t: "know", n: 10 } }; DT.ensure(); delete window.__DT_FORCE;
+  await at("2026-12-12T09:00:00+02:00"); hang.push(await wDay());
+  await at("2026-12-13T23:59:00+02:00"); hang.push(await wDay());   // неділя, хвилина до півночі
+  t("тижневе ✓ 08.12 видно як ✓ 09…13.12 (до неділі): той самий from/to, ⌛ 4…0 дн., в історії лише попереднє",
+    hang.length === 5 && hang.every((h, i) => h.ok && h.done === "2026-12-08" && h.from === "2026-12-07" && h.to === "2026-12-13" && h.left === 4 - i && h.hw === 1), J(hang));
+  t("…і рахується РАЗ: тижневих 2 щодня, сьогодні (не день ✓) — 0 від нього", hang.every(h => h.st.w === 2) && hang[0].st.today === 0 && hang[4].st.today === 0, J(hang.map(h => h.st)));
+  await at("2026-12-14T00:00:30+02:00");   // понеділок, 30 с після півночі
+  const w14 = await p.evaluate(() => { window.__DT_FORCE = { w: { t: "know", n: 10 } }; DT.ensure(); delete window.__DT_FORCE;
     const s = DT.state(); return { w: s.slots.w, hw: s.hist.filter(h => h.s === "w"), st: DT.stats(), by: DT.byDay() }; });
-  t("день 8 (12.12): тижневе 05–11.12 → історія done (05.12) РАЗ, нове тижневе з 12.12 до 18.12",
-    w8.hw.length === 1 && w8.hw[0].st === "done" && w8.hw[0].done === "2026-12-05" && w8.hw[0].to === "2026-12-11" && w8.w.from === "2026-12-12" && w8.w.to === "2026-12-18" && !w8.w.done, J(w8));
-  t("після закриття — без подвоєння: тижневих 1, byDay[05.12] = 2", w8.st.w === 1 && w8.by["2026-12-05"] === 2, J([w8.st, w8.by]));
+  t("пн 14.12 00:00:30: тижневе 07–13.12 → історія done (08.12) РАЗ, нове тижневе з 14.12 до 20.12",
+    w14.hw.length === 2 && w14.hw[1].st === "done" && w14.hw[1].done === "2026-12-08" && w14.hw[1].to === "2026-12-13" && w14.w.from === "2026-12-14" && w14.w.to === "2026-12-20" && !w14.w.done, J(w14));
+  t("після закриття — без подвоєння: тижневих 2, byDay[08.12] = 1", w14.st.w === 2 && w14.by["2026-12-08"] === 1, J([w14.st, w14.by]));
 
   // ── 8. «−» посеред терміну: ✓ довгого в день 3 його терміну знімається тим самим днем; наступного дня — заморожене ──
+  await at("2026-12-16T10:00:00+02:00");   // середа
   const mid = await p.evaluate(() => {
     const keep = localStorage.getItem(DT.KEY), g = localStorage.getItem(GPT_KEY), T = todayKey();
-    const st = DT.state(); st.slots.w = { t: "gpt", n: 3, from: dtAddDays(T, -2), to: dtAddDays(T, 4), b0: 0, done: null };   // тижневе з 10.12
+    const st = DT.state(); st.slots.w = { t: "gpt", n: 3, from: dtAddDays(T, -2), to: dtPeriodEnd("w", T), b0: 0, done: null };   // тижневе 14–20.12
     if (st.slots.d && st.slots.d.t === "gpt") st.slots.d.t = "phr";
     if (st.slots.m && st.slots.m.t === "gpt") st.slots.m.t = "duo";
     localStorage.setItem(DT.KEY, JSON.stringify(st));
-    const o = {}; o[dtAddDays(T, -1)] = 1; localStorage.setItem(GPT_KEY, JSON.stringify(o));   // 11.12 — 1 запит
+    const o = {}; o[dtAddDays(T, -1)] = 1; localStorage.setItem(GPT_KEY, JSON.stringify(o));   // 15.12 — 1 запит
     const w0 = DT.stats().w;
     countGptRequest(); countGptRequest(); const a = DT.view("w"), sa = DT.stats().w;     // 1 + 2 = 3 → ✓ сьогодні (день 3)
     uncountGptRequest(); const b = DT.view("w"), sb = DT.stats().w;                      // 2 < 3 → знову не виконане
     countGptRequest(); const c = DT.view("w"), sc = DT.stats().w;
     return { w0, a: [a.ok, a.done, a.p], sa, b: [b.ok, b.done, b.p], sb, c: [c.ok, c.done], sc, keep, g };
   });
-  t("тижневе в день 3 терміну: 1 + 2 запити → ✓ сьогодні (+1)", mid.a[0] && mid.a[1] === "2026-12-12" && mid.a[2] === 3 && mid.sa === mid.w0 + 1, J(mid));
+  t("тижневе в день 3 терміну: 1 + 2 запити → ✓ сьогодні (+1)", mid.a[0] && mid.a[1] === "2026-12-16" && mid.a[2] === 3 && mid.sa === mid.w0 + 1, J(mid));
   t("«−» того ж дня → ✓ знято (2/3), лічильник назад; знову «+» → ✓, рахується раз", !mid.b[0] && mid.b[1] === null && mid.sb === mid.w0 && mid.c[0] && mid.sc === mid.w0 + 1, J(mid));
-  await at("2026-12-13T08:00:00+02:00");
-  const mid2 = await p.evaluate(() => { DT.ensure(); const o = loadGptRequests(); o["2026-12-12"] = 0; localStorage.setItem(GPT_KEY, JSON.stringify(o)); renderThermo();
-    const v = DT.view("w"); return { ok: v.ok, done: v.done, from: v.from, w: DT.stats().w }; });
-  t("наступного дня ✓ заморожене: журнал дня ✓ обнулено — тижневе й далі ✓ (висить до 16.12)", mid2.ok && mid2.done === "2026-12-12" && mid2.from === "2026-12-10", J(mid2));
+  await at("2026-12-17T08:00:00+02:00");
+  const mid2 = await p.evaluate(() => { DT.ensure(); const o = loadGptRequests(); o["2026-12-16"] = 0; localStorage.setItem(GPT_KEY, JSON.stringify(o)); renderThermo();
+    const v = DT.view("w"); return { ok: v.ok, done: v.done, from: v.from, to: v.to, w: DT.stats().w }; });
+  t("наступного дня ✓ заморожене: журнал дня ✓ обнулено — тижневе й далі ✓ (висить до неділі 20.12)", mid2.ok && mid2.done === "2026-12-16" && mid2.from === "2026-12-14" && mid2.to === "2026-12-20", J(mid2));
   await p.evaluate(([keep, g]) => { localStorage.setItem(DT.KEY, keep); localStorage.setItem(GPT_KEY, g); }, [mid.keep, mid.g]);
 
-  // ── 9. прострочене: тижневе 12–18.12 не виконане → expired 19.12, нове з 19.12 ──
-  await at("2026-12-18T20:00:00+02:00");
-  const e0 = await p.evaluate(() => { DT.ensure(); return DT.view("w"); });
-  t("останній день терміну (18.12): тижневе ще те саме, ⌛ 0 дн.", e0.from === "2026-12-12" && e0.daysLeft === 0 && !e0.ok, J(e0));
-  await at("2026-12-19T08:00:00+02:00");
-  const e1 = await p.evaluate(() => { DT.ensure(); const s = DT.state(); return { hw: s.hist.filter(h => h.s === "w"), w: s.slots.w, hd: s.hist.filter(h => h.s === "d"), st: DT.stats() }; });
+  // ── 9. прострочене: тижневе 14–20.12 не виконане → expired у понеділок 21.12, нове з 21.12 — ПОВНИЙ тиждень (адаптивне N без урізання) ──
+  await at("2026-12-20T20:00:00+02:00");
+  const e0 = await p.evaluate(() => { DT.ensure(); const v = DT.view("w"); return Object.assign(v, { ui: dtLeftText("w", v) }); });
+  t("неділя 20.12 — останній день: тижневе ще те саме, ⌛ 0 дн., «⌛ до 23:59»", e0.from === "2026-12-14" && e0.to === "2026-12-20" && e0.daysLeft === 0 && !e0.ok && e0.ui === "⌛ до 23:59", J(e0));
+  await at("2026-12-21T08:00:00+02:00");
+  const e1 = await p.evaluate(() => { DT.ensure(); const s = DT.state(), c = dtCtx(todayKey()), w = s.slots.w;
+    return { hw: s.hist.filter(h => h.s === "w"), w, hd: s.hist.filter(h => h.s === "d"), st: DT.stats(),
+      full: dtQty("w", w.t, dtTypeStats(w.t, c), dtAvail(w.t, "w", c).cap), ui: dtLeftText("w", DT.view("w")) }; });
   const lastW = e1.hw[e1.hw.length - 1];
-  t("тижневе 12–18.12 → expired, нове тижневе з 19.12", lastW && lastW.st === "expired" && lastW.from === "2026-12-12" && !lastW.done && e1.w.from === "2026-12-19", J(lastW));
-  t("пропущені денні — expired; прострочені не рахуються у виконаних", e1.hd.filter(h => h.st === "expired").length >= 2 && J(e1.st) === J({ d: 1, w: 1, m: 1, total: 3, today: 0 }), J(e1.st));
+  t("тижневе 14–20.12 → expired, нове тижневе з пн 21.12 до нд 27.12, «до неділі»", lastW && lastW.st === "expired" && lastW.from === "2026-12-14" && !lastW.done
+    && e1.w.from === "2026-12-21" && e1.w.to === "2026-12-27" && e1.ui === "до неділі", J([lastW, e1.w, e1.ui]));
+  t("з понеділка — повний тиждень: N = адаптивне dtQty без урізання", e1.w.n === e1.full, J([e1.w, e1.full]));
+  t("пропущені денні — expired; прострочені не рахуються у виконаних", e1.hd.filter(h => h.st === "expired").length >= 2 && J(e1.st) === J({ d: 1, w: 2, m: 1, total: 4, today: 0 }), J(e1.st));
 
-  // ── 9b. ✓ місячне висить до 03.01 (останній день), 04.01 → історія done РАЗ, нове місячне ──
-  await at("2027-01-03T21:00:00+02:00");
-  const mh = await p.evaluate(() => { DT.ensure(); return { v: DT.view("m"), st: DT.stats() }; });
-  t("03.01 (день 30): місячне ✓ 10.12 ще висить, ⌛ 0 дн., місячних 1", mh.v.ok && mh.v.from === "2026-12-05" && mh.v.done === "2026-12-10" && mh.v.daysLeft === 0 && mh.st.m === 1, J(mh));
-  await at("2027-01-04T08:00:00+02:00");
-  const mn8 = await p.evaluate(() => { DT.ensure(); const s = DT.state(); return { m: s.slots.m, hm: s.hist.filter(h => h.s === "m"), st: DT.stats(), by: DT.byDay() }; });
-  t("04.01: місячне → історія done (10.12, p 10) РАЗ, нове місячне з 04.01 до 02.02",
-    mn8.hm.length === 1 && mn8.hm[0].st === "done" && mn8.hm[0].done === "2026-12-10" && mn8.hm[0].p === 10 && mn8.m.from === "2027-01-04" && mn8.m.to === "2027-02-02" && !mn8.m.done, J(mn8));
-  t("без подвоєння після закриття: місячних 1, byDay[10.12] = 1, усього 3", mn8.st.m === 1 && mn8.by["2026-12-10"] === 1 && mn8.st.total === 3, J([mn8.st, mn8.by]));
+  // ── 9b. ✓ місячне висить до 31.12 (останнє число), 01.01 → історія done РАЗ, нове місячне на ВЕСЬ січень (грудень → січень) ──
+  // Пропущений понеділок 28.12: тижневе 21–27.12 прострочене, нове з'являється в четвер 31.12 — до неділі 03.01 (через рік), N × 4/7.
+  await at("2026-12-31T21:00:00+02:00");
+  const mh = await p.evaluate(() => { DT.ensure(); const s = DT.state(), c = dtCtx(todayKey()), w = s.slots.w;
+    const base = dtQty("w", w.t, dtTypeStats(w.t, c), dtAvail(w.t, "w", c).cap);
+    return { v: DT.view("m"), st: DT.stats(), w, base, part: dtPartN("w", w.t, base, "2026-12-31", "2027-01-03"), ui: dtLeftText("m", DT.view("m")) }; });
+  t("31.12 (останнє число): місячне ✓ 10.12 ще висить, ⌛ 0 дн., місячних 1", mh.v.ok && mh.v.from === "2026-12-05" && mh.v.done === "2026-12-10" && mh.v.daysLeft === 0 && mh.st.m === 1 && mh.ui === "✓ виконано", J(mh));
+  t("чт 31.12 (пропущено пн 28.12): тижневе з 31.12 до нд 03.01 через Новий рік, N урізано до 4/7 (≤ повного)",
+    mh.w.from === "2026-12-31" && mh.w.to === "2027-01-03" && mh.w.n === mh.part && mh.w.n <= mh.base, J([mh.w, mh.base, mh.part]));
+  await at("2027-01-01T08:00:00+02:00");
+  const mn8 = await p.evaluate(() => { DT.ensure(); const s = DT.state(), c = dtCtx(todayKey()), m = s.slots.m;
+    return { m, w: s.slots.w, hm: s.hist.filter(h => h.s === "m"), st: DT.stats(), by: DT.byDay(), full: dtQty("m", m.t, dtTypeStats(m.t, c), dtAvail(m.t, "m", c).cap) }; });
+  t("01.01: місячне → історія done (10.12, p 10) РАЗ, нове місячне з 01.01 до 31.01 — повний місяць (N без урізання)",
+    mn8.hm.length === 1 && mn8.hm[0].st === "done" && mn8.hm[0].done === "2026-12-10" && mn8.hm[0].p === 10 && mn8.hm[0].to === "2026-12-31"
+    && mn8.m.from === "2027-01-01" && mn8.m.to === "2027-01-31" && !mn8.m.done && mn8.m.n === mn8.full, J([mn8.hm, mn8.m, mn8.full]));
+  t("тижневе 31.12–03.01 живе через 1 січня (не закрите)", mn8.w.from === "2026-12-31" && mn8.w.to === "2027-01-03", J(mn8.w));
+  t("без подвоєння після закриття: місячних 1, byDay[10.12] = 1, усього 4", mn8.st.m === 1 && mn8.by["2026-12-10"] === 1 && mn8.st.total === 4, J([mn8.st, mn8.by]));
 
   // ── 10. застаріла вкладка через північ: поріг перетнуто без ensure → ✓ у день перетину, не expired ──
   await at("2027-02-02T23:59:00+02:00");
@@ -211,7 +241,7 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   const mn = await p.evaluate(() => { const st0 = DT.stats(); const s = DT.state();
     return { st0, hd: s.hist.find(h => h.s === "d"), hw: s.hist.find(h => h.s === "w"), d: s.slots.d, w: s.slots.w, by: DT.byDay() }; });
   t("00:00:05: вчорашнє денне (2/2) — done у 02.02, не expired", mn.hd && mn.hd.st === "done" && mn.hd.done === "2027-02-02", J(mn.hd));
-  t("тижневе з перетином учора — ✓ 02.02 і висить (02–08.02), не в історії", !mn.hw && mn.w.from === "2027-02-02" && mn.w.done === "2027-02-02" && mn.w.to === "2027-02-08", J([mn.hw, mn.w]));
+  t("тижневе з перетином учора — ✓ 02.02 і висить до неділі (02–07.02), не в історії", !mn.hw && mn.w.from === "2027-02-02" && mn.w.done === "2027-02-02" && mn.w.to === "2027-02-07", J([mn.hw, mn.w]));
   t("лічильники: 2 виконаних за 02.02, сьогодні 0", J(mn.st0) === J({ d: 1, w: 1, m: 0, total: 2, today: 0 }) && J(mn.by) === J({ "2027-02-02": 2 }), J([mn.st0, mn.by]));
   // «−» на застарілій вкладці після півночі зменшує СЬОГОДНІШНІЙ лічильник — учорашнє не чіпає
   const mn2 = await p.evaluate(() => { const g = loadGptRequests(); g["2027-02-03"] = 1; localStorage.setItem(GPT_KEY, JSON.stringify(g)); uncountGptRequest(); return DT.stats(); });
@@ -337,26 +367,25 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   // ── 18. регресії рев'ю рушія (05.12.2026) ──
   // 18a. вкладка відкрита через північ (без reload / visibilitychange): перша робота нового дня йде в НОВЕ тижневе (b0 = 0).
   // Справжні записувачі: колода фраз (openExpr → awardExprXp ×25 → closeExpr) і «+ Duolingo» (addDuoSession).
-  // v3.1: нове тижневе з'являється лише після кінця терміну — тож тижневе тут «доживає» останній день (to = сьогодні).
-  const lastDay = () => p.evaluate(() => { const st = DT.state(), T = todayKey(); st.slots.w.from = dtAddDays(T, -6); st.slots.w.to = T; localStorage.setItem(DT.KEY, JSON.stringify(st)); });
-  await at("2027-03-10T20:00:00+02:00");
+  // Календар: нове тижневе з'являється в понеділок — тож тижневе тут «доживає» неділю (to = сьогодні).
+  await at("2027-03-07T20:00:00+02:00");   // неділя: холодний старт — тижневе лише на сьогодні (07–07.03)
   await p.evaluate(() => { localStorage.removeItem(DT.KEY); window.__DT_FORCE = { d: { t: "kc", n: 5 }, w: { t: "gpt", n: 2 }, m: { t: "know", n: 30 } };
     DT.ensure(); delete window.__DT_FORCE; });
-  await lastDay();   // тижневе 04–10.03
-  await p.evaluate(() => { countGptRequest(); countGptRequest(); });   // тижневе ✓ 10.03 в останній день терміну
-  await at("2027-03-11T08:00:00+02:00");
+  const sk0 = await p.evaluate(() => { countGptRequest(); countGptRequest(); return DT.state().slots.w; });   // тижневе ✓ 07.03 в останній день терміну
+  t("холодний старт у неділю: тижневе 07–07.03 (лише неділя), ✓ 07.03", sk0.from === "2027-03-07" && sk0.to === "2027-03-07" && sk0.done === "2027-03-07", J(sk0));
+  await at("2027-03-08T08:00:00+02:00");   // понеділок
   const sk1 = await p.evaluate(() => { window.__DT_FORCE = { w: { t: "phr", n: 40 }, d: { t: "gpt", n: 2 } };
     openExpr(); for (let i = 0; i < 25; i++) awardExprXp("r"); closeExpr(); delete window.__DT_FORCE;
     const s = DT.state(); return { w: s.slots.w, p: DT.view("w").p, hw: s.hist.filter(h => h.s === "w").pop() }; });
-  t("застаріла вкладка, 11.03: колода 25 фраз — нове тижневе «фрази» з 11.03, b0 0, прогрес 25 (як після reload)",
-    sk1.w.t === "phr" && sk1.w.from === "2027-03-11" && sk1.w.b0 === 0 && sk1.p === 25 && sk1.hw.st === "done" && sk1.hw.done === "2027-03-10", J(sk1));
-  await lastDay();   // тижневе «фрази» 05–11.03
-  await p.evaluate(() => { openExpr(); for (let i = 0; i < 15; i++) awardExprXp("r"); closeExpr(); });   // 40/40 → ✓ 11.03
-  await at("2027-03-12T08:00:00+02:00");
+  t("застаріла вкладка, пн 08.03: колода 25 фраз — нове тижневе «фрази» 08–14.03, b0 0, прогрес 25 (як після reload)",
+    sk1.w.t === "phr" && sk1.w.from === "2027-03-08" && sk1.w.to === "2027-03-14" && sk1.w.b0 === 0 && sk1.p === 25 && sk1.hw.st === "done" && sk1.hw.done === "2027-03-07", J(sk1));
+  await at("2027-03-14T19:00:00+02:00");   // неділя — останній день тижневого 08–14.03
+  await p.evaluate(() => { openExpr(); for (let i = 0; i < 15; i++) awardExprXp("r"); closeExpr(); });   // 25 + 15 = 40/40 → ✓ 14.03
+  await at("2027-03-15T08:00:00+02:00");   // понеділок
   const sk2 = await p.evaluate(() => { window.__DT_FORCE = { w: { t: "duo", n: 40 }, d: { t: "gpt", n: 2 } }; addDuoSession(); delete window.__DT_FORCE;
     const s = DT.state(); return { w: s.slots.w, p: DT.view("w").p, hw: s.hist.filter(h => h.s === "w").pop() }; });
-  t("застаріла вкладка, 12.03: перший «+ Duolingo» — нове тижневе з 12.03, b0 0, прогрес 1",
-    sk2.w.t === "duo" && sk2.w.from === "2027-03-12" && sk2.w.b0 === 0 && sk2.p === 1 && sk2.hw.done === "2027-03-11", J(sk2));
+  t("застаріла вкладка, пн 15.03: перший «+ Duolingo» — нове тижневе 15–21.03, b0 0, прогрес 1; попереднє ✓ у неділю 14.03",
+    sk2.w.t === "duo" && sk2.w.from === "2027-03-15" && sk2.w.to === "2027-03-21" && sk2.w.b0 === 0 && sk2.p === 1 && sk2.hw.done === "2027-03-14" && sk2.hw.p === 40, J(sk2));
 
   // 18b. похід через північ: «нові» слова, зустрінуті до 00:00, — у свій день (знімок на першій зустрічі), учорашнє денне ✓
   await at("2027-03-20T21:00:00+02:00");
@@ -422,6 +451,159 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
     localStorage.setItem(LB_DAYS_KEY, JSON.stringify(days)); const l = lbPlayDays();
     localStorage.setItem(LB_DAYS_KEY, keep); return ["2026-11-21", "2026-11-22", "2026-11-23"].map(k => k in l); });
   t("lbPlayDays: день лише з reviewCorrect — є; {…0, kcPass, wordCount} — нема; kcPass + reviewCorrect — є", J(lp) === "[true,false,true]", J(lp));
+
+  // ── 19. КАЛЕНДАРНІ ПЕРІОДИ (05.12.2026, рішення власника: «до неділі вечора тижневі, а з понеділка нові; … кожного 1 числа») ──
+  // 19a. межі періодів — чисті функції ключа дня (локальні дні Києва; полудень → перехід часу не зсуває день)
+  const pr = await p.evaluate(() => {
+    const W = d => dtPeriodStart("w", d) + ".." + dtPeriodEnd("w", d), M = d => dtPeriodStart("m", d) + ".." + dtPeriodEnd("m", d) + "/" + dtPeriodLen("m", d);
+    return { w: ["2026-12-05", "2026-12-06", "2026-12-07", "2026-12-31", "2027-01-03"].map(W),
+      dst: ["2026-03-25", "2026-03-29", "2026-03-30", "2026-10-22", "2026-10-25", "2026-10-26", "2027-03-28", "2027-10-31"].map(W),
+      wl: ["2026-03-29", "2026-10-25", "2026-12-31"].map(d => dtPeriodLen("w", d)),
+      m: ["2026-12-05", "2026-12-31", "2027-01-01", "2027-02-10", "2028-02-10", "2026-04-15", "2026-11-30", "2100-02-01", "2027-10-31"].map(M),
+      d: [dtPeriodStart("d", "2026-12-05"), dtPeriodEnd("d", "2026-12-05"), dtPeriodLen("d", "2026-12-05")],
+      api: [DT.len("w"), DT.len("m"), DT.len("m", "2027-02-10"), DT.len("d")] }; });
+  t("тиждень пн..нд: сб 05.12 і нд 06.12 → 30.11..06.12; пн 07.12 → 07..13.12; чт 31.12 і нд 03.01 → 28.12..03.01 (через рік)",
+    J(pr.w) === J(["2026-11-30..2026-12-06", "2026-11-30..2026-12-06", "2026-12-07..2026-12-13", "2026-12-28..2027-01-03", "2026-12-28..2027-01-03"]), J(pr.w));
+  t("тижні переходу часу (Київ, кінець березня / жовтня): неділя переходу — кінець свого тижня, 7 днів",
+    J(pr.dst) === J(["2026-03-23..2026-03-29", "2026-03-23..2026-03-29", "2026-03-30..2026-04-05", "2026-10-19..2026-10-25", "2026-10-19..2026-10-25",
+      "2026-10-26..2026-11-01", "2027-03-22..2027-03-28", "2027-10-25..2027-10-31"]) && J(pr.wl) === "[7,7,7]", J([pr.dst, pr.wl]));
+  t("місяць 1..останнє: груд. 31, січ. 31, лют. 2027 — 28, лют. 2028 — 29, квіт./лист. — 30, 2100 — не високосний",
+    J(pr.m) === J(["2026-12-01..2026-12-31/31", "2026-12-01..2026-12-31/31", "2027-01-01..2027-01-31/31", "2027-02-01..2027-02-28/28", "2028-02-01..2028-02-29/29",
+      "2026-04-01..2026-04-30/30", "2026-11-01..2026-11-30/30", "2100-02-01..2100-02-28/28", "2027-10-01..2027-10-31/31"]), J(pr.m));
+  t("денне — доба; DT.len(slot, день?) — довжина календарного періоду", J(pr.d) === J(["2026-12-05", "2026-12-05", 1]) && J(pr.api) === "[7,31,28,1]", J([pr.d, pr.api]));
+
+  // 19b. неповний період: N = dtNice(base × днів до кінця РАЗОМ із сьогодні / довжина), ≥ нижньої межі слота, ≤ base
+  const pn = await p.evaluate(() => [
+    dtPartN("w", "phr", 140, "2026-12-05", "2026-12-06"),   // сб: 2/7 → 40
+    dtPartN("w", "phr", 140, "2026-12-07", "2026-12-13"),   // пн: повний → 140
+    dtPartN("w", "phr", 140, "2026-12-06", "2026-12-06"),   // нд: 1/7 → 20
+    dtPartN("w", "phr", 60, "2026-12-06", "2026-12-06"),    // 60/7 ≈ 9 → нижня межа 20
+    dtPartN("w", "lh", 1, "2026-12-05", "2026-12-06"),      // cap 1 (< межі 2) → 1, не більше base
+    dtPartN("w", "duo", 7, "2026-12-05", "2026-12-06"),     // 2
+    dtPartN("m", "phr", 400, "2026-12-05", "2026-12-31"),   // з 5-го: 27/31 → 348 → 350
+    dtPartN("m", "phr", 400, "2026-12-01", "2026-12-31"),   // з 1-го — повний → 400
+    dtPartN("m", "kc", 290, "2027-02-15", "2027-02-28"),    // лют. 28: 14/28 → 145 → 150
+    dtPartN("m", "kc", 290, "2028-02-16", "2028-02-29"),    // лют. 29 (високосний): 14/29 → 140
+    dtPartN("m", "gpt", 100, "2026-12-31", "2026-12-31"),   // останнє число: 1/31 → 3 → межа 10
+    dtPartN("m", "kc", 300, "2026-04-16", "2026-04-30"),    // квіт. 30: 15/30 → 150
+    dtPartN("d", "phr", 17, "2026-12-05", "2026-12-05")     // денне — без змін
+  ]);
+  t("dtPartN: сб 2/7 · пн повний · нд 1/7 · межа слота · cap · місяць з 5-го (27/31) · лют. 28 / 29 · останнє число · квіт. 30 · денне",
+    J(pn) === J([40, 140, 20, 20, 1, 2, 350, 400, 150, 140, 10, 150, 17]), J(pn));
+
+  // 19c. dtGen наскрізно (адаптивне base підмінено: тиждень 140, місяць 400; тип — force.t, БЕЗ force.n)
+  const gn = await p.evaluate(() => {
+    const Q = window.dtQty; window.dtQty = slot => (slot === "w" ? 140 : 400);
+    window.__DT_FORCE = { w: { t: "phr" }, m: { t: "phr" } };
+    const g = (slot, day, rolled) => { const s = dtGen(slot, { slots: {}, prevD: null }, dtCtx(day), rolled); return [s.from, s.to, s.n]; };
+    const r = { sat: g("w", "2026-12-05"), sun: g("w", "2026-12-06"), mon: g("w", "2026-12-07", true), thu: g("w", "2026-12-31", true),
+      m5: g("m", "2026-12-05"), m1: g("m", "2027-01-01", true), m31: g("m", "2026-12-31"), feb: g("m", "2027-02-05"), febL: g("m", "2028-02-01", true), mar: g("m", "2027-03-01", true) };
+    window.dtQty = Q; delete window.__DT_FORCE;
+    return r; });
+  t("dtGen тижневе: сб → до нд, 2/7 (40); нд → лише нд (20); пн → повний (140); чт 31.12 → до 03.01, 4/7 (80)",
+    J([gn.sat, gn.sun, gn.mon, gn.thu]) === J([["2026-12-05", "2026-12-06", 40], ["2026-12-06", "2026-12-06", 20], ["2026-12-07", "2026-12-13", 140], ["2026-12-31", "2027-01-03", 80]]),
+    J([gn.sat, gn.sun, gn.mon, gn.thu]));
+  t("dtGen місячне: з 5-го → до 31.12 (350); 1-ше → повний (400); 31.12 → межа 60; лют. 2027 з 5-го → 28.02 (24/28 → 350); лют. 2028 → 29.02; 01.03 → 31.03",
+    J([gn.m5, gn.m1, gn.m31, gn.feb, gn.febL, gn.mar]) === J([["2026-12-05", "2026-12-31", 350], ["2027-01-01", "2027-01-31", 400], ["2026-12-31", "2026-12-31", 60],
+      ["2027-02-05", "2027-02-28", 350], ["2028-02-01", "2028-02-29", 400], ["2027-03-01", "2027-03-31", 400]]), J([gn.m5, gn.m1, gn.m31, gn.feb, gn.febL, gn.mar]));
+
+  // 19d. північ на межі тижня/місяця в тижні переходу часу (холодний старт у неділю → нд 23:59 → пн 00:00:30)
+  const edge = async (sun, sunLate, mon) => {
+    await at(sun);
+    await p.evaluate(() => { localStorage.removeItem(DT.KEY); window.__DT_FORCE = { d: { t: "phr", n: 999 }, w: { t: "duo", n: 50 }, m: { t: "gpt", n: 99 } }; DT.ensure(); delete window.__DT_FORCE; });
+    await at(sunLate);
+    const a = await p.evaluate(() => { DT.ensure(); const s = DT.state(); return { today: todayKey(), w: s.slots.w.to, m: s.slots.m.to, ui: dtLeftText("w", DT.view("w")) }; });
+    await at(mon);
+    const b = await p.evaluate(() => { DT.ensure(); const s = DT.state(); return { today: todayKey(), w: [s.slots.w.from, s.slots.w.to], m: [s.slots.m.from, s.slots.m.to],
+      hw: s.hist.filter(h => h.s === "w").map(h => h.st + " " + h.to), hm: s.hist.filter(h => h.s === "m").map(h => h.st + " " + h.to) }; });
+    return { a, b };
+  };
+  const dO = await edge("2026-10-25T12:00:00+02:00", "2026-10-25T23:59:00+02:00", "2026-10-26T00:00:30+02:00");   // 25.10.2026: 25-годинна неділя
+  t("кінець жовтня 2026 (перехід на зимовий): нд 25.10 23:59 — тижневе ще до 25.10 «⌛ до 23:59»; пн 00:00:30 — expired, нове 26.10–01.11",
+    dO.a.today === "2026-10-25" && dO.a.w === "2026-10-25" && dO.a.ui === "⌛ до 23:59" && dO.b.today === "2026-10-26"
+    && J(dO.b.w) === J(["2026-10-26", "2026-11-01"]) && J(dO.b.hw) === J(["expired 2026-10-25"]) && J(dO.b.m) === J(["2026-10-25", "2026-10-31"]) && !dO.b.hm.length, J(dO));
+  const dM = await edge("2027-03-28T12:00:00+03:00", "2027-03-28T23:59:00+03:00", "2027-03-29T00:00:30+03:00");   // 28.03.2027: 23-годинна неділя
+  t("кінець березня 2027 (перехід на літній): нд 28.03 23:59 — тижневе до 28.03; пн 29.03 00:00:30 — нове 29.03–04.04, місячне живе до 31.03",
+    dM.a.today === "2027-03-28" && dM.a.w === "2027-03-28" && dM.b.today === "2027-03-29" && J(dM.b.w) === J(["2027-03-29", "2027-04-04"])
+    && J(dM.b.hw) === J(["expired 2027-03-28"]) && J(dM.b.m) === J(["2027-03-28", "2027-03-31"]) && !dM.b.hm.length, J(dM));
+  const dX = await edge("2027-10-31T12:00:00+02:00", "2027-10-31T23:59:00+02:00", "2027-11-01T00:00:30+02:00");   // 31.10.2027: перехід часу + неділя + кінець місяця
+  t("31.10.2027 (перехід часу, неділя й останнє число): пн 01.11 00:00:30 — нові тижневе 01–07.11 і місячне 01–30.11",
+    dX.a.w === "2027-10-31" && dX.a.m === "2027-10-31" && J(dX.b.w) === J(["2027-11-01", "2027-11-07"]) && J(dX.b.m) === J(["2027-11-01", "2027-11-30"])
+    && J(dX.b.hw) === J(["expired 2027-10-31"]) && J(dX.b.hm) === J(["expired 2027-10-31"]), J(dX));
+
+  // 19e. МІГРАЦІЯ живого стану з ковзними вікнами (до деплою календаря) — перше завантаження після деплою
+  await at("2026-12-05T12:00:00+02:00");   // субота — як у власника
+  const mg = await p.evaluate(() => {
+    const MK = [DUO_KEY, GPT_KEY, EXPR_XP_KEY], keep = MK.map(k => localStorage.getItem(k)), T = todayKey(), out = {};
+    const put = slots => localStorage.setItem(DT.KEY, JSON.stringify({ v: 2, day: T, prevD: null, hist: [], tot: { d: 0, w: 0, m: 0 }, dn: {}, slots }));
+    const D = { t: "phr", n: 999, from: T, to: T, b0: 0, done: null };
+    saveDuoSessions({}); localStorage.setItem(GPT_KEY, "{}"); saveExprXpLog({});
+    // (1) завдання власника: з'явились сьогодні (сб) з вікнами 05–11.12 і 05.12–03.01, не виконані
+    put({ d: D, w: { t: "duo", n: 10, from: T, to: "2026-12-11", b0: 0, done: null }, m: { t: "gpt", n: 31, from: T, to: "2027-01-03", b0: 0, done: null } });
+    DT.ensure(); let s = DT.state(); out.a = { w: s.slots.w, m: s.slots.m, hist: s.hist.length, ui: [dtLeftText("w", DT.view("w")), dtLeftText("m", DT.view("m"))] };
+    const raw = localStorage.getItem(DT.KEY); DT.ensure(); DT.ensure(); renderThermo(); DT.view(); out.idem = raw === localStorage.getItem(DT.KEY);
+    // (2) прогрес уже ≥ нового N (4 уроки, N 10 → 3) → ✓ сьогодні звичайною перевіркою
+    const o = {}; o[T] = 4; saveDuoSessions(o);
+    put({ d: D, w: { t: "duo", n: 10, from: T, to: "2026-12-11", b0: 0, done: null }, m: { t: "gpt", n: 31, from: T, to: "2027-01-03", b0: 0, done: null } });
+    DT.ensure(); out.b = { w: DT.state().slots.w, st: DT.stats() };
+    // (3) виконані: сьогодні (тижневе, прогрес 11 − b0 1 ≥ 10) і в минулий день (місячне з 01.12, ✓ 03.12) — ✓, N, b0 ті самі; лише to
+    o[T] = 11; saveDuoSessions(o);
+    put({ d: D, w: { t: "duo", n: 10, from: T, to: "2026-12-11", b0: 1, done: T }, m: { t: "gpt", n: 31, from: "2026-12-01", to: "2026-12-30", b0: 0, done: "2026-12-03" } });
+    DT.ensure(); s = DT.state(); out.c = { w: s.slots.w, m: s.slots.m, st: DT.stats() };
+    const raw3 = localStorage.getItem(DT.KEY); DT.ensure(); out.idem3 = raw3 === localStorage.getItem(DT.KEY);
+    saveDuoSessions({});
+    // (4) старіші вікна: тижневе з чт 03.12 (до 09.12) → до 06.12, N × 4/7; місячне з 28.11 (до 27.12) → 30.11 — уже минуло:
+    //     закривається ТОГО Ж дня (expired, стан сьогоднішній), нове місячне — сьогодні до 31.12
+    put({ d: D, w: { t: "duo", n: 7, from: "2026-12-03", to: "2026-12-09", b0: 0, done: null }, m: { t: "gpt", n: 20, from: "2026-11-28", to: "2026-12-27", b0: 0, done: null } });
+    window.__DT_FORCE = { m: { t: "kc", n: 60 } }; DT.ensure(); delete window.__DT_FORCE;
+    s = DT.state(); out.d = { w: s.slots.w, m: s.slots.m, hm: s.hist.filter(h => h.s === "m") };
+    // (5) календарний стан (пн..нд, 1..останнє) — не чіпається; тижневе з пн 30.11 — повний N лишається
+    put({ d: D, w: { t: "duo", n: 9, from: "2026-11-30", to: "2026-12-06", b0: 0, done: null }, m: { t: "gpt", n: 31, from: "2026-12-01", to: "2026-12-31", b0: 0, done: null } });
+    const raw5 = localStorage.getItem(DT.KEY); DT.ensure(); out.e = raw5 === localStorage.getItem(DT.KEY);
+    MK.forEach((k, i) => { if (keep[i] === null) localStorage.removeItem(k); else localStorage.setItem(k, keep[i]); });
+    return out; });
+  t("міграція (сб): тижневе 05–11.12 → до 06.12, N 10 → 3 (2/7); місячне 05.12–03.01 → до 31.12, N 31 → 25 (27/31); історія не чіпається",
+    mg.a.w.to === "2026-12-06" && mg.a.w.n === 3 && mg.a.w.from === "2026-12-05" && mg.a.m.to === "2026-12-31" && mg.a.m.n === 25 && mg.a.hist === 0, J(mg.a));
+  t("після міграції UI: «до неділі» / «до 31 груд.»", J(mg.a.ui) === J(["до неділі", "до 31 груд."]), J(mg.a.ui));
+  t("міграція ідемпотентна: ensure ×2 + renderThermo + view — стан байт у байт", mg.idem);
+  t("міграція: прогрес 4 ≥ нового N 3 → ✓ сьогодні звичайною перевіркою, тижневих 1", mg.b.w.n === 3 && mg.b.w.done === "2026-12-05" && mg.b.st.w === 1, J(mg.b));
+  t("міграція виконаних: ✓ сьогодні і ✓ 03.12 лишаються, N і b0 ті самі, to → 06.12 / 31.12; ідемпотентно",
+    mg.c.w.done === "2026-12-05" && mg.c.w.n === 10 && mg.c.w.b0 === 1 && mg.c.w.to === "2026-12-06" && mg.c.m.done === "2026-12-03" && mg.c.m.n === 31
+    && mg.c.m.to === "2026-12-31" && mg.c.st.w === 1 && mg.c.st.m === 1 && mg.idem3, J(mg.c));
+  t("міграція старіших вікон: тижневе з чт 03.12 → до 06.12, N 7 → 4 (4/7); місячне з 28.11 → 30.11 (N 20 → межа 10) — expired того ж дня, нове місячне 05–31.12",
+    mg.d.w.to === "2026-12-06" && mg.d.w.n === 4 && mg.d.w.from === "2026-12-03" && mg.d.hm.length === 1 && mg.d.hm[0].st === "expired" && mg.d.hm[0].to === "2026-11-30"
+    && mg.d.hm[0].n === 10 && mg.d.m.from === "2026-12-05" && mg.d.m.to === "2026-12-31" && mg.d.m.t === "kc", J(mg.d));
+  t("календарний стан міграція не чіпає (тижневе пн 30.11–нд 06.12 з повним N)", mg.e);
+  // (6) перше завантаження після деплою — у понеділок 07.12: стан суботи з ковзними вікнами
+  const mgMon = async duo56 => {
+    await at("2026-12-05T12:00:00+02:00");
+    await p.evaluate(duo56 => { const T = todayKey(), o = {}; o["2026-12-05"] = duo56[0]; o["2026-12-06"] = duo56[1]; saveDuoSessions(o);
+      localStorage.setItem(DT.KEY, JSON.stringify({ v: 2, day: T, prevD: null, hist: [], tot: { d: 0, w: 0, m: 0 }, dn: {},
+        slots: { d: { t: "phr", n: 999, from: T, to: T, b0: 0, done: null }, w: { t: "duo", n: 10, from: T, to: "2026-12-11", b0: 0, done: null },
+          m: { t: "gpt", n: 31, from: T, to: "2027-01-03", b0: 0, done: null } } })); }, duo56);
+    await at("2026-12-07T09:00:00+02:00");
+    return p.evaluate(() => { window.__DT_FORCE = { w: { t: "phr", n: 100 } }; DT.ensure(); delete window.__DT_FORCE; const s = DT.state();
+      const r = { hw: s.hist.filter(h => h.s === "w"), w: s.slots.w, m: s.slots.m, st: DT.stats() }; saveDuoSessions({}); return r; });
+  };
+  const mm1 = await mgMon([1, 2]);
+  t("міграція в пн 07.12: тижневе 05–06.12 (N → 3), 1 + 2 уроки → done 06.12 (у день перетину), нове тижневе 07–13.12",
+    mm1.hw.length === 1 && mm1.hw[0].st === "done" && mm1.hw[0].done === "2026-12-06" && mm1.hw[0].n === 3 && mm1.hw[0].to === "2026-12-06"
+    && mm1.w.from === "2026-12-07" && mm1.w.to === "2026-12-13" && mm1.m.to === "2026-12-31" && mm1.m.n === 25 && mm1.st.w === 1, J(mm1));
+  const mm2 = await mgMon([0, 1]);
+  t("міграція в пн 07.12 без досягнення: тижневе 05–06.12 → expired (не рахується), нове тижневе 07–13.12",
+    mm2.hw.length === 1 && mm2.hw[0].st === "expired" && mm2.hw[0].to === "2026-12-06" && mm2.w.from === "2026-12-07" && mm2.w.to === "2026-12-13" && mm2.st.w === 0, J(mm2));
+
+  // 19f. рядок «скільки лишилось» (UI): денне без змін; тижневе «до неділі»; місячне «до 31 груд.»; останній день — «⌛ до 23:59»
+  const lt = await p.evaluate(() => {
+    const v = (to, today, ok) => ({ ok: !!ok, to, daysLeft: dayDiff(to, today) });
+    return { l: [dtLeftText("d", v("2026-12-05", "2026-12-05")), dtLeftText("d", v("2026-12-05", "2026-12-05", true)),
+      dtLeftText("w", v("2026-12-06", "2026-12-05")), dtLeftText("w", v("2026-12-13", "2026-12-07")), dtLeftText("w", v("2026-12-06", "2026-12-06")),
+      dtLeftText("w", v("2026-12-13", "2026-12-08", true)), dtLeftText("m", v("2026-12-31", "2026-12-05")), dtLeftText("m", v("2027-02-28", "2027-02-05")),
+      dtLeftText("m", v("2028-02-29", "2028-02-01")), dtLeftText("m", v("2026-12-31", "2026-12-31")), dtLeftText("m", v("2027-01-31", "2027-01-02", true))],
+      mon: ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"].map(mm => dtDayMon("2027-" + mm + "-0" + (mm === "02" ? 9 : 1))) }; });
+  t("час: «⌛ до 23:59» · «✓ виконано» · «до неділі» ×2 · нд «⌛ до 23:59» · ✓ · «до 31 груд.» · «до 28 лют.» · «до 29 лют.» · 31-го «⌛ до 23:59» · ✓",
+    J(lt.l) === J(["⌛ до 23:59", "✓ виконано", "до неділі", "до неділі", "⌛ до 23:59", "✓ виконано", "до 31 груд.", "до 28 лют.", "до 29 лют.", "⌛ до 23:59", "✓ виконано"]), J(lt.l));
+  t("скорочені місяці (родовий): 1 січ. · 9 лют. · 1 бер. · … · 1 груд.", J(lt.mon) === J(["1 січ.", "9 лют.", "1 бер.", "1 квіт.", "1 трав.", "1 черв.", "1 лип.", "1 серп.", "1 вер.", "1 жовт.", "1 лист.", "1 груд."]), J(lt.mon));
 
 
 

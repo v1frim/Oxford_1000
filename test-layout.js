@@ -45,10 +45,10 @@ function seedProfile() {
   localStorage.setItem(MASTERY_TRANS_KEY, JSON.stringify(tr)); localStorage.setItem(LH_KEY, JSON.stringify(lh));
   localStorage.setItem(QUEST_LOG_KEY, JSON.stringify(qlog)); localStorage.setItem(GAMES_LOG_KEY, JSON.stringify(glog));
   localStorage.setItem(XP_KEY, "49746");
-  const W0 = D(2), M0 = D(7);
+  const W0 = D(2), M0 = dtPeriodStart("m", T);   // календар: тижневе з'явилось у чт, місячне — з 1-го
   localStorage.setItem(DT.KEY, JSON.stringify({ v: 2, day: T, prevD: "gpt", hist: [], tot: { d: 31, w: 4, m: 1 }, dn: {},
-    slots: { d: { t: "phr", n: 10, from: T, to: T, b0: 0, done: T }, w: { t: "know", n: 10, from: W0, to: dtAddDays(W0, 6), b0: 0, done: null },
-      m: { t: "duo", n: 20, from: M0, to: dtAddDays(M0, 29), b0: 0, done: null } } }));
+    slots: { d: { t: "phr", n: 10, from: T, to: T, b0: 0, done: T }, w: { t: "know", n: 10, from: W0, to: dtPeriodEnd("w", W0), b0: 0, done: null },
+      m: { t: "duo", n: 20, from: M0, to: dtPeriodEnd("m", M0), b0: 0, done: null } } }));
 }
 // Заглушки зовнішніх дій: нові вкладки, вибір файлу, збереження копії — лише лічимо
 const STUBS = `

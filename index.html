@@ -11228,17 +11228,22 @@ function uncountGptRequest() {
 }
 
 // ── 📜 ЗАВДАННЯ ДНЯ (05.12.2026, рішення користувача — spec v3 поверх spec v1/v2) ─────────────────────────────
-// Три слоти, у кожному ОДНЕ завдання з ОДНИМ порогом N: ☀️ денне (d, до 23:59) · 📅 тижневе (w, 7 днів) ·
-// 🗓 місячне (m, 30 днів). Типи в слотах не повторюються.
+// Три слоти, у кожному ОДНЕ завдання з ОДНИМ порогом N: ☀️ денне (d, до 23:59) · 📅 тижневе (w, до неділі) ·
+// 🗓 місячне (m, до останнього числа місяця). Типи в слотах не повторюються.
 // НІЯКОЇ нагороди (ні XP, ні пунктів «Плани» — «щоби не збило балансу»), жодних етапів/медалей/комбо, кнопки «Забрати»
 // немає: прогрес сягнув N → завдання САМЕ стає ✓ (done = день, коли поріг перетнуто, dtCrossDay) і рахується в статистиці.
 // Прогрес — ЧИСТА функція журналів (Σ метрики(d) від from до min(to, сьогодні) − b0), тож «−» (Duolingo/GPT) зменшує його
 // сам: виконане СЬОГОДНІ, що впало нижче N, знову не виконане (лічильник −1). Виконане в минулі дні — заморожене: на
 // переході дня ✓ минулого дня заморожується (dtMark його вже не перевіряє, «−» його не знімає).
 // v3.1 (05.12.2026, рішення користувача): виконане лишається ✓ до кінця СВОГО терміну (to) — денне до півночі, ТИЖНЕВЕ /
-// МІСЯЧНЕ до останнього дня свого ковзного вікна (7 / 30 днів від появи); нове того ж слота — лише НАСТУПНОГО дня після
-// to, тим самим шляхом, що й після прострочення. Довге, не виконане до кінця терміну, — в історію як expired, наступного
-// дня нове. LingoHut, що став неможливим, — cancelled (без штрафу).
+// МІСЯЧНЕ до кінця свого періоду; нове того ж слота — лише НАСТУПНОГО дня після to, тим самим шляхом, що й після
+// прострочення. Довге, не виконане до кінця терміну, — в історію як expired, наступного дня нове. LingoHut, що став
+// неможливим, — cancelled (без штрафу).
+// КАЛЕНДАР (05.12.2026, рішення власника: «терміни … відносно календаря … до неділі вечора тижневі, а з понеділка нові;
+// так же і з місяцями, кожного 1 числа оновлення»): тиждень — пн..нд, місяць — 1..останнє число (Київ, локальні дні).
+// from = день появи, to = неділя того тижня / останнє число того місяця; день після to — уже початок нового періоду.
+// З'явилось посеред періоду (перший запуск, пропущений понеділок / 1-ше, cancelled) — N пропорційно залишку днів (dtPartN).
+// Стани з ковзним вікном (7 / 30 днів від появи, до цього рішення) переводить на календар dtCalFix.
 // Підсумки tot {d, w, m} і по днях dn {день: виконано} — лише ЗАКРИТІ слоти; живі ✓ додаються на льоту (dtStats/dtByDay),
 // тож подвійного рахунку немає за побудовою. XP і oxford_days_v1 / oxford_xp_day_v1 рушій НЕ пише взагалі.
 // Дві вкладки: стан щоразу читається зі сховища, а лічильники — похідні від нього (нічого не «нараховується»).
@@ -11262,7 +11267,6 @@ const DT_SLOTS = ["d", "w", "m"];
 const DT_BASE = ["phr", "duo", "lh", "gpt", "kc"];   // «підштовхування» тижневого — базові звички
 // Відносна вартість (час) однієї одиниці — лише для вибору типу місячного («головна справа» = частка в РОБОТІ). НЕ XP.
 const DT_UNIT_COST = { phr: 2, new: 3, know: 10, kc: 2, duo: 15, lh: 25, gpt: 6 };
-const DT_SLOT_LEN = { d: 1, w: 7, m: 30 };
 // Межі кількості [мін, макс] по слотах (spec v1 §1.4)
 const DT_FC = {
   phr:  { d: [5, 60], w: [20, 250], m: [60, 800] },
@@ -11279,6 +11283,20 @@ let _dtBoot = false;       // true — наприкінці завантажен
 function dtAddDays(key, k) {
   return tsToDayKey(new Date(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10) + k, 12));
 }
+// ── Календарні періоди слотів: d — доба, w — тиждень пн..нд, m — місяць 1..останнє число. Лише локальні ключі дня
+// (Date(y, m−1, d, 12) — полудень, тож перехід на літній/зимовий час не зсуває день), НІКОЛИ toISOString.
+function dtDow(key) { return new Date(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10), 12).getDay(); }   // 0 — неділя
+function dtPeriodStart(slot, key) {
+  if (slot === "w") return dtAddDays(key, -((dtDow(key) + 6) % 7));   // понеділок
+  if (slot === "m") return key.slice(0, 8) + "01";
+  return key;
+}
+function dtPeriodEnd(slot, key) {
+  if (slot === "w") return dtAddDays(key, (7 - dtDow(key)) % 7);      // неділя (сама неділя — вона ж)
+  if (slot === "m") return tsToDayKey(new Date(+key.slice(0, 4), +key.slice(5, 7), 0, 12));   // 0-й день наступного = останній цього
+  return key;
+}
+function dtPeriodLen(slot, key) { return dayDiff(dtPeriodEnd(slot, key), dtPeriodStart(slot, key)) + 1; }   // 1 · 7 · 28–31
 // «Гарні» числа: до 10 — ціле, до 50 — кратне 5, до 200 — кратне 10, далі — кратне 25; мінімум 1
 function dtNice(x) {
   const r = x <= 10 ? Math.round(x) : x <= 50 ? Math.round(x / 5) * 5 : x <= 200 ? Math.round(x / 10) * 10 : Math.round(x / 25) * 25;
@@ -11382,6 +11400,14 @@ function dtQty(slot, t, S, cap) {
   if (cap != null) n = Math.max(1, Math.min(n, cap));
   return n;
 }
+// Неповний період (поява посеред тижня / місяця): base — адаптивне N на ПОВНИЙ період (dtQty, cap уже врахований);
+// N = dtNice(base × днів, що лишились РАЗОМ із днем появи / довжина періоду), не менше нижньої межі слота DT_FC і не
+// більше base (тож cap доступності не порушено і N ≥ 1). Повний період і денне — base без змін.
+function dtPartN(slot, t, base, from, to) {
+  const len = dtPeriodLen(slot, from), left = dayDiff(to, from) + 1;
+  if (slot === "d" || left >= len) return base;
+  return Math.min(base, Math.max(DT_FC[t][slot][0], dtNice(base * left / len)));
+}
 function dtWeighted(list) {   // [{t, w}] → t
   const sum = list.reduce((a, x) => a + x.w, 0);
   let r = Math.random() * sum;
@@ -11423,8 +11449,9 @@ function dtGen(slot, st, c, rolled) {
     } else t = dtWeighted(dayW());
   }
   const av = dtAvail(t, slot, c);
-  const n = force && force.n ? force.n : dtQty(slot, t, dtTypeStats(t, c), av.cap);
-  const from = c.today, to = dtAddDays(from, DT_SLOT_LEN[slot] - 1);
+  const from = c.today, to = dtPeriodEnd(slot, from);   // календар: денне — сьогодні, тижневе — до неділі, місячне — до останнього числа
+  // тестове force.n — готове N (без масштабування); інакше адаптивне на повний період, урізане до залишку періоду
+  const n = force && force.n ? force.n : dtPartN(slot, t, dtQty(slot, t, dtTypeStats(t, c), av.cap), from, to);
   // b0: довгі зараховують лише роботу ПІСЛЯ появи завдання; денне — всю добу. На переході дня b0 = 0: заміна з'являється
   // з півночі, а заняття нового дня ДО цього ensure — з вкладки, яка ще не перейшла на новий день (відкрита через північ,
   // сесія через 00:00: колода фраз / гра / похід / «+» Duolingo пишуть журнал раніше, ніж кличуть renderThermo).
@@ -11492,6 +11519,23 @@ function dtB0Fix(s, c) {
   s.b0 = v;
   return true;
 }
+// Міграція на календар (05.12.2026): довге з ковзним вікном (to = from + 6 / + 29) → to = кінець календарного періоду,
+// у якому воно з'явилось. Невиконане — N урізано пропорційно (чинне N = повний період, dtPartN); прогрес — та сама чиста
+// функція журналів, тож якщо його вже ≥ нового N, ✓ поставить звичайна перевірка dtEnsure (у день перетину). Виконане
+// лишається ✓ як є — виправляється лише to. Ідемпотентно: календарне to вже дорівнює dtPeriodEnd(from). → true, якщо змінено
+function dtCalFix(st) {
+  let ch = false;
+  for (const slot of ["w", "m"]) {
+    const s = st.slots[slot];
+    if (!s) continue;
+    const end = dtPeriodEnd(slot, s.from);
+    if (s.to === end) continue;
+    s.to = end;
+    if (!s.done) s.n = dtPartN(slot, s.t, s.n, s.from, end);
+    ch = true;
+  }
+  return ch;
+}
 // Ідемпотентна генерація/перевірка: при завантаженні, у renderThermo (після кожного «+»/«−»), у кінці гри й походу,
 // після імпорту, на visibilitychange (вкладка, відкрита через північ).
 // Новий день: ✓ і прострочені, чий термін (to) минув, — в історію, неможливий LingoHut — знято; порожні слоти — заповнити;
@@ -11501,7 +11545,9 @@ function dtEnsure() {
   const c = dtCtx(todayKey()), st = dtLoad();
   let ch = false;
   const rolled = !!st.day && st.day < c.today;   // перехід з відомого попереднього дня (не холодний старт)
-  if (st.day !== c.today) {
+  if (dtCalFix(st)) ch = true;   // стан ковзних вікон → календар (раз; далі — no-op)
+  // закриття — на новому дні, а також коли термін уже минув того ж дня (міграція вкоротила to стану, збереженого сьогодні)
+  if (st.day !== c.today || DT_SLOTS.some(k => st.slots[k] && st.slots[k].to < c.today)) {
     for (const slot of DT_SLOTS) {
       const s = st.slots[slot];
       if (!s) continue;
@@ -11562,14 +11608,15 @@ function dtStats(st) {
   return { d: T.d, w: T.w, m: T.m, total: T.d + T.w + T.m, today: dtByDay(st)[todayKey()] || 0 };
 }
 window.DT = { ensure: dtEnsure, state: dtLoad, view: dtProgressView, progress: dtProgressView, stats: dtStats, byDay: dtByDay,
-              types: DT_TYPES, len: DT_SLOT_LEN, KEY: DT_KEY };
+              types: DT_TYPES, len: (slot, day) => dtPeriodLen(slot, day || todayKey()), KEY: DT_KEY };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) dtEnsure(); });
 // Друга вкладка змінила стан (✓ / новий день) — повідомити UI цієї вкладки (dtchange), щоб перемалював рядки завдань
 window.addEventListener("storage", e => { if (e.key === DT_KEY) dtEmit(); });
 
 // ── 📜 ЗАВДАННЯ ДНЯ — UI (05.12.2026, крок 1 редизайну: у ПОТОЧНОМУ стилі меню) ───────────────────────────────────
 // Три компактні рядки в меню (#dt-panel, під блоком героя): іконка, «(p/n) назва» (відмінок за числом — dtName),
-// ⌛ «до 23:59» / «ще N дн.», штамп слота, смужка; ✓ — коли рушій сам поставив done. Ні кнопок, ні XP (spec v3).
+// час: денне «⌛ до 23:59», тижневе «до неділі», місячне «до 31 груд.» (в останній день періоду — «⌛ до 23:59»),
+// штамп слота, смужка; ✓ — коли рушій сам поставив done. Ні кнопок, ні XP (spec v3).
 // Перемальовується: renderThermo() (кожен «+»/«−», повернення в меню, кінець гри/походу), подія dtchange (✓ / новий
 // день / друга вкладка) і таймер півночі (вкладка, відкрита через 00:00, щохвилини звіряє todayKey()).
 // Сам рендер стан НЕ змінює (dtLoad, без ensure): ensure кличуть renderThermo / таймер / visibilitychange.
@@ -11580,9 +11627,18 @@ const DT_SLOT_UI = {
 };
 let _dtUiDay = null;   // день, на який намальовано панель (для таймера півночі)
 function dtDm(d) { return d.slice(8, 10) + "." + d.slice(5, 7); }
+// «31 груд.» — число + скорочений місяць у родовому (як CLDR uk)
+const DT_MON_SHORT = ["січ.", "лют.", "бер.", "квіт.", "трав.", "черв.", "лип.", "серп.", "вер.", "жовт.", "лист.", "груд."];
+function dtDayMon(d) { return +d.slice(8, 10) + " " + DT_MON_SHORT[+d.slice(5, 7) - 1]; }
+// Скільки лишилось: останній день періоду — «⌛ до 23:59»; тижневе — «до неділі»; місячне — «до 31 груд.» (календар)
+function dtLeftText(k, v) {
+  if (v.ok) return "✓ виконано";
+  if (v.daysLeft <= 0) return "⌛ до 23:59";
+  return k === "w" ? "до неділі" : k === "m" ? "до " + dtDayMon(v.to) : "ще " + v.daysLeft + " дн.";
+}
 function dtRowHtml(k, v) {
   const u = DT_SLOT_UI[k];
-  const left = v.ok ? "✓ виконано" : v.daysLeft <= 0 ? "⌛ до 23:59" : "ще " + v.daysLeft + " дн.";
+  const left = dtLeftText(k, v);
   const next = v.daysLeft <= 0 ? "завтра" : "з " + dtDm(dtAddDays(v.to, 1));   // v3.1: нове — наступного дня після to
   const tip = v.ok
     ? u.name + " завдання ✓ виконано " + dtDm(v.done) + " · нове завдання цього слота — " + next
