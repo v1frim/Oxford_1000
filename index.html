@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>">
 <title>Англійські слова</title>
+<!-- 🎨 шрифти теми меню «База героя» (крок 3): Oswald + Roboto Condensed — перша зовнішня залежність, погоджено власником;
+     без мережі меню бере локальний «HB FB» (Segoe UI / Arial, стиснутий size-adjust) — див. блок теми в <style> -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Roboto+Condensed:wght@400;500;700&display=swap">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -2388,7 +2393,7 @@
   body.menu-on #bottom-left-btns > button.dk { position: relative; width: auto; min-width: 0; height: 64px; margin: 0; padding: 5px 4px 6px; border-radius: 12px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; white-space: nowrap; font-size: 12px; }
   .dk-ic { font-size: 21px; line-height: 1; }
-  .dk-b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; font-weight: 800; letter-spacing: 0.01em; }   /* без капсу: «Налаштувати копію» (updateBackupLabel) має влізти */
+  .dk-b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; font-weight: 800; letter-spacing: 0.01em; }   /* без капсу: напис від updateBackupLabel має влізти (з кроку 3 — одне слово + підпис #backup-sub) */
   .dk-s { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; opacity: 0.62; }
   body.menu-on .dk-k { position: absolute; top: 4px; right: 5px; font-size: 9px; padding: 0 4px; }
   body.menu-on #more-toggle.on { color: #ffd166; background: rgba(42,38,20,0.95); border-color: rgba(255,209,102,0.6); box-shadow: inset 0 -3px 0 #ffd166; }
@@ -2568,6 +2573,532 @@
     body.menu-on #lb-records-btn { width: 100%; }
     body.menu-on .m-left { min-height: 0; }
   }
+  /* ═══ 🎨 МЕНЮ — ТЕМА «БАЗА ГЕРОЯ» (крок 3 із 3, 05.12.2026; затверджений макет AC: розміщення A, вигляд C) ═══════════
+     Шрифти: Oswald — заголовки, великі числа, капс-підписи; Roboto Condensed — текст (Google Fonts, <link> у <head>).
+     Без мережі — «HB FB H/T»: локальний Segoe UI / Arial / Liberation Sans, стиснутий size-adjust до ширини оригіналів
+     (заміряно: Oswald 700 ≈ 0,84 Arial Bold, Roboto Condensed 500 ≈ 0,88 Arial) — розкладка не розпирається, числа не ріжуться.
+     Земля — темний сланцево-бірюзовий «світ» (туман, крони, ізо-сітка, віньєтка); плити — «метал» із жовто-чорною
+     смугою згори; завдання — папірці-нотатки; регулятори — пергамент із кольоровими шапками; прогноз — фіолетова картка;
+     Похід — червона кнопка, Набір — пергамент; док і «Усі режими» — як у макеті.
+     ⚠️ УСЕ — під body.menu-on і лише на контейнерах меню (.m-top, .m-left, .card, #leaderboard, #lb-totals). Шрифт і колір
+     НЕ ставимо на body: похід (#quest-overlay) і модалки відкриваються поверх меню, поки body.menu-on, — ігрові екрани
+     й модалки мають лишитись як були. Червоні номери, вигадані дані й нотатки макета НЕ переносимо. */
+  @font-face { font-family: "HB FB H"; font-weight: 100 549; size-adjust: 84%;
+    src: local("Segoe UI"), local("SegoeUI"), local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Helvetica"), local("Roboto"); }
+  @font-face { font-family: "HB FB H"; font-weight: 550 900; size-adjust: 84%;
+    src: local("Segoe UI Bold"), local("SegoeUI-Bold"), local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Helvetica Bold"), local("Roboto Bold"); }
+  @font-face { font-family: "HB FB T"; font-weight: 100 549; size-adjust: 88%;
+    src: local("Segoe UI"), local("SegoeUI"), local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Helvetica"), local("Roboto"); }
+  @font-face { font-family: "HB FB T"; font-weight: 550 900; size-adjust: 88%;
+    src: local("Segoe UI Bold"), local("SegoeUI-Bold"), local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Helvetica Bold"), local("Roboto Bold"); }
+  :root {
+    --hb-fh: "Oswald", "Arial Narrow", "HB FB H", sans-serif;
+    --hb-fb: "Roboto Condensed", "HB FB T", sans-serif;
+    --hb-txt: #ece8dc; --hb-txt2: #bcb9ab; --hb-txt3: #a09f93; --hb-head: #f2ead3; --hb-sec: #d8b47a;
+    --hb-ink: #25211b; --hb-ink2: #463e30; --hb-rust: #e2702c; --hb-gold: #ffd166;
+    --hb-haz: repeating-linear-gradient(-45deg, #e9b824 0 9px, #191919 9px 18px);
+    --hb-noise: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'260'%20height%3D'260'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'.9'%20numOctaves%3D'3'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200%200%20%200%200%200%20.5%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E");
+    --hb-paper: radial-gradient(ellipse at 18% 12%, rgba(140,110,60,.20), transparent 42%), radial-gradient(ellipse at 88% 86%, rgba(120,95,55,.22), transparent 46%),
+      url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'260'%20height%3D'260'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'.8'%20numOctaves%3D'3'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200%200%20%200%200%200%20.16%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E"), linear-gradient(180deg, #ece7d8, #d5cdb9);
+    --hb-metal: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'260'%20height%3D'260'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'.9'%20numOctaves%3D'2'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%201%20%200%200%200%200%201%20%200%200%200%200%201%20%200%200%200%20.04%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E"), linear-gradient(180deg, rgba(28,34,34,.96), rgba(13,17,17,.96));
+    /* шумові текстури — один раз тут, щоб не дублювати data-URI в кожному правилі й :hover */
+    --hb-n-dock: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'260'%20height%3D'260'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'.9'%20numOctaves%3D'2'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%201%20%200%200%200%200%201%20%200%200%200%200%201%20%200%200%200%20.05%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E"); --hb-n-btn: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'260'%20height%3D'260'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'.9'%20numOctaves%3D'3'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200%200%20%200%200%200%20.25%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E"); --hb-n-quest: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'260'%20height%3D'260'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'.85'%20numOctaves%3D'3'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200%200%20%200%200%200%20.32%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E");
+    --hb-chamfer: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px));
+  }
+  /* ── земля-«світ»: туман, крони, ізо-сітка, віньєтка (специфічність > html[data-tod] body — у меню фон однаковий завжди) ── */
+  html body.menu-on, html[data-tod] body.menu-on {
+    background: radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(0,0,0,.6)),
+      radial-gradient(ellipse 55% 45% at 50% 40%, rgba(130,160,145,.20), transparent 70%),
+      radial-gradient(ellipse 40% 35% at 12% 85%, rgba(160,182,172,.12), transparent 70%),
+      radial-gradient(ellipse 45% 40% at 88% 18%, rgba(160,182,172,.12), transparent 70%),
+      url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'420'%20height%3D'300'%3E%3Cfilter%20id%3D'b'%3E%3CfeGaussianBlur%20stdDeviation%3D'2.5'%2F%3E%3C%2Ffilter%3E%3Cg%20filter%3D'url(%23b)'%20fill%3D'%230a130f'%20opacity%3D'.6'%3E%3Ccircle%20cx%3D'40'%20cy%3D'50'%20r%3D'16'%2F%3E%3Ccircle%20cx%3D'60'%20cy%3D'62'%20r%3D'12'%2F%3E%3Ccircle%20cx%3D'28'%20cy%3D'70'%20r%3D'11'%2F%3E%3Ccircle%20cx%3D'250'%20cy%3D'36'%20r%3D'15'%2F%3E%3Ccircle%20cx%3D'268'%20cy%3D'48'%20r%3D'10'%2F%3E%3Ccircle%20cx%3D'340'%20cy%3D'200'%20r%3D'18'%2F%3E%3Ccircle%20cx%3D'360'%20cy%3D'216'%20r%3D'12'%2F%3E%3Ccircle%20cx%3D'326'%20cy%3D'220'%20r%3D'10'%2F%3E%3Ccircle%20cx%3D'130'%20cy%3D'230'%20r%3D'15'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'246'%20r%3D'10'%2F%3E%3Ccircle%20cx%3D'200'%20cy%3D'130'%20r%3D'9'%2F%3E%3C%2Fg%3E%3Cg%20fill%3D'none'%20stroke%3D'%230a130f'%20stroke-opacity%3D'.45'%20stroke-width%3D'2'%3E%3Cpath%20d%3D'M150%20100%20l44%20-22%20l44%2022%20l-44%2022%20z'%2F%3E%3Cpath%20d%3D'M290%20120%20l30%20-15%20l30%2015%20l-30%2015%20z'%2F%3E%3Cpath%20d%3D'M40%20170%20l26%20-13%20l26%2013%20l-26%2013%20z'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),
+      repeating-linear-gradient(26.5deg, rgba(255,255,255,.022) 0 1px, transparent 1px 52px),
+      repeating-linear-gradient(153.5deg, rgba(255,255,255,.022) 0 1px, transparent 1px 52px),
+      linear-gradient(180deg, #1d2a27, #17211f 60%, #111916);
+    background-color: #131b19; background-attachment: fixed; }
+  body.menu-on :is(.m-top, .m-left, .card, #leaderboard, #lb-totals) { font-family: var(--hb-fb); color: var(--hb-txt); -webkit-font-smoothing: antialiased; }
+  body.menu-on :where(.m-top, .m-left, #start-screen) kbd { font: 600 10.5px/1.25 var(--hb-fb); padding: 1px 5px; border: 1px solid #6b746f; border-bottom-width: 2px;
+    border-radius: 3px; background: #1d2322; color: #ebe6d8; letter-spacing: .02em; vertical-align: 1px; }
+  /* плити (метал + жовто-чорна смуга): Прогрес по днях, Вибір режиму, Рекорди, Загальна статистика */
+  body.menu-on :is(#progress-panel, .card, #leaderboard, #lb-totals) { position: relative; background: var(--hb-metal); border: 1px solid #42504d; border-radius: 0;
+    box-shadow: 0 20px 50px rgba(0,0,0,.6); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body.menu-on #lb-totals { z-index: auto; }   /* relative (для смуги) не має вмикати базовий z-index 200 — шари як у кроці 2 */
+  body.menu-on :is(#progress-panel, .card, #leaderboard, #lb-totals)::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+    background: var(--hb-haz); pointer-events: none; z-index: 1; }
+  body.menu-on #progress-panel.prog-full { box-shadow: 0 30px 90px rgba(0,0,0,.8); }
+  body.menu-on #prog-backdrop { background: rgba(4,8,8,.74); }
+
+  /* ── верхня смуга: герой · назва · лічильники ── */
+  body.menu-on .m-top { background: linear-gradient(180deg, rgba(5,8,8,.95), rgba(5,8,8,.8) 72%, rgba(5,8,8,0)); }
+  body.menu-on #xp-section { width: fit-content; max-width: 100%; margin: 0; padding: 5px 34px 7px 8px; border-radius: 0; border-left: 3px solid #f2b53c;
+    background: linear-gradient(90deg, rgba(64,44,26,.96), rgba(52,36,22,.8) 70%, rgba(52,36,22,0)); clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+  body.menu-on #xp-section:hover { background: linear-gradient(90deg, rgba(84,58,32,.98), rgba(66,46,26,.85) 70%, rgba(52,36,22,0)); }
+  body.menu-on #xp-row { gap: 14px; }
+  body.menu-on #xp-hex { width: 56px; height: 62px; }
+  /* номер рівня — темна плашка з цифрою кольору ліги: біле на світлому сріблі не читалося (контраст 1,7) */
+  body.menu-on #xp-hex-num { bottom: -6px; min-width: 22px; padding: 1px 5px; font: 700 13px/1.3 var(--hb-fh); color: var(--tier2); background: #17130d; border: 2px solid var(--tier); text-shadow: none; }
+  /* підписи — сіткою навколо смужки: ім'я / смужка з числами всередині / ліга + «+XP сьогодні» */
+  body.menu-on #xp-bar-wrap { width: 260px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "name name" "bar bar" "league today";
+    align-items: center; column-gap: 8px; }
+  body.menu-on #xp-labels { display: contents; }
+  body.menu-on #xp-name { grid-area: name; font: 700 23px/1 var(--hb-fh); letter-spacing: .07em; color: var(--hb-gold); text-shadow: 0 2px 0 #000; }
+  body.menu-on #xp-bar { grid-area: bar; height: 15px; margin: 5px 0; border-radius: 0; background: #14110d; border: 1px solid #5b4626; }
+  body.menu-on #xp-fill { border-radius: 0; }
+  body.menu-on #xp-nums { grid-area: bar; z-index: 1; justify-self: center; font: 700 10.5px/14px var(--hb-fb); color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 3px #000; pointer-events: none; }   /* обвідка: читається й на світлій (срібній) заливці */
+  body.menu-on #xp-league { grid-area: league; justify-self: start; margin: 0; padding: 3px 10px 3px 7px; font: 700 11px/1 var(--hb-fh); letter-spacing: .12em; color: #2a1c02;
+    background: linear-gradient(180deg, var(--tier2), var(--tier)); clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); white-space: nowrap; }
+  body.menu-on #xp-section:is(.tier-3, .tier-4) #xp-league { color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.6); }
+  body.menu-on #xp-today { grid-area: today; justify-self: start; font: 700 11px/1 var(--hb-fb); color: #d7fff2; background: rgba(6,214,160,.22); border: 1px solid rgba(6,214,160,.6);
+    padding: 2px 7px; border-radius: 2px; }
+  body.menu-on .m-title-h { font: 700 26px/1 var(--hb-fh); letter-spacing: .16em; color: #f1e6c8; background: none; -webkit-background-clip: border-box; background-clip: border-box;
+    text-shadow: 0 2px 0 #000, 0 0 18px rgba(255,209,102,.25); }
+  body.menu-on .m-title-line { width: 230px; height: 5px; margin: 7px auto 6px; border-radius: 0; background: var(--hb-haz); box-shadow: 0 2px 0 rgba(0,0,0,.6); }
+  body.menu-on .m-date { font: 500 12.5px var(--hb-fb); color: var(--hb-txt2); }
+  body.menu-on .m-date b { color: #ffcf8a; }
+  /* лічильники слів — плашки з монетою: число Oswald, підпис капсом, денний приріст поруч */
+  body.menu-on .m-res { gap: 7px; }
+  body.menu-on #mastery-stats { gap: 10px; }
+  body.menu-on #mastery-stats .ms-badge { --c: #c9c4b4; position: relative; display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 14px 0 6px;
+    border: 1px solid #3d4644; border-bottom: 3px solid var(--c); border-radius: 5px; background: linear-gradient(180deg, rgba(36,40,40,.96), rgba(14,16,16,.96)); color: var(--c);
+    font: 600 12px/1 var(--hb-fb); letter-spacing: 0; }
+  body.menu-on #mastery-stats .ms-badge[data-cat]:hover { background: linear-gradient(180deg, rgba(52,58,56,.98), rgba(22,26,25,.98)); }
+  body.menu-on #mastery-stats .ms-known { --c: #7be07b; } body.menu-on #mastery-stats .ms-learning { --c: #87b4ff; } body.menu-on #mastery-stats .ms-new { --c: #ffa94d; }
+  body.menu-on .ms-ic { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; font: 700 17px/1 var(--hb-fb); font-style: normal; color: #10140f;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 45%), var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 0 0 2px rgba(0,0,0,.6); }
+  body.menu-on .ms-t b { display: block; font: 600 22px/1 var(--hb-fh); color: #fff; letter-spacing: .02em; white-space: nowrap; }
+  body.menu-on .ms-t small { display: block; margin-top: 2px; font: 600 9.5px/1.2 var(--hb-fb); text-transform: uppercase; letter-spacing: .1em; color: var(--c); white-space: nowrap; }
+  body.menu-on .ms-t small .ms-delta { display: inline; min-height: 0; margin-left: 4px; font: inherit; color: #06d6a0; letter-spacing: .04em; }
+  body.menu-on #mastery-bar { height: 4px; border-radius: 0; box-shadow: 0 0 0 1px rgba(0,0,0,.6); background: #222; }
+
+  /* ── ліва колонка: термометр «Плани» + «Завдання дня» ── */
+  body.menu-on #thermo { width: 70px; padding: 9px 0; gap: 4px; border-radius: 0; background: linear-gradient(180deg, rgba(10,13,13,.92), rgba(10,13,13,.8));
+    border: 1px solid #4a5552; border-top: 3px solid var(--hb-rust); box-shadow: 0 8px 20px rgba(0,0,0,.5); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body.menu-on #thermo .th-title { font: 700 12px/1 var(--hb-fh); letter-spacing: .16em; color: var(--hb-txt2); }
+  body.menu-on #thermo .th-pts { font: 700 21px/1.1 var(--hb-fh); color: var(--hb-gold); }
+  body.menu-on #thermo .th-tube { background: #0a0d0d; border-color: #5a6461; }
+  body.menu-on #thermo .tm-major .tm-n { font: 600 10px/1 var(--hb-fb); color: var(--hb-txt3); }
+  body.menu-on #thermo .tm-major.done .tm-n { color: var(--hb-gold); }
+  /* кулька — під трубкою (не по центру панелі), заходить на її низ: термометр цілий, як у макеті */
+  body.menu-on #thermo .th-bulb { position: relative; width: 28px; height: 28px; margin-top: -11px; transform: translateX(var(--hb-bulb-x, 17px)); background: radial-gradient(circle at 35% 35%, #ffe08a, #f08a3c 60%, #b8481a); border-color: #5a6461;
+    box-shadow: 0 0 14px rgba(255,170,60,.5); }
+  body.menu-on #thermo .th-plans { font: 500 11px/1.3 var(--hb-fb); color: var(--hb-txt3); }
+  body.menu-on #thermo .th-plans b { font: 700 13px var(--hb-fh); color: var(--hb-txt); }
+  /* «Завдання дня» — без рамки: темна шапка з жовто-чорним кантом ліворуч, картки-рядки з папірцем-нотаткою */
+  body.menu-on #dt-panel { padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; }
+  body.menu-on .dt-head { position: relative; gap: 10px; padding: 7px 12px 7px 14px; overflow: hidden; background: linear-gradient(90deg, rgba(6,9,9,.94), rgba(6,9,9,.55)); }
+  body.menu-on .dt-head::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--hb-haz); }
+  body.menu-on .dt-head-ic { font-size: 26px; filter: drop-shadow(0 2px 2px #000); }
+  body.menu-on .dt-head-t b { font: 700 22px/1 var(--hb-fh); letter-spacing: .08em; color: var(--hb-head); }
+  body.menu-on .dt-head-t small { margin-top: 3px; font: 500 12px var(--hb-fb); color: var(--hb-txt2); }
+  body.menu-on #dt-count { font: 600 11.5px/1.25 var(--hb-fb); color: var(--hb-txt2); }
+  body.menu-on #dt-count b { font: 700 18px/1 var(--hb-fh); color: var(--hb-head); }
+  body.menu-on #dt-count b small { font-size: 13px; color: var(--hb-txt3); }
+  body.menu-on #dt-count.all b { color: #7be07b; }
+  body.menu-on #dt-rows { margin-top: 8px; gap: 6px; }
+  body.menu-on .dt-row { --dc: var(--hb-rust); gap: 11px; padding: 7px 12px 8px 8px; border: 0; border-left: 3px solid var(--dc); border-radius: 0;
+    background: linear-gradient(90deg, rgba(6,9,9,.92), rgba(6,9,9,.8) 62%, rgba(6,9,9,.42)); }
+  body.menu-on .dt-row.dt-w { --dc: #7fa7c9; }
+  body.menu-on .dt-row.dt-m { --dc: #9f8cc9; }
+  body.menu-on .dt-row.ok { --dc: #7be07b; border-left-color: #7be07b; }
+  /* папірець: фон-пергамент із рваним краєм — на ::before (clip-path різав би тінь самого значка) */
+  body.menu-on .dt-ic { position: relative; flex: 0 0 34px; height: 36px; border-radius: 0; background: none; font-size: 18px; transform: rotate(-4deg);
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+  body.menu-on .dt-ic::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--hb-paper);
+    clip-path: polygon(3% 3%, 20% 0, 38% 4%, 56% 0, 76% 3%, 97% 0, 100% 22%, 97% 46%, 100% 70%, 97% 97%, 76% 100%, 53% 96%, 30% 100%, 8% 97%, 0 80%, 3% 55%, 0 30%); }
+  body.menu-on .dt-ic.t-know { color: #2f8a3a; }
+  body.menu-on .dt-ic.t-new { color: #c2501f; }
+  body.menu-on .dt-t { font: 700 15px/1.2 var(--hb-fb); color: #fff; text-shadow: 0 1px 2px #000; }
+  body.menu-on .dt-t b { color: var(--dc); font-weight: 700; margin-right: 3px; }
+  body.menu-on .dt-r { gap: 8px; }
+  body.menu-on .dt-bar { height: 6px; border-radius: 0; background: rgba(255,255,255,.08); border: 1px solid rgba(0,0,0,.65); }
+  body.menu-on .dt-bar i { border-radius: 0; box-shadow: 0 0 6px rgba(255,236,190,.25); }
+  body.menu-on .dt-stamp { font: 700 10px/1 var(--hb-fh); letter-spacing: .1em; color: var(--dc); border: 1.5px solid var(--dc); border-radius: 0; padding: 2px 5px 1px; background: #0c1010; }
+  body.menu-on .dt-left { font: 600 12px/1 var(--hb-fb); color: #e8dcc4; }
+  body.menu-on .dt-row.dt-d .dt-left { color: #ffcf8a; }
+  body.menu-on .dt-row.ok .dt-left { color: #7be07b; }
+
+  /* ── «Прогрес по днях» ── */
+  body.menu-on #progress-panel { padding: 15px 12px 10px; }
+  body.menu-on #progress-panel .lb-header { margin: 0 2px 7px; }
+  body.menu-on .pp-title { font: 700 20px/1 var(--hb-fh); letter-spacing: .08em; color: var(--hb-head); text-shadow: 0 2px 0 #000; }
+  body.menu-on #prog-streak { font: 600 15px/1 var(--hb-fh); color: #ffb35c; letter-spacing: .03em; }
+  body.menu-on .pp-x { border-radius: 0; background: #232a29; border-color: #42504d; color: var(--hb-txt2); }
+  body.menu-on .pp-x:hover { color: var(--hb-gold); border-color: #8a7a50; }
+  body.menu-on #prog-list { display: flex; flex-direction: column; gap: 4px; }
+  body.menu-on #prog-list > * { flex: none; }
+  body.menu-on .prog-row { min-height: 36px; padding: 4px 8px; border-bottom: 0; background: rgba(255,255,255,.035); border-left: 3px solid transparent; font-family: var(--hb-fh); }
+  body.menu-on .prog-row.prog-today { background: linear-gradient(90deg, rgba(6,214,160,.13), rgba(6,214,160,.02)); border-left-color: #06d6a0; }
+  body.menu-on .prog-date { font: 600 15px/1 var(--hb-fh); color: #e5dcc4; letter-spacing: .02em; }
+  body.menu-on .prog-row.prog-group .prog-date { font-size: 14px; }
+  body.menu-on .pgc-v { font: 500 13.5px/1.1 var(--hb-fh); }
+  body.menu-on .pgc + .pgc { border-left-color: rgba(255,255,255,.10); }
+  body.menu-on .prog-delta { border-left-color: rgba(216,180,122,.3); }
+  body.menu-on .prog-delta :is(.prog-known, .prog-learning, .prog-new) { font-family: var(--hb-fh); font-weight: 600; }
+  body.menu-on .prog-section { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; padding: 0 2px; font: 700 11px/1 var(--hb-fh); letter-spacing: .16em; color: var(--hb-sec); opacity: 1; }
+  body.menu-on .prog-section::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(216,180,122,.45), transparent); }
+  body.menu-on .prog-gap { font: 500 11px var(--hb-fb); color: var(--hb-txt3); opacity: 1; padding: 0; }
+
+  /* ── 🧰 шухляда «Усі режими» ── */
+  body.menu-on #more-list { padding: 13px 14px; border: 1px solid #4d5a57; border-top: 0; border-radius: 0;
+    background: linear-gradient(var(--hb-rust), var(--hb-rust)) 0 0 / 100% 4px no-repeat, var(--hb-n-dock), linear-gradient(180deg, #262d2d, #161b1b);
+    box-shadow: 0 -14px 30px rgba(0,0,0,.55), 0 18px 50px rgba(0,0,0,.75), 0 0 0 1px rgba(0,0,0,.6); }
+  body.menu-on #more-list::before { bottom: 100%; background: linear-gradient(180deg, rgba(14,18,18,0), rgba(14,18,18,.85) 55%, rgba(14,18,18,.98)); }
+  body.menu-on #more-list::after { bottom: -13px; left: calc(12.5% - 13px); border-width: 13px 13px 0; border-top-color: #161b1b; }
+  body.menu-on .m-modes-ic { font-size: 21px; }
+  body.menu-on .m-modes-h h2 { font: 700 21px/1 var(--hb-fh); letter-spacing: .08em; color: var(--hb-head); }
+  body.menu-on .m-keys { font: 600 11.5px var(--hb-fb); color: var(--hb-txt3); }
+  body.menu-on #more-close { border-radius: 0; background: #232a29; border-color: #42504d; color: var(--hb-txt2); }
+  body.menu-on #more-list .panel-lab { margin: 9px 0 6px; font: 700 11px/1 var(--hb-fh); letter-spacing: .16em; color: var(--hb-sec); }
+  body.menu-on #more-list .panel-lab small { font: 500 10.5px var(--hb-fb); letter-spacing: .02em; color: var(--hb-txt3); }
+  body.menu-on #more-list .panel-lab::after { background: linear-gradient(90deg, rgba(216,180,122,.45), transparent); }
+  /* «Щодня» — темні пластини з кольоровим кантом. Кольори тем — базові (сесія 45, за запитом «розфарбувати»:
+     фіолетові Пісні/Вирази, синій LingoHut, зелений Duolingo, оранжеве Кіно — їх стереже test-panel.js), тому фон
+     і колір тексту тут НЕ перебиваємо, лише форму. Усі кнопки ряду — однієї висоти (52 px), і «±» теж:
+     вони — вузькі темні стовпчики праворуч від головної кнопки, а не кнопочки в кутку */
+  body.menu-on #daily-row { gap: 10px 8px; }
+  body.menu-on #daily-row { --c: var(--hb-gold); }
+  body.menu-on #duo-wrap { --c: #7fdd40; } body.menu-on #daily-row #lh-btn { --c: #87b4ff; } body.menu-on #daily-row #expr-btn { --c: #c89bff; }
+  body.menu-on #songsess-wrap { --c: #c89bff; } body.menu-on #movie-wrap { --c: #ffa94d; } body.menu-on #daily-row #gpt-wrap { --c: #2dd4bf; }
+  body.menu-on #daily-row .pair { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 2px; height: 52px; margin: 0; padding: 0;
+    background: none; border: 0; box-shadow: 0 3px 0 rgba(0,0,0,.45); }
+  body.menu-on #daily-row button { position: relative; height: 52px; margin: 0; border-radius: 0 !important; opacity: 1 !important;
+    border: 1px solid rgba(255,255,255,.07) !important; border-top: 3px solid var(--c) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.06) !important; }
+  body.menu-on #daily-row > button { box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 3px 0 rgba(0,0,0,.45) !important; }
+  /* головні кнопки: текст — Oswald капсом; фон — базовий відтінок теми + шум «металу» поверх */
+  body.menu-on #daily-row > button, body.menu-on #daily-row .pair > button:first-child { display: block; width: 100%; padding: 6px 8px 5px !important;
+    text-align: left; font: 700 14px/1.15 var(--hb-fh); letter-spacing: .04em; text-transform: uppercase; overflow: visible; background-image: var(--hb-n-dock); }
+  body.menu-on #duo-btn { background: var(--hb-n-dock), linear-gradient(0deg, rgba(88,204,2,.16), rgba(88,204,2,.16)), #1b2120 !important; }
+  body.menu-on #movie-btn { background: var(--hb-n-dock), linear-gradient(0deg, rgba(255,169,77,.14), rgba(255,169,77,.14)), #1b2120 !important; }
+  body.menu-on #gpt-btn { background: var(--hb-n-dock), linear-gradient(0deg, rgba(45,212,191,.14), rgba(45,212,191,.14)), #1b2120 !important; }
+  /* «±» — службові: темні, однакові для всіх тем */
+  body.menu-on #daily-row .pair > button + button { width: 28px; min-width: 0; padding: 0 !important; font: 700 15px/1 var(--hb-fb); color: #e8e2d0 !important;
+    background: linear-gradient(180deg, #2c3231, #191d1d) !important; }
+  body.menu-on #daily-row .pair > button + button:hover { background: linear-gradient(180deg, #3d4544, #242a29) !important; color: #fff !important; }
+  body.menu-on #daily-row #songsess-plus { width: 38px; font-size: 13px; }
+  body.menu-on #daily-row .pair > button:nth-child(2) { grid-column: 3; }
+  body.menu-on #daily-row .pair > button:nth-child(3) { grid-column: 2; }
+  body.menu-on #daily-row > button:hover, body.menu-on #daily-row .pair > button:first-child:hover { filter: brightness(1.12); }
+  body.menu-on #daily-row #movie-btn.mv-locked { cursor: default !important; filter: grayscale(.35); }
+  body.menu-on :is(#duo-count, #movie-count, #gpt-count, #songsess-count), body.menu-on #daily-row .mv-lock { top: -10px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px;
+    border-radius: 10px; border: 2px solid #111; box-shadow: none; font: 700 11px/16px var(--hb-fb); text-transform: none; letter-spacing: 0; }
+  /* лічильники темніші за базові — світла цифра на них ≥ 4,5:1 */
+  body.menu-on #duo-count { background: #367010; } body.menu-on #gpt-count { background: #0e6d62; } body.menu-on #movie-count { background: #8f4f14; }
+  /* Гра · 60 секунд — синя пластина-кнопка; напрямки — темні, обраний — золотий */
+  body.menu-on #game-line { gap: 6px; }
+  body.menu-on #game-line #start-btn { height: 40px; padding: 0 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0;
+    border-radius: 0; color: #fff; font: 700 17px/1 var(--hb-fh); letter-spacing: .07em; text-transform: uppercase; box-shadow: inset 0 2px 0 rgba(255,255,255,.25);
+    background: var(--hb-n-btn), linear-gradient(180deg, #45709e, #264466); clip-path: var(--hb-chamfer); }
+  body.menu-on #game-line #start-btn:hover { background: var(--hb-n-btn), linear-gradient(180deg, #5482b4, #2d4f76); }
+  body.menu-on #game-line #start-btn small { margin: 0; font: 600 10.5px/1 var(--hb-fb); letter-spacing: .04em; text-transform: none; color: #cfe0f5; opacity: 1; }
+  body.menu-on #game-dirs .gdir { border-radius: 0; background: #2a302f; border: 1px solid #485352; font: 600 12.5px var(--hb-fb); color: var(--hb-txt2); }
+  body.menu-on #game-dirs .gdir:hover { background: #343b3a; color: var(--hb-txt); }
+  body.menu-on #game-dirs .gdir.on { background: linear-gradient(180deg, #ffe08a, #f2b53c); color: #1a1206; border-color: #ffe08a; }
+  /* Лише англійською — пергаментні плитки */
+  body.menu-on #eng-row button { height: 45px; padding: 5px 2px; border: 0; border-bottom: 3px solid #6d5a3a; border-radius: 0; background: var(--hb-paper); color: var(--hb-ink);
+    box-shadow: 0 2px 0 rgba(0,0,0,.45); font: 700 14px/1.1 var(--hb-fh); letter-spacing: .03em; }
+  body.menu-on #eng-row button:hover { filter: brightness(1.05); background: var(--hb-paper); }
+  body.menu-on #eng-row button small { margin-top: 3px; font: 500 10px/1.2 var(--hb-fb); letter-spacing: 0; color: var(--hb-ink2); opacity: 1; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ── док: 4 плитки на металевій планці зі скосом праворуч ── */
+  body.menu-on #bottom-left-btns { height: 80px; gap: 0; padding-right: 22px; align-items: end; border-top: 2px solid #4b5754;
+    background: var(--hb-n-dock), linear-gradient(180deg, #2a302f, #141817); clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 100%, 0 100%); }
+  body.menu-on #bottom-left-btns > button.dk { height: 78px; padding: 0 2px 7px; justify-content: flex-end; gap: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+    color: #dcd8cb; }
+  body.menu-on #bottom-left-btns > button.dk:hover { background: radial-gradient(ellipse at 50% 70%, rgba(255,255,255,.07), transparent 70%); color: #fff; }
+  body.menu-on .dk-ic { display: grid; place-items: center; width: 48px; height: 34px; flex-shrink: 1; min-height: 20px; margin-bottom: 3px; font-size: 26px; filter: drop-shadow(0 3px 2px #000);
+    background: radial-gradient(circle at 50% 60%, rgba(255,255,255,.1), transparent 65%); }
+  body.menu-on .dk-b { font: 600 15px/1.02 var(--hb-fh); letter-spacing: .05em; text-transform: uppercase; color: inherit; text-shadow: 0 2px 0 #000;
+    white-space: normal; text-align: center; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  body.menu-on .dk-s { margin-top: 3px; font: 500 10.5px/1.2 var(--hb-fb); color: var(--hb-txt3); opacity: 1; }
+  body.menu-on .dk-k { top: 6px; right: 8px; font-size: 9.5px; }
+  body.menu-on #more-toggle.on, body.menu-on #progress-btn.active { background: none; box-shadow: none; color: var(--hb-gold); }
+  body.menu-on #more-toggle.on .dk-ic, body.menu-on #progress-btn.active .dk-ic { background: radial-gradient(circle at 50% 60%, rgba(255,209,102,.3), transparent 68%); }
+  body.menu-on :is(#more-toggle.on, #progress-btn.active)::after { content: ""; position: absolute; bottom: 0; left: 18%; right: 18%; height: 3px; background: var(--hb-gold);
+    box-shadow: 0 0 10px var(--hb-gold); }
+  body.menu-on #backup-btn.needs-backup { color: #ffb36b !important; }
+
+  /* ── центр «Вибір режиму» ── */
+  body.menu-on .card { padding: 15px 18px 12px; }
+  body.menu-on .m-head h2 { font: 700 20px/1 var(--hb-fh); letter-spacing: .08em; color: var(--hb-head); text-shadow: 0 2px 0 #000; }
+  body.menu-on .m-head small { font: 500 12.5px var(--hb-fb); color: var(--hb-txt3); }
+  body.menu-on #start-row { margin-top: 14px; filter: drop-shadow(0 12px 16px rgba(0,0,0,.6)); }
+  /* ⚔️ Похід — червона пластина зі скошеними кутами й жовто-чорною смугою знизу */
+  body.menu-on #quest-btn { position: relative; padding: 0 18px 6px 20px; border: 0; border-radius: 0; color: #fff;
+    background: var(--hb-n-quest), linear-gradient(180deg, #e45b3b 0%, #b93b22 50%, #8a2414 100%);
+    clip-path: polygon(0 12px, 12px 0, calc(100% - 16px) 0, 100% 14px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 14px 100%, 0 calc(100% - 14px));
+    box-shadow: inset 0 3px 0 rgba(255,220,190,.4), inset 0 -12px 0 rgba(0,0,0,.18); }
+  body.menu-on #quest-btn:hover { background: var(--hb-n-quest), linear-gradient(180deg, #f06a48 0%, #c8452a 50%, #962a18 100%); }
+  body.menu-on #quest-btn::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: var(--hb-haz); opacity: .9; }
+  body.menu-on .qb-ic { font-size: 40px; filter: drop-shadow(0 3px 0 rgba(60,10,0,.7)); }
+  body.menu-on .qb-t b { font: 700 34px/1 var(--hb-fh); letter-spacing: .06em; text-shadow: 0 3px 0 rgba(60,10,0,.75); }
+  body.menu-on #quest-btn small { font: 500 13.5px var(--hb-fb); color: #ffe4d8; opacity: 1; }
+  body.menu-on #quest-btn kbd { font-size: 11.5px; padding: 2px 8px; background: rgba(0,0,0,.35); border-color: rgba(255,220,200,.6); color: #fff; }
+  /* 🎓 Набір — пергамент зі скошеними кутами */
+  body.menu-on #mode-btn { border: 0; border-radius: 0; color: var(--hb-ink); background: var(--hb-paper); clip-path: var(--hb-chamfer); }
+  body.menu-on #mode-btn:hover { background: var(--hb-paper); filter: brightness(1.05); }
+  body.menu-on .mb-h { padding: 7px 10px; background: #2b2620; color: #f2e6c6; font: 700 13px/1 var(--hb-fh); letter-spacing: .12em; }
+  body.menu-on .mb-h i { font: 500 11px var(--hb-fb); letter-spacing: 0; color: #bfb29a; }
+  body.menu-on #start-sub { padding: 10px 10px 6px; color: var(--hb-ink); }
+  body.menu-on .ss-set { font: 700 30px/1 var(--hb-fh); letter-spacing: .02em; color: var(--hb-ink); }
+  body.menu-on .ss-n { margin-top: 5px; font: 500 12.5px var(--hb-fb); color: var(--hb-ink2); }
+  body.menu-on #start-sub :is(.cefr-solo, .ss-solo) { color: #1f6b2c; }
+  body.menu-on .m-dirnote { margin-top: 9px; font: 500 12.5px var(--hb-fb); color: var(--hb-txt3); }
+  body.menu-on .m-dirnote b { color: var(--hb-txt2); }
+  /* ⚙ регулятори — шапка зі смугою, картки-пергамент */
+  body.menu-on #qt-box { margin-top: 14px; }
+  body.menu-on .qt-head { position: relative; gap: 12px; padding: 0 2px 9px; border-bottom: 0; }
+  body.menu-on .qt-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--hb-haz); opacity: .85; }
+  body.menu-on .qt-head h2 { font: 700 19px/1 var(--hb-fh); letter-spacing: .08em; color: var(--hb-head); text-shadow: 0 2px 0 #000; }
+  body.menu-on .qt-sub { font: 500 12px var(--hb-fb); color: var(--hb-txt3); }
+  body.menu-on #qt-reset { font: 600 13px var(--hb-fb); color: var(--hb-gold); border-bottom: 1px dashed; }
+  body.menu-on .qt-grid { gap: 12px 10px; margin-top: 12px; }
+  body.menu-on .qt-c { --img: linear-gradient(160deg, #6b6b6b, #333); border: 1px solid #a39a84; border-radius: 0; background: var(--hb-paper); color: var(--hb-ink);
+    box-shadow: 0 8px 18px rgba(0,0,0,.5); }
+  body.menu-on .qt-c[data-k="phrase"] { --img: radial-gradient(circle at 20% 30%, rgba(255,255,255,.18) 0 8px, transparent 9px), radial-gradient(circle at 80% 60%, rgba(255,255,255,.14) 0 12px, transparent 13px), linear-gradient(160deg, #7a58b0, #3b2860); }
+  body.menu-on .qt-c[data-k="newN"] { --img: radial-gradient(circle at 25% 65%, rgba(255,200,120,.35) 0 6px, transparent 7px), radial-gradient(circle at 78% 30%, rgba(255,200,120,.3) 0 9px, transparent 10px), linear-gradient(160deg, #c47a2a, #6e3a10); }
+  body.menu-on .qt-c[data-k="kMax"] { --img: radial-gradient(circle at 70% 30%, rgba(255,255,255,.16) 0 10px, transparent 11px), linear-gradient(160deg, #3f9a5a, #1c4a2a); }
+  body.menu-on .qt-c[data-k="extraMul"] { --img: radial-gradient(circle at 30% 30%, rgba(255,240,180,.3) 0 3px, transparent 4px), radial-gradient(circle at 62% 70%, rgba(255,240,180,.25) 0 2px, transparent 3px), radial-gradient(circle at 45% 20%, rgba(255,240,180,.25) 0 2px, transparent 3px), linear-gradient(160deg, #b08a1e, #4e3a08); }
+  body.menu-on .qt-c[data-k="duo"] { --img: radial-gradient(circle at 80% 30%, rgba(255,255,255,.16) 0 10px, transparent 11px), linear-gradient(160deg, #5aa61e, #2a5208); }
+  body.menu-on .qt-c[data-k="lh"] { --img: repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 6px, transparent 6px 14px), linear-gradient(160deg, #4a74b8, #1f355e); }
+  body.menu-on .qt-c-h { height: 44px; padding: 0 8px 0 9px; align-items: flex-end; padding-bottom: 7px; background: var(--hb-noise), var(--img); }
+  body.menu-on .qt-c.off { opacity: .78; }
+  body.menu-on .qt-c.off .qt-c-h { filter: grayscale(.7) brightness(.85); }
+  body.menu-on .qt-c-n { font: 700 18px/1 var(--hb-fh); letter-spacing: .04em; color: #fff; text-shadow: 0 2px 0 #000; text-overflow: clip; }
+  body.menu-on .qt-c-ic { align-self: center; font-size: 28px; transform: rotate(-6deg); filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)); }
+  /* ● і ✓ — монети кольору лічильників (як у верхній смузі) */
+  body.menu-on .qt-c:is([data-k="newN"], [data-k="kMax"]) .qt-c-ic { --c: #ffa94d; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; transform: none;
+    font: 700 17px/1 var(--hb-fb); color: #10140f !important; filter: none;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 45%), var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 0 0 2px rgba(0,0,0,.55), 0 3px 6px rgba(0,0,0,.45); }
+  body.menu-on .qt-c[data-k="kMax"] .qt-c-ic { --c: #7be07b; }
+  /* опис — до двох рядків, без «…» (крок 3: «шанс фрази замість мон…» на 1920) */
+  body.menu-on .qt-c-d { margin: 6px 9px 0; font: 500 11.5px/1.2 var(--hb-fb); color: var(--hb-ink2); white-space: normal; overflow: hidden; text-overflow: clip;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  body.menu-on .qt-c-c { gap: 6px; margin: 7px 8px 0; }
+  body.menu-on .qt-c-c button { width: 28px; height: 28px; border-radius: 3px; border: 1px solid #111; color: #f0e8d4; background: linear-gradient(180deg, #3d3c36, #22211d);
+    font: 700 17px/1 var(--hb-fb); box-shadow: 0 2px 0 rgba(0,0,0,.4); }
+  body.menu-on .qt-c-c button:hover { background: linear-gradient(180deg, #57554d, #2d2a25); color: #fff; }
+  body.menu-on .qt-c-c button:active { transform: translateY(1px); }
+  body.menu-on .qt-c-v { min-width: 60px; padding: 3px 6px 2px; border-radius: 0; font: 700 23px/1 var(--hb-fh); color: var(--hb-ink); background: rgba(0,0,0,.06);
+    border: 1px solid rgba(0,0,0,.22); box-shadow: inset 0 1px 3px rgba(0,0,0,.22); }
+  body.menu-on .qt-c.chg .qt-c-v { color: #9c3a12; border-color: #c2501f; }
+  /* повзунок: помаранчева заливка до бігунка (--p ставить qtRender), бігунок з білою обвідкою */
+  body.menu-on .qt-c-s input { -webkit-appearance: none; appearance: none; accent-color: auto; }
+  body.menu-on .qt-c-s input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #b8481a, #e2702c) 0 0 / var(--p, 50%) 100% no-repeat, #5b5446; }
+  body.menu-on .qt-c-s input::-webkit-slider-thumb { -webkit-appearance: none; width: 17px; height: 17px; margin-top: -5.5px; border-radius: 50%; background: #e2702c; border: 2px solid #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  body.menu-on .qt-c-s input::-moz-range-track { height: 6px; border-radius: 3px; background: #5b5446; }
+  body.menu-on .qt-c-s input::-moz-range-progress { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #b8481a, #e2702c); }
+  body.menu-on .qt-c-s input::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: #e2702c; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  body.menu-on .qt-c-s input:focus-visible { outline: 2px solid var(--hb-rust); outline-offset: 2px; }
+  body.menu-on .qt-c-dfl { top: 19px; border-bottom-color: #3a2f20; }
+  body.menu-on .qt-c-r { font: 500 10px var(--hb-fb); color: var(--hb-ink2); }
+  body.menu-on .qt-c-f { margin: 6px 9px 8px; border-top-color: rgba(0,0,0,.15); font: 500 12px var(--hb-fb); color: var(--hb-ink2); }
+  body.menu-on .qt-c-f b { color: var(--hb-ink); font-weight: 700; }
+  /* прогноз точності — фіолетова «epic»-картка: ліворуч велике число на рваному краї */
+  body.menu-on .qt-pred { grid-template-columns: 206px minmax(0, 1fr); margin-top: 14px; border-radius: 0; overflow: visible; background: linear-gradient(180deg, #1d1828, #110e18);
+    border: 1px solid #5b3a86; box-shadow: 0 10px 22px rgba(0,0,0,.55); }
+  body.menu-on .qt-pred-h { padding: 10px 26px 10px 13px; background: var(--hb-noise), linear-gradient(180deg, #9a52d8, #5d2a95);
+    clip-path: polygon(0 0, 100% 0, 96% 12%, 100% 26%, 95% 42%, 100% 58%, 96% 74%, 100% 88%, 97% 100%, 0 100%); }
+  body.menu-on .qt-pred-lab { font: 700 12.5px/1 var(--hb-fh); letter-spacing: .14em; color: #f1e4ff; }
+  body.menu-on .qt-pred-big { margin-top: 6px; font: 700 42px/1 var(--hb-fh); color: #fff; text-shadow: 0 3px 0 rgba(40,10,70,.8); }
+  body.menu-on .qt-pred-big small { margin-left: 6px; font: 600 14px/1 var(--hb-fb); color: #ead8ff; text-shadow: none; }
+  body.menu-on .qt-pred-note { margin-top: 6px; font: 500 11.5px/1.25 var(--hb-fb); color: #ead8ff; }
+  body.menu-on .qt-pred-r { padding: 9px 12px 9px 8px; }
+  body.menu-on .qt-pred-cats { row-gap: 3px; font: 500 12.5px var(--hb-fb); color: var(--hb-txt2); }
+  body.menu-on .qt-pred-cats b { font: 700 14px/1.15 var(--hb-fh); }
+  body.menu-on .qt-pred-cats i { color: var(--hb-txt3); }
+  body.menu-on .qt-pbar { height: 16px; margin-top: 8px; }
+  body.menu-on .qt-pbar i { border-radius: 0; font: 700 10px/16px var(--hb-fb); }
+  body.menu-on .qt-pred-p { margin-top: 6px; font: 500 11px/1.3 var(--hb-fb); color: var(--hb-txt3); }
+  body.menu-on .qt-pred-p b { color: var(--hb-txt2); }
+  body.menu-on .m-hot { padding-top: 12px; border-top-color: rgba(255,255,255,.07); font: 500 12px var(--hb-fb); color: var(--hb-txt2); }
+
+  /* ── 🏆 Рекорди ── */
+  body.menu-on #leaderboard { padding: 18px 14px 12px; }
+  body.menu-on .lb-tab { width: 44px; height: 34px; padding: 0; display: grid; place-items: center; font-size: 17px; border-radius: 0; background: #232a29; border: 1px solid #42504d; box-shadow: none; }
+  body.menu-on .lb-tab:hover { background: #2e3736; }
+  body.menu-on .lb-tab.active { background: linear-gradient(180deg, #ffe08a, #f2b53c); border-color: #ffe08a; box-shadow: none; }
+  body.menu-on .lb-reset { width: 34px; height: 34px; border-radius: 0; background: #232a29; border: 1px solid #42504d; opacity: .75; }
+  body.menu-on .lb-reset:hover { opacity: 1; background: rgba(255,107,107,.25); }
+  body.menu-on .lb-title { margin: 2px 0 9px; text-align: left; opacity: 1; font: 700 21px/1.1 var(--hb-fh); letter-spacing: .07em; text-transform: uppercase; color: var(--hb-head);
+    text-shadow: 0 2px 0 #000; }
+  body.menu-on .lb-title-sub { margin-left: 6px; font: 500 12.5px var(--hb-fb); letter-spacing: 0; text-transform: none; color: var(--hb-txt3); opacity: 1; text-shadow: none; }
+  body.menu-on .lb-chips { gap: 5px; margin-bottom: 10px; }
+  body.menu-on .lb-chip { padding: 4px 9px; border-radius: 0; font: 600 12.5px/1 var(--hb-fb); color: var(--hb-txt2); background: #232a29; border: 1px solid #42504d; }
+  body.menu-on .lb-chip:hover { background: #2e3736; color: var(--hb-txt); }
+  body.menu-on .lb-chip.active { background: linear-gradient(180deg, #ffe08a, #f2b53c); color: #1a1206; border-color: #ffe08a; }
+  body.menu-on .lb-per-sum { font: 500 11.5px var(--hb-fb); color: var(--hb-txt3); opacity: 1; }
+  /* рядки — плашки з великим числом; 1–3 — медалі-шестикутники й кольорові підкладки */
+  body.menu-on #lb-list > li:not(.lb-sep) { min-height: 40px; margin-bottom: 4px; padding: 4px 8px; border-bottom: 0; border-radius: 0; background: rgba(255,255,255,.035);
+    border-left: 3px solid transparent; box-shadow: none; align-items: center; font-family: var(--hb-fb); }
+  body.menu-on #lb-list > li .lb-score { font: 700 23px/1 var(--hb-fh); color: var(--hb-head); }
+  body.menu-on #lb-list > li .lb-detail { font: 500 12px var(--hb-fb); color: var(--hb-txt3); opacity: 1; }
+  body.menu-on #lb-list > li .lb-bad { color: #ffa3a3; }
+  body.menu-on #leaderboard .lb-total { color: var(--hb-txt2); opacity: 1; }   /* «/55» — база .6 давала ~3:1, на медальних підкладках ще менше */
+  body.menu-on #lb-list > li .lb-games { font: 600 12px var(--hb-fb); color: var(--hb-txt); opacity: 1; }
+  body.menu-on #lb-list > li .lb-mode { font: 500 11px var(--hb-fb); color: var(--hb-txt3); opacity: 1; }
+  body.menu-on #lb-list > li::before { font-family: var(--hb-fh); color: var(--hb-txt3); opacity: 1; }
+  body.menu-on #lb-list:not(.lb-cefr) > li:nth-child(1):not(.lb-gap, .lb-gap-total, .lvs-row, .lb-sep) { background: linear-gradient(90deg, rgba(214,166,40,.34), rgba(214,166,40,.06)); border-left-color: #e6b800; }
+  body.menu-on #lb-list:not(.lb-cefr) > li:nth-child(2):not(.lb-gap, .lb-gap-total, .lvs-row, .lb-sep) { background: linear-gradient(90deg, rgba(170,180,196,.26), rgba(170,180,196,.05)); border-left-color: #c8d0dc; }
+  body.menu-on #lb-list:not(.lb-cefr) > li:nth-child(3):not(.lb-gap, .lb-gap-total, .lvs-row, .lb-sep) { background: linear-gradient(90deg, rgba(205,127,50,.3), rgba(205,127,50,.05)); border-left-color: #cd7f32; }
+  body.menu-on #lb-list:not(.lb-cefr) > li:nth-child(1):not(.lb-gap, .lb-gap-total, .lvs-row, .lb-sep) .lb-score { color: #ffe08a; }
+  body.menu-on #lb-list:not(.lb-cefr) > li:nth-child(-n+3):not(.lb-gap, .lb-gap-total, .lvs-row, .lb-sep) :is(.lb-detail, .lb-mode) { color: #d9d5c6; }
+  body.menu-on #lb-list:not(.lb-cefr) > li:nth-child(-n+3):not(.lb-gap, .lb-gap-total, .lvs-row, .lb-sep)::before { display: inline-grid; place-items: center; width: 24px; height: 26px;
+    flex: none; font: 700 13px/1 var(--hb-fh); color: #1a1206; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+  body.menu-on #lb-list:not(.lb-cefr) > li:nth-child(1):not(.lb-gap, .lb-gap-total, .lvs-row, .lb-sep)::before { content: "1"; background: linear-gradient(160deg, #ffe680, #c99a10); }
+  body.menu-on #lb-list:not(.lb-cefr) > li:nth-child(2):not(.lb-gap, .lb-gap-total, .lvs-row, .lb-sep)::before { content: "2"; background: linear-gradient(160deg, #f4f7fb, #8e99aa); }
+  body.menu-on #lb-list:not(.lb-cefr) > li:nth-child(3):not(.lb-gap, .lb-gap-total, .lvs-row, .lb-sep)::before { content: "3"; background: linear-gradient(160deg, #f0b070, #9a5a20); }
+  body.menu-on #lb-list > li.lb-latest, body.menu-on #lb-list > li.is-latest-game { background: rgba(135,180,255,.1); border-left-color: #87b4ff; box-shadow: none; }
+  body.menu-on #lb-list > li.is-new, body.menu-on #lb-list > li.lb-today { border-left-color: var(--hb-gold); box-shadow: none; }
+  body.menu-on #lb-list > li.lb-sep { margin: 3px 0 7px; border-top: 1px dashed #56635f; }
+  body.menu-on #lb-list > li.lb-gap-total { background: none; }
+  body.menu-on #lb-list > li.lvs-row { min-height: 0; }
+  /* «сьогодні / ост. похід» — темна смужка внизу */
+  body.menu-on #lb-today-strip { padding: 6px 10px; background: rgba(0,0,0,.38); border: 1px solid #3b4644; border-radius: 0; }
+  body.menu-on #lb-today-strip li { font: 500 12.5px var(--hb-fb); color: var(--hb-txt2); }
+  body.menu-on #lb-today-strip li + li { border-top-color: rgba(255,255,255,.08); }
+  body.menu-on #lb-today-strip .lb-strip-cap { font: 700 11px/1.4 var(--hb-fh); letter-spacing: .14em; color: var(--hb-txt3); opacity: 1; }
+  body.menu-on #lb-today-strip .lb-score { font: 700 16px/1 var(--hb-fh); color: var(--hb-head); }
+  body.menu-on #lb-today-strip :is(.lb-detail, .lb-mode) { color: var(--hb-txt3); opacity: 1; }
+  body.menu-on .lb-empty { color: var(--hb-txt3); opacity: 1; }
+
+  /* ── 📊 Загальна статистика ── */
+  body.menu-on #lb-totals { padding: 16px 10px 10px; }
+  body.menu-on .lb-totals-title { margin: 0 0 6px; font: 700 16px/1 var(--hb-fh); letter-spacing: .07em; text-transform: uppercase; color: var(--hb-head); opacity: 1;
+    text-shadow: 0 2px 0 #000; }
+  body.menu-on #lb-totals .lb-stat-row { min-height: 26px; margin: 0; padding: 0 6px; gap: 7px; align-items: center; border: 0; border-bottom: 1px solid rgba(255,255,255,.05);
+    border-radius: 0; background: none; }
+  body.menu-on #lb-totals .lb-stat-ic { width: 18px; height: auto; border: 0; border-radius: 0; background: none; font-size: 13px; }
+  body.menu-on #lb-totals .lb-stat-label { font: 500 13px/1.1 var(--hb-fb); color: #c9cfc6; opacity: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.menu-on #lb-totals .lb-stat-val { font: 600 15px/1 var(--hb-fh); color: #f0e9d6; letter-spacing: .02em; white-space: nowrap; }
+  body.menu-on #lb-totals .lb-stat-val span[style*="opacity"] { opacity: .85 !important; }   /* «(2,3%)» — інлайн .6 давав 3,7:1 */
+  body.menu-on #lb-totals .lb-trio-c b { font: 600 15px/1 var(--hb-fh); }
+  body.menu-on #lb-totals .lb-trio-c small { margin-top: 1px; font: 500 9.5px/1.1 var(--hb-fb); color: var(--hb-txt3); opacity: 1; }
+  body.menu-on #lb-totals .lb-stat-row.lb-dt { margin-top: 15px; padding-top: 0; border-color: rgba(255,255,255,.05); background: linear-gradient(90deg, rgba(255,209,102,.06), transparent 80%); }
+  body.menu-on #lb-totals .lb-dt-lg { top: -13px; left: 4px; padding: 0; background: none; font: 700 10.5px/1 var(--hb-fh); letter-spacing: .16em; color: var(--hb-sec); }
+  body.menu-on #lb-totals .lb-variable { margin-top: 10px; padding: 0; border: 0; border-radius: 0; background: none; }
+  body.menu-on #lb-totals .lb-subhead { display: flex; align-items: center; gap: 8px; margin: 0 0 3px; font: 700 10.5px/1 var(--hb-fh); letter-spacing: .16em; color: var(--hb-sec); opacity: 1; }
+  body.menu-on #lb-totals .lb-subhead::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(216,180,122,.45), transparent); }
+  body.menu-on #lb-totals .lb-variable .lb-stat-row { padding: 0 6px; border-color: rgba(255,255,255,.05); }
+  body.menu-on #lb-records-btn { height: 40px; margin-top: 10px; padding: 0 10px; border: 1px solid #ffe08a; border-radius: 0; font: 700 15px/1 var(--hb-fh); letter-spacing: .1em;
+    text-transform: uppercase; color: #1a1206; background: linear-gradient(180deg, #ffe08a, #f2b53c); clip-path: var(--hb-chamfer); box-shadow: inset 0 -3px 0 rgba(120,70,0,.3); }
+  body.menu-on #lb-records-btn:hover { background: linear-gradient(180deg, #fff0b8, #ffd166); }
+
+  /* ── розміри ── */
+  /* широке вікно (≥1700): статистика й рядки рекордів розтягуються на висоту колонки, як у макеті */
+  @media (min-width: 1700px) {
+    body.menu-on #lb-totals { display: flex; flex-direction: column; }
+    body.menu-on #lb-totals > * { flex: none; }
+    body.menu-on #lb-totals > .lb-stat-row { flex: 1 1 0; max-height: 37px; }
+    body.menu-on #lb-totals > .lb-stat-row.lb-trio { max-height: 42px; }
+    body.menu-on #lb-totals .lb-variable { display: flex; flex-direction: column; flex: 3 1 0; max-height: 128px; }
+    body.menu-on #lb-totals .lb-variable .lb-stat-row { flex: 1 1 0; max-height: 37px; }
+    body.menu-on #lb-records-btn { margin-top: auto; }
+  }
+  @media (min-width: 1700px) and (min-height: 1001px) {
+    body.menu-on .qt-c-h { height: 52px; }
+    body.menu-on .qt-c-n { font-size: 19px; }
+    body.menu-on .qt-c-ic { font-size: 32px; }
+    body.menu-on .qt-c:is([data-k="newN"], [data-k="kMax"]) .qt-c-ic { width: 34px; height: 34px; font-size: 19px; }
+    body.menu-on .qt-c-d { margin-top: 7px; font-size: 11.5px; }
+    body.menu-on .qt-c-v { font-size: 23px; }
+    body.menu-on #lb-list > li:not(.lb-sep) { min-height: 46px; }
+  }
+  /* реальне вікно 1920×~912: ущільнення */
+  @media (min-width: 1700px) and (max-height: 1000px) {
+    body.menu-on .dt-head { padding-top: 5px; padding-bottom: 5px; }
+    body.menu-on #dt-rows { margin-top: 6px; gap: 5px; }
+    body.menu-on .dt-row { padding-top: 6px; padding-bottom: 7px; }
+    body.menu-on #quest-btn { height: 90px; }
+    body.menu-on #start-row { margin-top: 12px; }
+    body.menu-on #qt-box { margin-top: 12px; }
+    body.menu-on .qt-grid { margin-top: 10px; }
+    body.menu-on .qt-c-h { height: 40px; }
+    body.menu-on .qt-c-d { margin-top: 5px; }
+    body.menu-on .qt-c-c { margin-top: 6px; }
+    body.menu-on .qt-c-f { margin: 5px 9px 7px; }
+    body.menu-on .qt-pred { margin-top: 12px; }
+    body.menu-on .m-hot { padding-top: 9px; }
+    body.menu-on #more-list { padding: 12px 14px 11px; }
+    body.menu-on #more-list .panel-lab { margin: 8px 0 6px; }
+    body.menu-on #daily-row > :is(.pair, button) { height: 50px; }
+    body.menu-on #eng-row button { height: 44px; }
+    body.menu-on #game-line #start-btn { height: 36px; }
+    body.menu-on #lb-totals > .lb-stat-row { min-height: 20px; }
+  }
+  /* вужче 1700: три колонки, статистика — рядком під ними */
+  @media (max-width: 1699px) {
+    body.menu-on .m-title-h { font-size: 20px; letter-spacing: .1em; }
+    body.menu-on .m-title-line { margin: 6px auto 5px; }
+    body.menu-on #xp-section { padding-right: 26px; }
+    body.menu-on #xp-bar-wrap { width: 200px; }
+    body.menu-on #mastery-stats { gap: 6px; }
+    body.menu-on #mastery-stats .ms-badge { gap: 7px; padding: 0 9px 0 5px; }
+    body.menu-on .ms-ic { width: 28px; height: 28px; font-size: 15px; }
+    body.menu-on .ms-t b { font-size: 18px; }
+    body.menu-on .ms-t small { font-size: 8.5px; letter-spacing: .06em; }
+    body.menu-on .dt-head-t b { font-size: 19px; }
+    body.menu-on .dt-t { font-size: 14px; }
+    body.menu-on #bottom-left-btns { height: 72px; }
+    body.menu-on #bottom-left-btns > button.dk { height: 70px; }
+    body.menu-on .dk-ic { height: 32px; font-size: 24px; }
+    body.menu-on .dk-b { font-size: 12.5px; letter-spacing: .03em; }
+    body.menu-on #more-list .m-modes-h h2 { font-size: 19px; }
+    body.menu-on #daily-row { gap: 10px 6px; }
+    body.menu-on #daily-row > button, body.menu-on #daily-row .pair > button:first-child { font-size: 12.5px; padding-left: 6px !important; padding-right: 6px !important; }
+    body.menu-on #eng-row button { font-size: 12.5px; }
+    body.menu-on #eng-row button small { font-size: 9.5px; }
+    body.menu-on #quest-btn { gap: 10px; padding: 0 12px 6px 14px; }
+    body.menu-on .qb-ic { font-size: 32px; }
+    body.menu-on .qb-t b { font-size: 27px; }
+    body.menu-on #quest-btn small { font-size: 12px; }
+    body.menu-on .mb-h { font-size: 12px; letter-spacing: .08em; padding: 7px 8px; }
+    body.menu-on .ss-set { font-size: 25px; }
+    body.menu-on .qt-c-h { padding-left: 7px; padding-right: 6px; }
+    body.menu-on .qt-c-n { font-size: 15.5px; }
+    body.menu-on .qt-c-ic { font-size: 23px; }
+    body.menu-on .qt-c:is([data-k="newN"], [data-k="kMax"]) .qt-c-ic { width: 26px; height: 26px; font-size: 15px; }
+    body.menu-on .qt-c-c { gap: 4px; margin-left: 6px; margin-right: 6px; }
+    body.menu-on .qt-c-c button { width: 24px; height: 26px; font-size: 15px; }
+    body.menu-on .qt-c-v { min-width: 48px; font-size: 20px; padding: 3px 4px 2px; }
+    body.menu-on .qt-c-d { margin-left: 7px; margin-right: 7px; font-size: 10.5px; }
+    body.menu-on .qt-c-f { margin-left: 7px; margin-right: 7px; font-size: 11px; }
+    body.menu-on .qt-pred { grid-template-columns: 170px minmax(0, 1fr); }
+    body.menu-on .qt-pred-big { font-size: 35px; }
+    body.menu-on .qt-pred-cats { column-gap: 8px; font-size: 12px; }
+    body.menu-on .lb-tab { width: 38px; }
+    body.menu-on .lb-chip { padding: 4px 7px; }
+    body.menu-on #lb-totals .lb-stat-row { min-height: 32px; }
+    body.menu-on #lb-records-btn { width: 300px; margin-left: auto; }
+  }
+  /* 📱 телефон: одна колонка — без скосів доку й стрілки шухляди */
+  @media (max-width: 760px) {
+    body.menu-on #xp-section { width: 100%; clip-path: none; padding-right: 10px; }
+    body.menu-on #xp-bar-wrap { width: auto; flex: 1; }
+    body.menu-on .m-title-h { font-size: 20px; }
+    body.menu-on #mastery-stats .ms-badge { display: flex; }
+    body.menu-on #bottom-left-btns { height: 70px; padding-right: 0; clip-path: none; }
+    body.menu-on #bottom-left-btns > button.dk { height: 68px; }
+    body.menu-on #thermo { width: max-content; padding: 8px 16px; border-top: 1px solid #4a5552; border-left: 3px solid var(--hb-rust); }
+    body.menu-on #daily-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    body.menu-on #quest-btn { height: 88px; }
+    body.menu-on .qb-t b { font-size: 30px; }
+    body.menu-on .qt-pred { grid-template-columns: minmax(0, 1fr); }   /* прогноз — у стовпчик: шапка над легендою, інакше назви категорій стискаються в «…» */
+    body.menu-on #backup-sub { display: block; }   /* «Налаштувати» без «копію у файл» незрозуміле — підпис лишаємо */
+    body.menu-on .qt-pred-h { clip-path: polygon(0 0, 100% 0, 100% 88%, 94% 100%, 86% 90%, 74% 98%, 63% 88%, 50% 97%, 38% 88%, 25% 99%, 14% 89%, 6% 97%, 0 90%); padding: 10px 13px 18px; }
+    body.menu-on #lb-records-btn { width: 100%; margin-left: 0; }
+  }
+
+  /* ═ розміри за шириною самого блока (container queries) — одне правило на всі ширини замість сходинок @media:
+     «ПОХІД ГЕРОЯ», значення регуляторів і підписи доку не обрізаються ні на 1700, ні на 1200, ні на 360, з Oswald
+     чи без нього. Браузер без cqi відкидає декларацію — лишаються розміри зі сходинок вище. Стоїть ОСТАННІМ навмисно ═ */
+  body.menu-on #quest-btn, body.menu-on .qt-c, body.menu-on #bottom-left-btns > button.dk { container-type: inline-size; }
+  body.menu-on .qb-t b { font-size: clamp(18px, calc((100cqi - 100px) / 6.2), 34px); }
+  body.menu-on .qt-c-v { font-size: clamp(15px, 13.4cqi, 23px); }
+  body.menu-on .qt-c-vs { font-size: .6em; letter-spacing: .02em; }
+  body.menu-on .dk-b { font-size: clamp(9px, calc((100cqi - 6px) / 6.4), 15px); }
+  body.menu-on .qt-sub-x { display: none; }   /* «· зберігаються одразу» — лише в підказці (title), як у макеті */
+  /* ═══ /ТЕМА «БАЗА ГЕРОЯ» ═══ */
 </style>
 </head>
 <body class="menu-on">
@@ -2683,7 +3214,7 @@
   <nav id="bottom-left-btns" class="m-dock" aria-label="Нижня панель">
     <button id="more-toggle" class="dk" type="button" aria-controls="more-list" aria-expanded="false" title="Усі режими: щодня, гра 60 сек, лише англійською · Пробіл"><span class="dk-ic">🧰</span><b class="dk-b">Усі режими</b><small class="dk-s">щодня · гра · англ.</small><kbd class="dk-k">Пробіл</kbd></button>
     <button id="progress-btn" class="dk" type="button" title="Прогрес по днях — усі дні, місяці й роки"><span class="dk-ic">📈</span><b class="dk-b">Прогрес по днях</b><small class="dk-s" id="dk-prog-sub"></small></button>
-    <button id="backup-btn" class="dk" type="button" title="Копія всіх даних у файл"><span class="dk-ic">💾</span><b class="dk-b" id="backup-label">Налаштувати копію</b><small class="dk-s">у файл</small></button>
+    <button id="backup-btn" class="dk" type="button" title="Копія всіх даних у файл"><span class="dk-ic">💾</span><b class="dk-b" id="backup-label">Налаштувати</b><small class="dk-s" id="backup-sub">копію у файл</small></button>
     <button id="import-btn" class="dk" type="button" title="Відновити дані з файлу копії"><span class="dk-ic">📂</span><b class="dk-b">Відновити</b><small class="dk-s">з файлу</small></button>
   </nav>
 </section>
@@ -2702,7 +3233,7 @@
     <div class="m-dirnote">напрямок у поході завжди <b>⇄ по черзі</b></div>
     <!-- ⚙ Регулятори походу (spec v2) — inline (крок 2; до цього модалка #qt-modal): 6 карток 3×2 + прогноз точності -->
     <section id="qt-box" aria-label="Регулятори походу">
-      <div class="qt-head"><h2>⚙ Регулятори походу</h2><span class="qt-sub">діють із наступного походу · зберігаються одразу</span><button id="qt-reset" type="button" title="Повернути всі шість до стандартних">↺ стандартні</button></div>
+      <div class="qt-head"><h2>⚙ Регулятори походу</h2><span class="qt-sub" title="діють із наступного походу · зберігаються одразу">діють із наступного походу<span class="qt-sub-x"> · зберігаються одразу</span></span><button id="qt-reset" type="button" title="Повернути всі шість до стандартних">↺ стандартні</button></div>
       <div class="qt-grid" id="qt-grid"></div>
       <div class="qt-pred" id="qt-pred" aria-live="polite"></div>
     </section>
@@ -7670,15 +8201,19 @@ function updateBackupLabel() {
   const dateStr = localStorage.getItem(BACKUP_DATE_KEY);
   const label = document.getElementById("backup-label");
   const btn = document.getElementById("backup-btn");
+  // крок 3: заголовок плитки — одне коротке слово (капс Oswald у доку не влазить у 2 рядки),
+  // «коли» — у підпис під ним (#backup-sub), як у макеті «База героя»
+  const sub = document.getElementById("backup-sub");
   if (!dateStr) {
-    label.textContent = "Налаштувати копію";
+    label.textContent = "Налаштувати";
+    sub.textContent = "копію у файл";
     btn.classList.add("needs-backup");
     return;
   }
   const diff = Math.floor((Date.now() - new Date(dateStr)) / 86400000);
-  if (diff === 0) { label.textContent = "Копія сьогодні ✓"; btn.classList.remove("needs-backup"); }
-  else if (diff <= 3) { label.textContent = "Копія " + diff + "д тому"; btn.classList.remove("needs-backup"); }
-  else { label.textContent = "Копія " + diff + "д тому ⚠"; btn.classList.add("needs-backup"); }
+  if (diff === 0) { label.textContent = "Копія ✓"; sub.textContent = "сьогодні"; btn.classList.remove("needs-backup"); }
+  else if (diff <= 3) { label.textContent = "Копія"; sub.textContent = diff + " дн. тому"; btn.classList.remove("needs-backup"); }
+  else { label.textContent = "Копія ⚠"; sub.textContent = diff + " дн. тому"; btn.classList.add("needs-backup"); }
 }
 
 const hasFSA = !!window.showSaveFilePicker;
@@ -8429,8 +8964,9 @@ function renderProgressPanel() {
           xpGain > 0 || rev || dk !== 0 || dl !== 0 || dt !== 0)) continue;
     const dh = _progDeltaHtml(dk, dl, rev, dt, date);
     const xpHtml = xpGain > 0 ? _pgCell("⚡", "+" + xpGain, "prog-xp") : '';
+    // prog-today — підсвітка сьогоднішнього рядка в темі меню «База героя» (крок 3)
     rowItems.push({ date,
-      html: '<div class="prog-row"><span class="prog-date">' + fmtProgressDate(date) + '</span>' +
+      html: '<div class="prog-row' + (date === todayKey() ? ' prog-today' : '') + '"><span class="prog-date">' + fmtProgressDate(date) + '</span>' +
         '<span class="prog-cells">' + metaHtml + xpHtml + '</span>' +
         '<span class="prog-delta">' + dh + '</span></div>' });
   }
@@ -8500,26 +9036,30 @@ function renderMasteryStats() {
     dt = (todaySnap.t || WORDS.length) - (prevSnap.t || WORDS.length);
   }
   const showDeltas = hasDeltas || rev > 0;
-  const mkDelta = (cls, content) => showDeltas
-    ? '<span class="ms-delta ' + cls + '">' + content + '</span>' : '';
+  // крок 3 (тема «База героя»): денний приріст — усередині плашки, поруч із підписом («ЗНАЮ +2»); значок категорії
+  // вже стоїть на монеті плашки, тож у прирості його не повторюємо
+  const mkDelta = (cls, content) => showDeltas && content
+    ? '<em class="ms-delta ' + cls + '">' + content + '</em>' : '';
 
-  const deltaK = mkDelta('ms-known', dk !== 0 ? (dk > 0 ? '+' : '') + dk + ' ✓' : '');
+  const deltaK = mkDelta('ms-known' + (dk < 0 ? ' neg' : ''), dk !== 0 ? (dk > 0 ? '+' : '') + dk : '');
   const deltaLParts = [];
   // ⚠️ Те саме брутто, що в «Прогресі по днях» (сесія 53): F = dl + dk — скільки слів
   // уперше зайшло в роботу. Нетто `dl` тут НЕ показуємо, інакше два екрани дали б
   // різні числа за той самий день. Пояснення рівності — біля `_progDeltaHtml`.
   const dlIn = Math.max(0, dl + dk);
-  if (hasDeltas && dlIn !== 0) deltaLParts.push('+' + dlIn + ' ↗');
+  if (hasDeltas && dlIn !== 0) deltaLParts.push('+' + dlIn);
   if (rev > 0) deltaLParts.push('🔁 +' + rev);
-  const deltaL = mkDelta('ms-learning', deltaLParts.join('  '));
-  const deltaN = mkDelta('ms-new', hasDeltas && dt > 0 ? '+' + dt + ' ●' : '');
+  const deltaL = mkDelta('ms-learning', deltaLParts.join(' '));
+  const deltaN = mkDelta('ms-new', hasDeltas && dt > 0 ? '+' + dt : '');
+  // плашка: монета-значок · число (Oswald) · підпис капсом + приріст; data-cat і title — як були (клік відкриває слова)
+  const pill = (cls, cat, tip, ic, n, cap, delta) => '<div class="ms-col"><span class="ms-badge ' + cls + '"' + (cat ? ' data-cat="' + cat + '"' : '') +
+    ' title="' + tip + '"><i class="ms-ic">' + ic + '</i><span class="ms-t"><b>' + n + '</b><small>' + cap + delta + '</small></span></span></div>';
 
   document.getElementById("mastery-stats").innerHTML =
-    '<div class="ms-col"><span class="ms-badge ms-known" data-cat="known" title="Показати слова (усередині — 🔒 закриті й 🎯 на перевірці режимами)">✓ Знаю: ' + known + '</span>' + deltaK + '</div>' +
-    '<div class="ms-col"><span class="ms-badge ms-learning" data-cat="learning" title="Показати слова">↗ Вивчаю: ' + learning + '</span>' + deltaL + '</div>' +
-    '<div class="ms-col"><span class="ms-badge ms-new" data-cat="new" title="Показати слова">● Нові: ' + novel + '</span>' + deltaN + '</div>' +
-    '<div class="ms-col"><span class="ms-badge ms-total" title="' + WORDS.length + ' записи · ' +
-      (WORDS.length - uniqueWords) + ' слів мають по 2 сенси (run, fan, bank…)">' + uniqueWords + ' слів</span></div>';
+    pill("ms-known", "known", "Показати слова (усередині — 🔒 закриті й 🎯 на перевірці режимами)", "✓", known, "Знаю", deltaK) +
+    pill("ms-learning", "learning", "Показати слова", "↗", learning, "Вивчаю", deltaL) +
+    pill("ms-new", "new", "Показати слова", "●", novel, "Нові", deltaN) +
+    pill("ms-total", "", WORDS.length + " записи · " + (WORDS.length - uniqueWords) + " слів мають по 2 сенси (run, fan, bank…)", "Σ", uniqueWords, "слів", "");
 
   const bar = document.getElementById("mastery-bar");
   bar.innerHTML =
@@ -11706,17 +12246,17 @@ function dtStatRowHtml() {
 // рахується ВІДКЛАДЕНО (qtRefreshSoon: старт, повернення в меню, зміна набору), під час руху повзунків перераховується
 // лише формула прогнозу (QT.forecast(tune, кеш)).
 const QT_UI = [
-  { k: "phrase",   ic: "💬", name: "Фрази",      col: "#f78fb3", pct: true, max: 30, step: 1,   d: "шанс фрази замість монстра",
+  { k: "phrase",   ic: "💬", name: "Фрази",      col: "#f78fb3", pct: true, max: 30, step: 1,   d: "шанс замість монстра", tip: "шанс фрази замість монстра",
     un: ["фраза", "фрази", "фраз", "фрази"] },
-  { k: "newN",     ic: "●",  name: "Нові слова", col: "#ffa94d", max: 8,  step: 1,   d: "нових слів у черзі на кожні 30",
+  { k: "newN",     ic: "●",  name: "Нові слова", col: "#ffa94d", max: 8,  step: 1,   d: "нових у черзі на кожні 30", tip: "нових слів у черзі на кожні 30",
     un: ["нове", "нові", "нових", "нового"] },
   { k: "kMax",     ic: "✓",  name: "«Знаю»",     col: "#7be07b", max: 12, step: 1,   d: "",
     un: ["перевірка", "перевірки", "перевірок", "перевірки"] },
-  { k: "extraMul", ic: "⭐", name: "Екстра",     col: "#ffd166", max: 3,  step: 0.5, d: "слова з рівнів поза набором · лише «Рівні CEFR»",
+  { k: "extraMul", ic: "⭐", name: "Екстра",     col: "#ffd166", max: 3,  step: 0.5, d: "поза набором · лише CEFR", tip: "слова з рівнів поза набором · лише «Рівні CEFR»",
     un: ["слово", "слова", "слів", "слова"] },
-  { k: "duo",      ic: "🦉", name: "Duolingo",   col: "#7fdd40", pct: true, max: 10, step: 0.5, d: "шанс на паузі · після 10 монстрів",
+  { k: "duo",      ic: "🦉", name: "Duolingo",   col: "#7fdd40", pct: true, max: 10, step: 0.5, d: "на паузі · після 10 боїв", tip: "шанс побічного квесту на паузі · після 10 монстрів",
     un: ["урок", "уроки", "уроків", "уроку"] },
-  { k: "lh",       ic: "📚", name: "LingoHut",   col: "#87b4ff", pct: true, max: 10, step: 0.1, d: "шанс на паузі · після 15 монстрів · 🦉 + 📚 ≤ 20 %",
+  { k: "lh",       ic: "📚", name: "LingoHut",   col: "#87b4ff", pct: true, max: 10, step: 0.1, d: "на паузі · після 15 боїв", tip: "шанс побічного квесту на паузі · після 15 монстрів · 🦉 + 📚 ≤ 20 %",
     un: ["урок", "уроки", "уроків", "уроку"] }
 ];
 const qtBox = document.getElementById("qt-box");
@@ -11760,15 +12300,21 @@ function qtRender() {
   for (const u of QT_UI) {
     const el = qtBox.querySelector('.qt-c[data-k="' + u.k + '"]');
     if (!el) continue;
-    el.querySelector(".qt-c-v").textContent = qtFmt(u, t[u.k]);
+    // «4 на 30»: «на 30» дрібніше, як у макеті «База героя», — інакше значення не влазить у вузьку
+    // картку (1366, 1700). textContent лишається «4 на 30»
+    const vEl = el.querySelector(".qt-c-v");
+    if (u.k === "newN") vEl.innerHTML = t[u.k] + '<small class="qt-c-vs"> на 30</small>'; else vEl.textContent = qtFmt(u, t[u.k]);
     const r = el.querySelector("input"), x = qtToUi(u, t[u.k]);
     if (+r.value !== x) r.value = x;
     let d = u.d, off = false;
     if (u.k === "kMax") d = t.kMax ? "авто " + Math.min(BAL_K[0], t.kMax) + "–" + t.kMax + " у черзі з 30" : "«Знаю» не стають у чергу";
-    if (u.k === "extraMul" && !cefr) { d = "діє лише з набором «Рівні CEFR»"; off = true; }
+    if (u.k === "extraMul" && !cefr) { d = "лише з набором «Рівні CEFR»"; off = true; }
     if (u.k === "lh" && !lhLeft) { d = "усі " + LH_TOTAL + " уроків пройдено"; off = true; }
     el.querySelector(".qt-c-d").textContent = d;
-    el.querySelector(".qt-c-d").title = d;
+    el.querySelector(".qt-c-d").title = !off && u.tip ? u.tip : d;   // крок 3: підпис короткий (як у макеті), повний — у підказці
+    // заливка повзунка до бігунка (тема «База героя»). cssText, не setProperty: інших інлайн-стилів
+    // у повзунка немає, а мок-DOM loadtest.js знає лише присвоєння властивостей style
+    r.style.cssText = "--p:" + (x / u.max * 100) + "%";
     el.classList.toggle("off", off);
     el.classList.toggle("chg", t[u.k] !== QT_DEF[u.k]);
   }
