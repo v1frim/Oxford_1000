@@ -11406,7 +11406,9 @@ function dtQty(slot, t, S, cap) {
 function dtPartN(slot, t, base, from, to) {
   const len = dtPeriodLen(slot, from), left = dayDiff(to, from) + 1;
   if (slot === "d" || left >= len) return base;
-  return Math.min(base, Math.max(DT_FC[t][slot][0], dtNice(base * left / len)));
+  // Нижня межа слота теж ×(left/len): інакше тижневе «фраз» у суботу = 20 на 2 дні (межа 20–250), а місячне 31-го — 60 за добу.
+  const lo = Math.max(1, Math.ceil(DT_FC[t][slot][0] * left / len));
+  return Math.min(base, Math.max(lo, dtNice(base * left / len)));
 }
 function dtWeighted(list) {   // [{t, w}] → t
   const sum = list.reduce((a, x) => a + x.w, 0);
