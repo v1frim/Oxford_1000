@@ -4223,9 +4223,9 @@ const reEsc = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // 🔤 (28.11.2026, «Wait for me ____. — тут же може бути все що завгодно») — у пропуску ПЕРША ЛІТЕРА
 // слова, а підкреслень — скільки ЛІТЕР, що лишились («фіксовані 4 плутають»): «Wait for me o______.»
 // Пропуск у тексті = ⁠ + літера + _×(довжина−1) + ⁠; рендерити ЛИШЕ через ці дві:
-const CLOZE_GAP_RE = /⁠([^_⁠]?)(_*)⁠/g;
-const clozeHtml = s => esc(s).replace(CLOZE_GAP_RE, '<span class="blank">$1$2</span>');
-const clozePlain = s => String(s).replace(CLOZE_GAP_RE, "$1$2");
+const CLOZE_GAP_RE = /⁠([^_⁠]?)(_*)([^_⁠]*)⁠/g; // $3 — видиме закінчення форми («s___s»)
+const clozeHtml = s => esc(s).replace(CLOZE_GAP_RE, '<span class="blank">$1$2$3</span>');
+const clozePlain = s => String(s).replace(CLOZE_GAP_RE, "$1$2$3");
 // → речення з пропусками або null, якщо жодна форма жодного варіанта картки не знайдена
 function clozeBlank(sentence, w) {
   if (!sentence) return null;
@@ -4234,7 +4234,7 @@ function clozeBlank(sentence, w) {
   const cands = [...new Set(prep(getEn(w)).concat(prep(w.enAlt || [])))];
   for (const c of cands) {
     const toks = c.toLowerCase().split(/\s+/);
-    let src = "", groups = [];
+    let src = "", groups = [], bases = [];
     toks.forEach((t, i) => {
       const sep = i === 0 ? "" : "\\s+";
       if (CLOZE_HOLDERS.test(t)) { src += sep + "((?:[\\w'’-]+\\s+){0,2}[\\w'’-]+)"; groups.push("hold"); return; }
@@ -4243,7 +4243,7 @@ function clozeBlank(sentence, w) {
       if (gap) { src += "(\\s+(?:[\\w'’-]+\\s+){0,3})"; groups.push("gap"); }
       else src += sep;
       const forms = (i === 0 || i === toks.length - 1) ? clozeForms(t) : [t];
-      src += "(" + forms.sort((a, b) => b.length - a.length).map(reEsc).join("|") + ")"; groups.push("word");
+      src += "(" + forms.sort((a, b) => b.length - a.length).map(reEsc).join("|") + ")"; groups.push("word"); bases[groups.length - 1] = t;
     });
     const re = new RegExp("(^|[^\\w'’-])" + src + "(?![\\w’-])", "gi");
     if (!re.test(sentence)) continue;
@@ -4255,7 +4255,14 @@ function clozeBlank(sentence, w) {
         const v = m[k + 2];
         if (g === "gap") { out += v; return; }
         if (k > 0 && groups[k - 1] !== "gap") out += " ";
-        out += g === "word" ? "⁠" + v.charAt(0) + "_".repeat(Math.max(1, v.length - 1)) + "⁠" : v;
+        if (g !== "word") { out += v; return; }
+        // 06.12.2026 («у слові 4 букви, а гра показує наче 5»): якщо форма = основа + закінчення
+        // (sings, stopped, watches) — закінчення ВИДНО, риски лише на решту основи: «s___s».
+        // Неправильні / зі зміною основи (went, studied, making) — як раніше, усе рисками.
+        const b = bases[k] || "", lv = v.toLowerCase();
+        const suf = b && lv.length > b.length && lv.startsWith(b) ? v.slice(b.length) : "";
+        const core = suf ? v.slice(0, b.length) : v;
+        out += "⁠" + core.charAt(0) + "_".repeat(Math.max(1, core.length - 1)) + suf + "⁠";
       });
       return out;
     });
