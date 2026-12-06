@@ -126,13 +126,13 @@ function seedProfile() {
   // ── 4b. «Похід героя»: показники за останні 20 походів; «Загальна статистика» їх більше не має; 🔥 серія — у правому верхньому куті ──
   const qz = await p.evaluate(() => {
     const log = JSON.parse(localStorage.getItem(QUEST_LOG_KEY)).slice(-20);
-    let won = 0, all = 0; log.forEach(r => { won += r.monsters.filter(m => m.ok).length; all += r.monsters.length; });
+    let won = 0, all = 0, phr = 0; log.forEach(r => { won += r.monsters.filter(m => m.ok).length; all += r.monsters.length; phr += r.phr || 0; });
     const st = document.getElementById("qz-stats"), tot = document.getElementById("lb-totals").textContent;
     const ps = document.getElementById("prog-streak"), sum = document.querySelector("#mastery-stats .ms-total").getBoundingClientRect(), pr = ps.getBoundingClientRect();
     // textContent, не innerText: підписи в темі — капсом (text-transform)
     return { txt: [st.querySelector(".qz-cap").textContent].concat([...st.querySelectorAll(".qz-st")].map(e => e.querySelector("b").textContent + " " + e.querySelector(":scope > small").textContent)).join(" · "),
       inBtn: !!st.closest("#quest-btn"),
-      exp: { wpq: (all / log.length).toFixed(1).replace(".", ","), acc: (won / all * 100).toFixed(1).replace(".", ",") }, win: QT.win(),
+      exp: { wpq: ((all + phr) / log.length).toFixed(1).replace(".", ","), acc: (won / all * 100).toFixed(1).replace(".", ",") }, win: QT.win(),
       tot: { wpq: /Слів на 1 похід/.test(tot), acc: /Точність/.test(tot) },
       streak: { txt: ps.querySelector(".ms-ic").textContent + " " + ps.querySelector("b").textContent + " " + ps.querySelector("small").textContent, inRes: !!ps.closest(".m-res"), inProg: !!document.querySelector("#progress-panel #prog-streak"),
         right: pr.left >= sum.right - 1, top: Math.abs(pr.top - sum.top) < 2, h: Math.round(pr.height), hs: Math.round(sum.height), pending: ps.classList.contains("pending") },
@@ -160,9 +160,9 @@ function seedProfile() {
   t("«за похід ≈ N …» на кожному регуляторі (з відмінком)", mo.per.length === 6 && mo.per.every(x => /^(за похід\|(≈ \d+ [а-яіїєґ]+|0)|раз на\|≈ \d+ поход(и|ів))$/.test(x)), J(mo.per));
   t("▲ типово на кожному повзунку", J(mo.dfl) === J(["▲ типово 4 на 30", "▲ типово до 8", "▲ типово ×1", "▲ типово 15 %", "▲ типово 3 %", "▲ типово 1,8 %"]), J(mo.dfl));
   t("підпис «діють із наступного походу · зберігаються одразу»; без змін «стандартні» приглушено", mo.sub === "діють із наступного походу · зберігаються одразу" && !mo.chg, J([mo.sub, mo.chg]));
-  t("прогноз: «≈ X % (±Y)», «за останні 20 походів · N боїв», нові / «Вивчаю» / «Знаю» / екстра, примітка про середнє за 20 походів",
+  t("прогноз: «≈ X % (±Y)», «за останні 20 походів · N боїв», зверху «за похід ≈ N зустрічей», нові (з екстра) / «Вивчаю» / «Знаю» / фрази",
     /Прогноз точності ≈ \d+ %\(±\d+\)/i.test(mo.pred) && /за останні 20 походів · \d+ боїв/.test(mo.pred) && /нові \d+ %/.test(mo.pred) && /«Вивчаю» \d+ %/.test(mo.pred) && /«Знаю» \d+ %/.test(mo.pred)
-    && /екстра \(як нові\)/.test(mo.pred) && /≈ за похід — середнє за 20 походів: ≈ \d+ зустріч/.test(mo.pred), mo.pred);
+    && !/екстра/.test(mo.pred) && /за похід ≈ \d+ зустріч.* нові/.test(mo.pred) && /фрази ≈ [\d,]+/.test(mo.pred), mo.pred);
   const pct = () => p.evaluate(() => +document.querySelector("#qt-pred .qt-pred-big").textContent.match(/\d+/)[0]);
   const pc4 = await pct();
   await p.click('.qt-c[data-k="phrase"] button[data-d="1"]'); await p.waitForTimeout(80);

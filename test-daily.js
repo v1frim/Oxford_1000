@@ -349,13 +349,13 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
     return { f0, f1, f2, f2b, f3 };
   });
   t("прогноз без журналу: «мало даних», 75 %, без ±", f.f0.low && f.f0.ci === null && f.f0.pct === 75 && f.f0.total === 0, J(f.f0));
-  t("20 боїв — усе ще «мало даних», спільний пул", f.f1.low && f.f1.pooled && f.f1.total === 20, J(f.f1));
+  t("20 боїв — усе ще «мало даних» (без ±); нові й «Вивчаю» окремо з першого бою (06.12.2026)", f.f1.low && !f.f1.pooled && f.f1.ci === null && f.f1.total === 20, J(f.f1));
   // 06.12.2026: вікно — останні 20 походів (не 300 боїв): обидва походи (400 боїв + бонусний) у вікні, syn:1 пропущено
   t("2 походи, 400 боїв: усі в вікні 20 походів, syn:1 пропущено; категорії окремо", !f.f2.low && f.f2.total === 400 && f.f2.quests === 2 && !f.f2.pooled && f.f2.count.N === 100 && f.f2.count.K === 100, J([f.f2.count, f.f2.total]));
   t("точність за категоріями: нові < «Вивчаю» < «Знаю», є ±", f.f2.acc.N < f.f2.acc.L && f.f2.acc.L < f.f2.acc.K && f.f2.ci > 0 && f.f2.pct > 50 && f.f2.pct < 90, J([f.f2.acc, f.f2.pct, f.f2.ci]));
   t("більше нових — нижчий прогноз", f.f2b.pct < f.f2.pct, f.f2b.pct + " < " + f.f2.pct);
   t("за похід: M — СЕРЕДНЄ зустрічей (монстри + фрази): (403 + 1) / 2 = 202, і ≈ фраз", f.f2.perQuest && f.f2.perQuest.M === 202 && f.f2.perQuest.phrases > 0, J(f.f2.perQuest));
-  t("старі записи з числовим st — «без категорії», спільний пул", f.f3.count.U === 100 && f.f3.pooled && f.f3.count.N === 0, J(f.f3.count));
+  t("старі записи з числовим st — «без категорії», рахуються як «Вивчаю»", f.f3.count.U === 100 && f.f3.count.N === 0 && f.f3.acc.L === 100, J([f.f3.count, f.f3.acc]));
 
   // ── 17. регресії рев'ю регуляторів ──
   // 10d. регулятори: значення повзунка — рядок; прогноз з кешованим qtBal рухається за повзунками «● нові» / «✓ Знаю»
@@ -420,8 +420,8 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
     return { M: f.perQuest && f.perQuest.M, total: f.total, quests: f.quests, L: f.count.L, accL: f.acc.L, n: w.n, wpq: w.wpq, acc: w.acc, w2: { wpq: w2.wpq, acc: w2.acc } }; });
   t("вікно 20 походів: старі 5×200 ✗ поза ним; боїв 400, M = середнє (20 + 2 фрази) = 22; точність «Вивчаю» ≈ 80 %",
     md.quests === 20 && md.total === 400 && md.L === 400 && md.M === 22 && md.accL >= 78 && md.accL <= 81, J(md));
-  t("QT.win: 20 походів, слів на 1 похід 20, точність 80 %; won/fled запису — пріоритетніші за monsters (25 + 10 → 20,5 і 79,3 %)",
-    md.n === 20 && md.wpq === 20 && Math.abs(md.acc - 0.8) < 1e-9 && md.w2.wpq === 20.5 && Math.abs(md.w2.acc - 325 / 410) < 1e-9, J(md));
+  t("QT.win: 20 походів, слів на 1 похід 20 + 2 фрази = 22, точність 80 %; won/fled запису — пріоритетніші за monsters (25 + 10 → 22,5 і 79,3 %)",
+    md.n === 20 && md.wpq === 22 && Math.abs(md.acc - 0.8) < 1e-9 && md.w2.wpq === 22.5 && Math.abs(md.w2.acc - 325 / 410) < 1e-9, J(md));
 
   // 18d. kc без історії (поле kcPass нове) — не «найзанедбаніша звичка»: підштовхування тижневого не обирає kc наосліп
   const kn = await p.evaluate(() => {

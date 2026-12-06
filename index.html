@@ -2244,6 +2244,7 @@
   .qt-pred-cats b { color: var(--c); font-weight: 800; text-align: right; white-space: nowrap; }
   .qt-pred-cats i { font-style: normal; color: rgba(255,255,255,0.45); text-align: right; white-space: nowrap; }
   .qt-pred-cats .n { --c: #ffa94d; } .qt-pred-cats .l { --c: #87b4ff; } .qt-pred-cats .k { --c: #7be07b; } .qt-pred-cats .x { --c: #e9c46a; } .qt-pred-cats .p { --c: #c89bff; }
+  .qt-pred-cats .m span::before { display: none; } .qt-pred-cats .m span, .qt-pred-cats .m i, body.menu-on .qt-pred-cats .m i { font-weight: 700; color: rgba(255,255,255,0.85); }
   .qt-pbar { display: flex; gap: 2px; height: 14px; margin-top: 7px; }
   .qt-pbar i { display: block; min-width: 22px; overflow: hidden; border-radius: 2px; font-size: 10px; font-weight: 700; font-style: normal; line-height: 14px; text-align: center; color: #111; transition: flex .2s; }
   .qt-pb-n { background: #ffa94d; } .qt-pb-l { background: #87b4ff; } .qt-pb-k { background: #7be07b; } .qt-pb-x { background: #e9c46a; }
@@ -8414,7 +8415,9 @@ function questWindow(n = 20) {
   }
   const ans = w.won + w.bad;
   w.answers = ans;
-  w.wpq = w.n ? ans / w.n : null;          // 📊 слів (відповідей) на 1 похід
+  // 📊 слів на 1 похід = монстри + 💬 фрази (06.12.2026: «обидва мають рахувати монстрів + фрази» — фраза приходить замість монстра);
+  // = M прогнозу, той самий знаменник. Точність — лише бої з монстрами (фрази без ✓/✗).
+  w.wpq = w.n ? (ans + w.phr) / w.n : null;
   w.acc = ans ? w.won / ans : null;        // 🎯 точність: правильні / усі відповіді
   w.M = w.n ? w.enc / w.n : null;          // середнє зустрічей (монстри + фрази)
   w.P = w.n ? w.phr / w.n : null;          // з них фраз (06.12.2026: «чому 18,8 у режимі, а 22 у прогнозі»)
@@ -8448,9 +8451,11 @@ function questAccForecast(tune, bal) {
   const sm = x => (x.ok + 10 * p0) / (x.n + 10);
   const T = { n: c.N.n + c.L.n + c.U.n, ok: c.N.ok + c.L.ok + c.U.ok };
   const few = { N: c.N.n < 30, L: c.L.n < 30, K: c.K.n < 30 };
-  const pooled = few.N || few.L;
-  const acc = { N: pooled ? sm(T) : sm(c.N), L: pooled ? sm(T) : sm(c.L), K: sm(c.K) };
-  const nEff = { N: (pooled ? T.n : c.N.n) + 10, L: (pooled ? T.n : c.L.n) + 10, K: c.K.n + 10 };
+  // 06.12.2026 (власник: «можна не чекати — уже видно з наявних походів»): нові й «Вивчаю» — ОКРЕМО з першого бою, без спільного
+  // пулу до 30 підписаних; згладжування (+10 боїв до p0) тримає малі вибірки. Записи без st (до 05.12) — переважно «Вивчаю» → у L.
+  const pooled = false, LU = { n: c.L.n + c.U.n, ok: c.L.ok + c.U.ok };
+  const acc = { N: sm(c.N), L: sm(LU), K: sm(c.K) };
+  const nEff = { N: c.N.n + 10, L: LU.n + 10, K: c.K.n + 10 };
   if (!bal) { try { bal = qtBal(tune); } catch (e) { bal = null; } }
   // Кеш bal із qtBal (є N/K/wA/wB) — n і k ПЕРЕРАХОВУЮТЬСЯ з поточних регуляторів тією ж формулою, що в balanceModel:
   // інакше рух повзунків «● нові» / «✓ Знаю» не рухав би прогноз (bal рахується раз при відкритті панелі).
@@ -11328,7 +11333,7 @@ function renderQuestZone() {
   const winTip = w.n ? " — " + qWinLabel(w.n) + ": " + w.answers + " " + plural(w.answers, "відповідь", "відповіді", "відповідей") : "";
   box.innerHTML = [
     '<span class="qz-cap">', cap, '</span>',
-    '<span class="qz-st" title="Слів (відповідей монстрам на дорозі) на 1 похід, без арени й фраз', winTip, '">',
+    '<span class="qz-st" title="Зустрічей на 1 похід: монстри на дорозі + 💬 фрази, без арени', winTip, '">',
       '<i class="qz-ic" aria-hidden="true">📊</i><b>', wpq, '</b><small>слів на <span class="qz-l2">1 похід</span></small></span>',
     '<span class="qz-st', accCls, '" title="Точність: переможені монстри / усі відповіді на дорозі (переможені + втечі й промахи), без арени', winTip, '">',
       '<i class="qz-ic" aria-hidden="true">🎯</i><b>', acc, '</b><small>точність</small></span>'
@@ -12781,10 +12786,12 @@ function qtRenderForecast() {
     ft.querySelector("b").textContent = pv[1];
   }
   const L = W != null ? sh.L * W : null;
-  const row = (cls, name, acc, n, first) => ['<li class="', cls, '"><span>', name, '</span><b>', acc == null ? '—' : acc + ' %', '</b><i>',
-    n == null ? "" : '≈ ' + qtNum(n) + (first ? ' за похід' : ''), '</i></li>'].join("");
-  // смуга складу походу: нові / «Вивчаю» / «Знаю» / екстра + фрази (штрихування; у точність не входять)
-  const segs = [["n", sh.N, q.newN], ["l", sh.L, L], ["k", sh.K, q.kMax], ["x", sh.X, q.extraMul]]
+  // 06.12.2026: екстра йде в «нові» (та сама точність acc.N) — одна категорія, один сегмент смуги
+  const NX = W != null ? (sh.N + sh.X) * W : null;
+  const row = (cls, name, acc, n) => ['<li class="', cls, '"><span>', name, '</span><b>', acc == null ? '' : acc + ' %', '</b><i>',
+    n == null ? "" : '≈ ' + qtNum(n), '</i></li>'].join("");
+  // смуга складу походу: нові (з екстра) / «Вивчаю» / «Знаю» + фрази (штрихування; у точність не входять)
+  const segs = [["n", sh.N + sh.X, NX], ["l", sh.L, L], ["k", sh.K, q.kMax]]
     .filter(x => x[1] > 0)
     .map(x => '<i class="qt-pb-' + x[0] + '" style="flex:' + Math.round((W != null ? x[2] : x[1]) * 1000) + '">' +
       (W != null ? qtPbNum(x[2]) : "") + '</i>');
@@ -12797,17 +12804,14 @@ function qtRenderForecast() {
     '<span class="qt-pred-big">≈ ', f.pct, ' %', f.ci != null ? '<small>(±' + f.ci + ')</small>' : '', '</span>',
     '<span class="qt-pred-note">точності<br>', note, '</span></div>',
     '<div class="qt-pred-r"><ul class="qt-pred-cats">',
-    row("n", "нові", f.acc.N, q.newN, true), row("l", "«Вивчаю»", f.acc.L, L), row("k", "«Знаю»", f.acc.K, q.kMax),
-    sh.X > 0 ? row("x", "екстра (як нові)", f.acc.N, q.extraMul) : "",
-    per && per.phrases > 0 ? row("p", "фрази (не в точності)", null, per.phrases) : "",
+    // зверху — середнє зустрічей за похід (монстри + фрази), те саме число, що «📊 слів на 1 похід» у «Поході героя»
+    '<li class="m" title="Середнє ', qWinLabel(f.quests), ' — монстри й 💬 фрази"><span>за похід</span><b></b><i>',
+      per ? '≈ ' + Math.round(per.M) + ' ' + plural(Math.round(per.M), 'зустріч', 'зустрічі', 'зустрічей') : 'після першого походу', '</i></li>',
+    row("n", "нові", f.acc.N, NX), row("l", "«Вивчаю»", f.acc.L, L), row("k", "«Знаю»", f.acc.K, q.kMax),
+    per && per.phrases > 0 ? row("p", "фрази", null, per.phrases) : "",
     '</ul>',
     '<div class="qt-pbar">', segs.join(""), '</div>',
-    // 2 рядки, не більше: довша примітка дає гортання сторінки на 1920×912 (test-layout); пояснення різниці зі статистикою — у підказці
-    '<p class="qt-pred-p" title="Те саме вікно, що «📊 Слів на 1 похід» у «Поході героя», але тут рахуються всі зустрічі — і монстри, і 💬 фрази.">',
-    per ? '<b>≈ за похід</b> — середнє ' + qWinLabel(f.quests, true) + ': <b>≈ ' + Math.round(per.M) + ' ' + plural(Math.round(per.M), 'зустріч', 'зустрічі', 'зустрічей') + '</b> (' + Math.round(per.M - per.P) + ' монстрів + ' + Math.round(per.P) + ' ' + plural(Math.round(per.P), 'фраза', 'фрази', 'фраз') + ').'
-        : '<b>≈ за похід</b> з\'явиться після першого походу.',
-    f.pooled && !f.low ? ' Нові й «Вивчаю» поки рахуються спільно — мало підписаних боїв.' : '',
-    '</p></div>'
+    '</div>'
   ].join("");
 }
 function qtSet(k, v) { questTuneSet({ [k]: v }); qtRender(); }
