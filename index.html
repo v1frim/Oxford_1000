@@ -2216,6 +2216,10 @@
     font-family: inherit; font-size: 13px; font-weight: 700; color: #ffd166; cursor: pointer; white-space: nowrap; }
   #qt-reset:hover { color: #fff0b8; filter: none; }
   #qt-box:not(.chg) #qt-reset { opacity: 0.6; }
+  #qt-measure { margin: 0 14px 0 auto; flex: none; padding: 0; border: 0; border-bottom: 1px dashed rgba(255,255,255,0.35); border-radius: 0; background: none;
+    font: 600 12.5px var(--hb-fb, inherit); color: rgba(255,255,255,0.6); cursor: pointer; white-space: nowrap; }
+  #qt-measure:hover { color: #fff; filter: none; }
+  #qt-measure + #qt-reset { margin-left: 0; }
   .qt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }   /* minmax(0,…): повзунок не розпирає колонку */
   .qt-c { --qc: #ffd166; position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: 12px; overflow: hidden;
     background: linear-gradient(180deg, color-mix(in srgb, var(--qc) 9%, transparent), rgba(255,255,255,0.02)), rgba(10,14,30,0.85);
@@ -3627,7 +3631,7 @@
     </div>
     <!-- ⚙ Регулятори походу (spec v2) — inline (крок 2; до цього модалка #qt-modal): 6 карток 3×2 + прогноз точності -->
     <section id="qt-box" aria-label="Регулятори походу">
-      <div class="qt-head"><h2>⚙ Регулятори походу</h2><button id="qt-reset" type="button" title="Повернути всі шість до стандартних">↺ стандартні</button></div>
+      <div class="qt-head"><h2>⚙ Регулятори походу</h2><button id="qt-measure" type="button" title="Скопіювати середні заміри походів (час кожного виду бою й етапу, скільки за похід) з 06.12.2026 — для звірки з таблицею «Баланс походу»">📋 заміри</button><button id="qt-reset" type="button" title="Повернути всі шість до стандартних">↺ стандартні</button></div>
       <div class="qt-grid" id="qt-grid"></div>
       <div class="qt-pred" id="qt-pred" aria-live="polite"></div>
     </section>
@@ -8519,7 +8523,7 @@ function questAccForecast(tune, bal) {
     count: { N: c.N.n, L: c.L.n, K: c.K.n, U: c.U.n }, share: sp, n, k, perQuest: per
   };
 }
-window.QT = { get: questTune, set: questTuneSet, reset: questTuneReset, forecast: questAccForecast, win: questWindow, bal: qtBal, chance: qChance, KEY: QT_KEY, DEF: QT_DEF };
+window.QT = { report: (s) => questBalanceReport(s), get: questTune, set: questTuneSet, reset: questTuneReset, forecast: questAccForecast, win: questWindow, bal: qtBal, chance: qChance, KEY: QT_KEY, DEF: QT_DEF };
 // Разово: старі «Знаю» з ревізією далеко попереду (до 3000–10000+ показів) підтягуємо в 0–KCHK_FIRST_CAP, щоб перевірки
 // режимами пішли «звичним потоком», а не за півроку. Серія/r/день не чіпаються.
 function kcMigrate() {
@@ -12878,6 +12882,52 @@ function qtRefreshSoon() {
   _qtRefreshT = setTimeout(qtRefresh, 60);
 }
 document.getElementById("qt-reset").addEventListener("click", () => { questTuneReset(); qtRender(); });
+// 📋 ЗАМІРИ ДЛЯ ТАБЛИЦІ «БАЛАНС ПОХОДУ» (06.12.2026, власник: «фіксуй усі числа — через місяць спитаю, наскільки змістились»).
+// Нічого нового не пишемо: усе вже є в журналі походів (oxford_quest_log_v1, до 200 походів) — бій з часом і типом (st / dir),
+// секунди по етапах (time), лічильники (n, phr, duo, lh). Тут — лише середні з BAL_SINCE і текст у буфер.
+// База для порівняння — balance-baseline.md у репо (значення таблиці на 06.12.2026).
+const BAL_SINCE = "2026-12-06";
+function questBalanceReport(since) {
+  since = since || BAL_SINCE;
+  const t0 = new Date(since + "T00:00:00").getTime();
+  let log = [];
+  try { log = JSON.parse(localStorage.getItem(QUEST_LOG_KEY) || "[]"); } catch (e) { console.warn("журнал походів:", e); }
+  const qs = (Array.isArray(log) ? log : []).filter(r => r && r.ts >= t0 && Array.isArray(r.monsters));
+  const N = qs.length, F = {}, T = {}, C = {};
+  const add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
+  qs.forEach(r => {
+    r.monsters.forEach(m => {
+      if (!m || m.syn) return;   // бонусний «дописав» — не окремий бій
+      const k = /^en-/.test(m.dir || "") && m.dir !== "en-ua" ? m.dir : m.ok ? (m.st || "?") : "loss";
+      const g = F[k] || (F[k] = { t: 0, n: 0, ok: 0 }); g.t += m.t || 0; g.n++; if (m.ok) g.ok++;
+    });
+    const sec = r.time || {}, n = r.n || {};
+    Object.keys(sec).forEach(k => add(T, k, sec[k] || 0));
+    add(C, "drills", n.drills || 0); add(C, "arena", n.arena || 0); add(C, "phr", r.phr || n.phr || 0);
+    add(C, "duo", r.duo || n.duo || 0); add(C, "lh", r.lh || n.lh || 0); add(C, "pts", r.pts || 0); add(C, "xp", r.xp || 0);
+  });
+  const f1 = x => (Math.round(x * 10) / 10).toString().replace(".", ","), per = x => N ? f1(x / N) : "—";
+  const avg = (t, n) => n ? f1(t / n) + " с" : "—";
+  const L = ["Заміри походів з " + since.split("-").reverse().join(".") + " · походів: " + N];
+  const ROWS = [["learn", "↗ «Вивчаю» (перемога)"], ["new", "● нове слово (перемога)"], ["known", "✓ «Знаю» перекладом"], ["loss", "✗ бій програний (переклад)"],
+    ["en-def", "📖 «Знаю» · Def"], ["en-cloze", "📝 «Знаю» · Cloze"], ["en-syn", "🔁 «Знаю» · Syn"], ["en-ant", "↔ «Знаю» · Ant"], ["en-irr", "🔤 «Знаю» · Irr"], ["?", "· без типу"]];
+  ROWS.forEach(([k, name]) => { const g = F[k]; if (g) L.push(name + ": " + avg(g.t / 1000, g.n) + " на бій · " + per(g.n) + " за похід" + (/^en-/.test(k) ? " · вгадано " + Math.round(g.ok / g.n * 100) + " %" : "")); });
+  L.push("📖 завчення після поразки (картка + 3 правильні): " + avg((T.study || 0) + (T.drill || 0), C.drills) + " на слово · " + per(C.drills) + " за похід");
+  L.push("🏟️ арена: " + avg(T.arena || 0, C.arena) + " на монстра · " + per(C.arena) + " за похід");
+  L.push("💬 фраза: " + avg(T.phrase || 0, C.phr) + " · " + per(C.phr) + " за похід");
+  L.push("🦉 Duolingo: " + avg(T.duo || 0, C.duo) + " · " + per(C.duo) + " за похід");
+  L.push("📚 LingoHut: " + avg(T.lh || 0, C.lh) + " · " + per(C.lh) + " за похід");
+  L.push("🛣️ дорога, удари, втечі: " + per(T.road || 0) + " с за похід" + (T.pause ? " · 🏁 привал " + per(T.pause) + " с" : ""));
+  L.push("⏱ похід у середньому: " + (N ? f1((T.total || 0) / N / 60) + " хв" : "—") + " · " + per(C.xp) + " XP · " + per(C.pts) + " пункт.");
+  return L.join("\n");
+}
+document.getElementById("qt-measure").addEventListener("click", async e => {
+  const b = e.currentTarget, txt = questBalanceReport();
+  try { await navigator.clipboard.writeText(txt); b.textContent = "✓ скопійовано"; }
+  catch (er) { console.warn("буфер:", er); prompt("Скопіюй заміри:", txt); }
+  setTimeout(() => { b.textContent = "📋 заміри"; }, 1800);
+  if (e.detail > 0) b.blur();
+});
 qtBox.addEventListener("input", e => {
   const c = e.target.closest(".qt-c"), u = c && QT_UI.find(x => x.k === c.dataset.k);
   if (u && e.target.type === "range") qtSet(u.k, qtFromUi(u, +e.target.value));
