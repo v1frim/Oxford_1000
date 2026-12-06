@@ -350,10 +350,11 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   });
   t("прогноз без журналу: «мало даних», 75 %, без ±", f.f0.low && f.f0.ci === null && f.f0.pct === 75 && f.f0.total === 0, J(f.f0));
   t("20 боїв — усе ще «мало даних», спільний пул", f.f1.low && f.f1.pooled && f.f1.total === 20, J(f.f1));
-  t("400 боїв: беруться останні 300, syn:1 пропущено; категорії окремо", !f.f2.low && f.f2.total === 300 && !f.f2.pooled && f.f2.count.N === 75 && f.f2.count.K === 75, J(f.f2.count));
+  // 06.12.2026: вікно — останні 20 походів (не 300 боїв): обидва походи (400 боїв + бонусний) у вікні, syn:1 пропущено
+  t("2 походи, 400 боїв: усі в вікні 20 походів, syn:1 пропущено; категорії окремо", !f.f2.low && f.f2.total === 400 && f.f2.quests === 2 && !f.f2.pooled && f.f2.count.N === 100 && f.f2.count.K === 100, J([f.f2.count, f.f2.total]));
   t("точність за категоріями: нові < «Вивчаю» < «Знаю», є ±", f.f2.acc.N < f.f2.acc.L && f.f2.acc.L < f.f2.acc.K && f.f2.ci > 0 && f.f2.pct > 50 && f.f2.pct < 90, J([f.f2.acc, f.f2.pct, f.f2.ci]));
   t("більше нових — нижчий прогноз", f.f2b.pct < f.f2.pct, f.f2b.pct + " < " + f.f2.pct);
-  t("за похід: M (монстри + фрази) і ≈ фраз", f.f2.perQuest && f.f2.perQuest.M === 403 && f.f2.perQuest.phrases > 0, J(f.f2.perQuest));
+  t("за похід: M — СЕРЕДНЄ зустрічей (монстри + фрази): (403 + 1) / 2 = 202, і ≈ фраз", f.f2.perQuest && f.f2.perQuest.M === 202 && f.f2.perQuest.phrases > 0, J(f.f2.perQuest));
   t("старі записи з числовим st — «без категорії», спільний пул", f.f3.count.U === 100 && f.f3.pooled && f.f3.count.N === 0, J(f.f3.count));
 
   // ── 17. регресії рев'ю регуляторів ──
@@ -401,17 +402,26 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   t("похід 23:50→00:10: денне «3 нових слів» 20.03 — done 20.03 (p 3), не expired; нове денне 21.03 — 0/3",
     ns.hd && ns.hd.from === "2027-03-20" && ns.hd.st === "done" && ns.hd.done === "2027-03-20" && ns.hd.p === 3 && ns.d.from === "2027-03-21" && ns.d.p === 0 && ns.by["2027-03-20"] === 1, J(ns));
 
-  // 18c. M — медіана за останні 10 походів, навіть коли вікно точності (300 боїв) заповнили кілька довгих свіжих
-  const md = await p.evaluate(() => { const keep = localStorage.getItem("oxford_quest_log_v1"), out = [];
-    for (const lens of [[15, 15, 15, 15, 15, 15, 70, 70, 70, 70], [20, 20, 20, 20, 20, 100, 20, 100, 20, 100]]) {
-      localStorage.setItem("oxford_quest_log_v1", JSON.stringify(lens.map((n, q) => ({ ts: q + 1, phr: 0,
-        monsters: Array.from({ length: n }, () => ({ w: "a", dir: "ua-en", ok: true, st: "learn" })) }))));
-      const f = QT.forecast(null, { n: 4, k: 6 }); out.push({ M: f.perQuest && f.perQuest.M, total: f.total, L: f.count.L });
-    }
+  // 18c. (06.12.2026) ВІКНО «ОСТАННІ 20 ПОХОДІВ» — спільне для прогнозу (точність за категоріями, база M = СЕРЕДНЄ зустрічей)
+  // і зони «Похід героя» (QT.win: слів на 1 похід = (won + fled) / походів, точність = won / (won + fled)).
+  // 5 старих походів по 200 боїв (усі ✗) — поза вікном; 20 свіжих: 10×15 + 10×25 боїв (+2 фрази кожен), ✓ крім кожного 5-го.
+  const md = await p.evaluate(() => { const keep = localStorage.getItem("oxford_quest_log_v1");
+    const mkQ = (n, q, okf) => ({ ts: q + 1, phr: 2, monsters: Array.from({ length: n }, (_, i) => ({ w: "a", dir: "ua-en", ok: okf(i), st: "learn" })) });
+    const log = [];
+    for (let q = 0; q < 5; q++) log.push(mkQ(200, q, () => false));
+    for (let q = 0; q < 20; q++) log.push(mkQ(q % 2 ? 25 : 15, q + 5, i => i % 5 !== 4));
+    localStorage.setItem("oxford_quest_log_v1", JSON.stringify(log));
+    const f = QT.forecast(null, { n: 4, k: 6 }), w = QT.win();
+    // won / fled у записі (справжній журнал) мають пріоритет над monsters[].ok
+    log[log.length - 1].won = 25; log[log.length - 1].fled = 10;   // було 20 ✓ + 5 ✗ із monsters
+    localStorage.setItem("oxford_quest_log_v1", JSON.stringify(log));
+    const w2 = QT.win();
     if (keep === null) localStorage.removeItem("oxford_quest_log_v1"); else localStorage.setItem("oxford_quest_log_v1", keep);
-    return out; });
-  t("M за 10 походів: 6×15 + 4×70 → 15 (не 70); 20…100 → 20; вікно точності — як було, 300 боїв",
-    md[0].M === 15 && md[0].total === 300 && md[0].L === 300 && md[1].M === 20 && md[1].total === 300, J(md));
+    return { M: f.perQuest && f.perQuest.M, total: f.total, quests: f.quests, L: f.count.L, accL: f.acc.L, n: w.n, wpq: w.wpq, acc: w.acc, w2: { wpq: w2.wpq, acc: w2.acc } }; });
+  t("вікно 20 походів: старі 5×200 ✗ поза ним; боїв 400, M = середнє (20 + 2 фрази) = 22; точність «Вивчаю» ≈ 80 %",
+    md.quests === 20 && md.total === 400 && md.L === 400 && md.M === 22 && md.accL >= 78 && md.accL <= 81, J(md));
+  t("QT.win: 20 походів, слів на 1 похід 20, точність 80 %; won/fled запису — пріоритетніші за monsters (25 + 10 → 20,5 і 79,3 %)",
+    md.n === 20 && md.wpq === 20 && Math.abs(md.acc - 0.8) < 1e-9 && md.w2.wpq === 20.5 && Math.abs(md.w2.acc - 325 / 410) < 1e-9, J(md));
 
   // 18d. kc без історії (поле kcPass нове) — не «найзанедбаніша звичка»: підштовхування тижневого не обирає kc наосліп
   const kn = await p.evaluate(() => {

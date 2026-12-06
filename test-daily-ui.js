@@ -120,7 +120,31 @@ function seedProfile() {
       after: e.previousElementSibling && e.previousElementSibling.textContent }; });
   t("плашка «📜 Завдання дня»: 32 · 4 · 1 · 37 = DT.stats()", J(st.nums) === J([st.s.d, st.s.w, st.s.m, st.s.total]) && J(st.nums) === "[32,4,1,37]", J(st));
   t("підписи: денних · тижневих · місячних · усього; легенда «📜 Завдання дня»", J(st.caps) === '["денних","тижневих","місячних","усього"]' && st.lg === "📜 Завдання дня", J([st.caps, st.lg]));
-  t("плашка — після «Точність · 300 слів», статистика не обірвана", /Точність · 300 слів/.test(st.after) && st.rows >= 17, J([st.after, st.rows]));
+  // 06.12.2026: «Слів на 1 похід» і обидві «Точності» прибрано зі статистики (переїхали в «Похід героя»), тож плашка — одразу після 🧮 відповідей
+  t("плашка — після плашки відповідей (🧮), статистика не обірвана", /відповідей/.test(st.after) && st.rows >= 17, J([st.after, st.rows]));
+
+  // ── 4b. «Похід героя»: показники за останні 20 походів; «Загальна статистика» їх більше не має; 🔥 серія — у правому верхньому куті ──
+  const qz = await p.evaluate(() => {
+    const log = JSON.parse(localStorage.getItem(QUEST_LOG_KEY)).slice(-20);
+    let won = 0, all = 0; log.forEach(r => { won += r.monsters.filter(m => m.ok).length; all += r.monsters.length; });
+    const st = document.getElementById("qz-stats"), tot = document.getElementById("lb-totals").textContent;
+    const ps = document.getElementById("prog-streak"), sum = document.querySelector("#mastery-stats .ms-total").getBoundingClientRect(), pr = ps.getBoundingClientRect();
+    // textContent, не innerText: підписи в темі — капсом (text-transform)
+    return { txt: [st.querySelector(".qz-cap").textContent].concat([...st.querySelectorAll(".qz-st")].map(e => e.querySelector("b").textContent + " " + e.querySelector(":scope > small").textContent)).join(" · "),
+      inBtn: !!st.closest("#quest-btn"),
+      exp: { wpq: (all / log.length).toFixed(1).replace(".", ","), acc: (won / all * 100).toFixed(1).replace(".", ",") }, win: QT.win(),
+      tot: { wpq: /Слів на 1 похід/.test(tot), acc: /Точність/.test(tot) },
+      streak: { txt: ps.querySelector(".ms-ic").textContent + " " + ps.querySelector("b").textContent + " " + ps.querySelector("small").textContent, inRes: !!ps.closest(".m-res"), inProg: !!document.querySelector("#progress-panel #prog-streak"),
+        right: pr.left >= sum.right - 1, top: Math.abs(pr.top - sum.top) < 2, h: Math.round(pr.height), hs: Math.round(sum.height), pending: ps.classList.contains("pending") },
+      dock: document.getElementById("dk-prog-sub").textContent };
+  });
+  t("«Похід героя»: «за останні 20 походів» · слів на 1 похід і точність = журнал (останні 20)",
+    qz.inBtn && /^за останні 20 походів/i.test(qz.txt) && qz.txt.includes(qz.exp.wpq + " слів на 1 похід") && qz.txt.includes(qz.exp.acc + " % точність")
+    && qz.win.n === 20, J([qz.txt, qz.exp, qz.win.n]));
+  t("«Загальна статистика» без «Слів на 1 похід» і «Точності»", !qz.tot.wpq && !qz.tot.acc, J(qz.tot));
+  t("🔥 серія — плашка в .m-res праворуч від «Σ слів», тієї ж висоти; у «Прогресі по днях» її нема; у доку підпис лишився",
+    qz.streak.inRes && !qz.streak.inProg && qz.streak.right && qz.streak.top && qz.streak.h === qz.streak.hs && /^🔥 ?\d+ (день|дні|днів) поспіль$/.test(qz.streak.txt)
+    && !qz.streak.pending && /^🔥 \d+ (день|дні|днів) · усі дні$/.test(qz.dock), J([qz.streak, qz.dock]));
 
   // ── 5. регулятори INLINE у «Вибір режиму» (крок 2: модалки й смужки-входу більше нема) ──
   const mo = await p.evaluate(() => { const box = document.getElementById("qt-box"), r = box.getBoundingClientRect();
@@ -136,9 +160,9 @@ function seedProfile() {
   t("«за похід ≈ N …» на кожному регуляторі (з відмінком)", mo.per.length === 6 && mo.per.every(x => /^(за похід\|(≈ \d+ [а-яіїєґ]+|0)|раз на\|≈ \d+ поход(и|ів))$/.test(x)), J(mo.per));
   t("▲ типово на кожному повзунку", J(mo.dfl) === J(["▲ типово 15 %", "▲ типово 4 на 30", "▲ типово до 8", "▲ типово ×1", "▲ типово 3 %", "▲ типово 1,8 %"]), J(mo.dfl));
   t("підпис «діють із наступного походу · зберігаються одразу»; без змін «стандартні» приглушено", mo.sub === "діють із наступного походу · зберігаються одразу" && !mo.chg, J([mo.sub, mo.chg]));
-  t("прогноз: «≈ X % (±Y)», нові / «Вивчаю» / «Знаю» / екстра, примітка про медіану 10 походів",
-    /Прогноз точності ≈ \d+ %\(±\d+\)/i.test(mo.pred) && /нові \d+ %/.test(mo.pred) && /«Вивчаю» \d+ %/.test(mo.pred) && /«Знаю» \d+ %/.test(mo.pred)
-    && /екстра \(як нові\)/.test(mo.pred) && /≈ за похід — від медіани останніх 10 походів: ≈ \d+ зустріч/.test(mo.pred), mo.pred);
+  t("прогноз: «≈ X % (±Y)», «за останні 20 походів · N боїв», нові / «Вивчаю» / «Знаю» / екстра, примітка про середнє за 20 походів",
+    /Прогноз точності ≈ \d+ %\(±\d+\)/i.test(mo.pred) && /за останні 20 походів · \d+ боїв/.test(mo.pred) && /нові \d+ %/.test(mo.pred) && /«Вивчаю» \d+ %/.test(mo.pred) && /«Знаю» \d+ %/.test(mo.pred)
+    && /екстра \(як нові\)/.test(mo.pred) && /≈ за похід — середнє за 20 походів: ≈ \d+ зустріч/.test(mo.pred), mo.pred);
   const pct = () => p.evaluate(() => +document.querySelector("#qt-pred .qt-pred-big").textContent.match(/\d+/)[0]);
   const pc4 = await pct();
   await p.click('.qt-c[data-k="phrase"] button[data-d="1"]'); await p.waitForTimeout(80);
