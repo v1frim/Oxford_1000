@@ -2236,7 +2236,7 @@
   .qt-pred-big small { margin-left: 5px; font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.7); }
   .qt-pred-note { margin-top: 6px; font-size: 11.5px; line-height: 1.25; color: #e3d5ff; }
   .qt-pred-r { min-width: 0; padding: 9px 12px; }
-  .qt-pred-cats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; row-gap: 2px;
+  .qt-pred-cats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; column-gap: 12px; row-gap: 2px;
     font-size: 12.5px; color: rgba(255,255,255,0.78); }
   .qt-pred-cats li { display: contents; }
   .qt-pred-cats li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2244,7 +2244,8 @@
   .qt-pred-cats b { color: var(--c); font-weight: 800; text-align: right; white-space: nowrap; }
   .qt-pred-cats i { font-style: normal; color: rgba(255,255,255,0.45); text-align: right; white-space: nowrap; }
   .qt-pred-cats .n { --c: #ffa94d; } .qt-pred-cats .l { --c: #87b4ff; } .qt-pred-cats .k { --c: #7be07b; } .qt-pred-cats .x { --c: #e9c46a; } .qt-pred-cats .p { --c: #c89bff; }
-  .qt-pred-cats .m span::before { display: none; } .qt-pred-cats .m span, .qt-pred-cats .m i, body.menu-on .qt-pred-cats .m i { font-weight: 700; color: rgba(255,255,255,0.85); }
+  .qt-pred-cats .m span::before { display: none; } .qt-pred-cats u { text-decoration: none; text-align: right; white-space: nowrap; color: rgba(255,255,255,0.6); }
+  .qt-pred-cats .m b, .qt-pred-cats .m u, body.menu-on .qt-pred-cats .m b { font-weight: 600; font-size: 10.5px; line-height: 1.6; font-family: inherit; letter-spacing: .02em; color: rgba(255,255,255,0.5); } .qt-pred-cats .m span, .qt-pred-cats .m i, body.menu-on .qt-pred-cats .m i { font-weight: 700; color: rgba(255,255,255,0.85); }
   .qt-pbar { display: flex; gap: 2px; height: 14px; margin-top: 7px; }
   .qt-pbar i { display: block; min-width: 22px; overflow: hidden; border-radius: 2px; font-size: 10px; font-weight: 700; font-style: normal; line-height: 14px; text-align: center; color: #111; transition: flex .2s; }
   .qt-pb-n { background: #ffa94d; } .qt-pb-l { background: #87b4ff; } .qt-pb-k { background: #7be07b; } .qt-pb-x { background: #e9c46a; }
@@ -12795,7 +12796,9 @@ function qtRenderForecast() {
   const L = W != null ? sh.L * W : null;
   // 06.12.2026: екстра йде в «нові» (та сама точність acc.N) — одна категорія, один сегмент смуги
   const NX = W != null ? (sh.N + sh.X) * W : null;
-  const row = (cls, name, acc, n) => ['<li class="', cls, '"><span>', name, '</span><b>', acc == null ? '' : acc + ' %', '</b><i>',
+  // колонки: назва · точність · частка появ (від усіх зустрічей походу) · ≈ скільки за похід
+  const pctOf = n => per && per.M > 0 && n != null ? Math.round(n / per.M * 100) + ' %' : '';
+  const row = (cls, name, acc, n) => ['<li class="', cls, '"><span>', name, '</span><b>', acc == null ? '' : acc + ' %', '</b><u>', pctOf(n), '</u><i>',
     n == null ? "" : '≈ ' + qtNum(n), '</i></li>'].join("");
   // смуга складу походу: нові (з екстра) / «Вивчаю» / «Знаю» + фрази (штрихування; у точність не входять)
   const segs = [["n", sh.N + sh.X, NX], ["l", sh.L, L], ["k", sh.K, q.kMax]]
@@ -12812,8 +12815,8 @@ function qtRenderForecast() {
     '<span class="qt-pred-note">точності<br>', note, '</span></div>',
     '<div class="qt-pred-r"><ul class="qt-pred-cats">',
     // зверху — середнє зустрічей за похід (монстри + фрази), те саме число, що «📊 слів на 1 похід» у «Поході героя»
-    '<li class="m" title="Середнє ', qWinLabel(f.quests), ' — монстри й 💬 фрази"><span>за похід</span><b></b><i>',
-      per ? '≈ ' + Math.round(per.M) + ' ' + plural(Math.round(per.M), 'зустріч', 'зустрічі', 'зустрічей') : 'після першого походу', '</i></li>',
+    '<li class="m"><span title="Середнє ', qWinLabel(f.quests), ' — монстри й 💬 фрази">за похід</span><b title="точність відповідей кожного виду">точність</b>',
+      '<u title="частка появ — від усіх зустрічей за похід">частка</u><i title="скільки таких за похід, у середньому">', per ? '≈ ' + Math.round(per.M) : '—', '</i></li>',
     row("n", "нові", f.acc.N, NX), row("l", "«Вивчаю»", f.acc.L, L), row("k", "«Знаю»", f.acc.K, q.kMax),
     per && per.phrases > 0 ? row("p", "фрази", null, per.phrases) : "",
     '</ul>',

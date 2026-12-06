@@ -162,7 +162,7 @@ function seedProfile() {
   t("підпис «діють із наступного походу · зберігаються одразу»; без змін «стандартні» приглушено", mo.sub === "діють із наступного походу · зберігаються одразу" && !mo.chg, J([mo.sub, mo.chg]));
   t("прогноз: «≈ X % (±Y)», «за останні 20 походів · N боїв», зверху «за похід ≈ N зустрічей», нові (з екстра) / «Вивчаю» / «Знаю» / фрази",
     /Прогноз точності ≈ \d+ %\(±\d+\)/i.test(mo.pred) && /за останні 20 походів · \d+ боїв/.test(mo.pred) && /нові \d+ %/.test(mo.pred) && /«Вивчаю» \d+ %/.test(mo.pred) && /«Знаю» \d+ %/.test(mo.pred)
-    && !/екстра/.test(mo.pred) && /за похід ≈ \d+ зустріч.* нові/.test(mo.pred) && /фрази ≈ [\d,]+/.test(mo.pred), mo.pred);
+    && !/екстра/.test(mo.pred) && /за похід точність частка ≈ \d+ нові \d+ % \d+ %/.test(mo.pred) && /фрази \d+ % ≈ [\d,]+/.test(mo.pred), mo.pred);
   const pct = () => p.evaluate(() => +document.querySelector("#qt-pred .qt-pred-big").textContent.match(/\d+/)[0]);
   const pc4 = await pct();
   await p.click('.qt-c[data-k="phrase"] button[data-d="1"]'); await p.waitForTimeout(80);
