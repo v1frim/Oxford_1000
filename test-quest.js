@@ -156,11 +156,11 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   t("арена = +1 «Повторень» дня", d.reviewCorrect === 1, JSON.stringify(d));
   t("добитий на арені монстр зник зі збереженої арени", await p.evaluate(() => loadQArena().length === 0));
   const pts = await p.evaluate(() => ({ need: [1,2,3,4,5,6,7].map(questPointNeed).join(","), d: loadDays()[todayKey()].questPts || 0,
-    ans: Q.answers, q: Q.pts, exp: questPointsFor(Q.answers), at10: questPointsFor(10), at45: questPointsFor(45), at62: questPointsFor(62) }));
-  t("пункти «Плани»: кожні 29 очок (19.11.2026; було 27, 24, ще раніше 15)", pts.need === "29,58,87,116,145,174,203" && pts.at10 === 0 && pts.at45 === 1 && pts.at62 === 2, JSON.stringify(pts));
+    ans: Q.answers, q: Q.pts, exp: questPointsFor(Q.answers), at10: questPointsFor(10), at45: questPointsFor(45), at62: questPointsFor(62), at66: questPointsFor(66) }));
+  t("пункти «Плани»: кожні 33 очки (06.12.2026; було 29, 27, 24, ще раніше 15)", pts.need === "33,66,99,132,165,198,231" && pts.at10 === 0 && pts.at45 === 1 && pts.at62 === 1 && pts.at66 === 2, JSON.stringify(pts));
   // очки (31.10.2026): монстр ✓ (1) + монстр ✗ (1) + завершене повторення (4) + добитий на арені (2) = 8;
   // помилки в повторенні й на арені очок НЕ дають
-  t("очки походу: бій 1 + бій 1 + повторення 4 + арена 1 = 7 (ставки 01.11.2026)", pts.ans === 7, JSON.stringify(pts));
+  t("очки походу: бій 1 + бій 1 + повторення 4 + арена 2 = 8 (ставки 06.12.2026)", pts.ans === 8, JSON.stringify(pts));
   t("пункти = очки / сходинки (і записані в день)", pts.q === pts.exp && pts.d === pts.q, JSON.stringify(pts));
   await p.keyboard.press("Enter"); await p.waitForTimeout(400);
   const tim = await p.evaluate(() => {
@@ -172,7 +172,7 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   });
   t("фінал: таблиця часу — бої з кількістю, завчення (картка + 3 правильні — одним рядком), арена", /Бої · 2/.test(tim.card) && /Завчення після поразки \(картка \+ 3 правильні\) · 1/.test(tim.card) && !/Картка зі словом/.test(tim.card) && /Арена · 1/.test(tim.card), tim.card.slice(0, 200));
   t("фінал: замість «Втік від» — слова, що перейшли у «Знаю»", !/Втік від/.test(tim.card), tim.card.slice(-160));
-  t("недобрані очки збережено для наступного походу", await p.evaluate(() => localStorage.getItem("oxford_quest_carry_v1")) === "7");   // 7 очок, пункт — за 27
+  t("недобрані очки збережено для наступного походу", await p.evaluate(() => localStorage.getItem("oxford_quest_carry_v1")) === "8");   // 8 очок, пункт — за 33
   t("журнал ігор: секунди по етапах і лічильники", tim.gTime && "fight" in tim.gTime && "arena" in tim.gTime && tim.gTime.total >= 0 && tim.gN && tim.gN.fights === 2 && tim.gN.drills === 1 && tim.gN.arena === 1, JSON.stringify([tim.gTime, tim.gN]));
   t("журнал походів: кожен монстр із часом відповіді", tim.mons === 2 && tim.wrongRec && tim.wrongRec.t >= 0 && tim.wrongRec.sc >= 0 && tim.wrongRec.dr >= 0 && tim.wrongRec.da >= 3, JSON.stringify(tim.wrongRec));
   t("журнал походів: монстр арени — час і спроби (1 помилка + 3 правильні = 4)", tim.arena === 1 && tim.arenaRec.tries === 4 && tim.arenaRec.t > 0, JSON.stringify(tim.arenaRec));
@@ -206,7 +206,7 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   // сесія 64: «🌡️ 0 пунктів» + шкала до наступного пункту (перенесене — окремим кольором) + «N/14 оч.»
   const hud = await p.evaluate(() => { qHud(); const el = document.querySelector("#q-hud-stats .q-pts");
     return { txt: el.textContent, carry: parseFloat(el.querySelector(".q-pts-bar i.c").style.width), now: parseFloat(el.querySelector(".q-pts-bar i.n").style.width), tip: el.title }; });
-  t("шапка: пункти + шкала з перенесеними очками + «N/29 оч.»", /🌡️ 0пунктів[1-9]\d*\/29 оч\./.test(hud.txt) && hud.carry > 0 && hud.now === 0 && /перенесено/.test(hud.tip), JSON.stringify(hud));
+  t("шапка: пункти + шкала з перенесеними очками + «N/33 оч.»", /🌡️ 0пунктів[1-9]\d*\/33 оч\./.test(hud.txt) && hud.carry > 0 && hud.now === 0 && /перенесено/.test(hud.tip), JSON.stringify(hud));
   const pre = await p.evaluate(() => ({ stage: Q.stage, pre: Q.pre, n: document.querySelectorAll(".q-mon.lined").length, idx: Q.cur && Q.cur.idx, hint: document.getElementById("q-hint").textContent }));
   t("новий похід починається з арени недобитих", pre.stage === "arena" && pre.pre && pre.n === 1 && pre.idx === idx3, JSON.stringify(pre));
   t("підказка: «спершу добий монстрів із минулого походу»", /минулого походу/.test(pre.hint), pre.hint);
@@ -400,7 +400,7 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
   t("💬 фраза замість монстра: картка виразу US→UA, монстра нема", ph0.phase === "phrase" && ph0.dir === "en2ua" && ph0.card.includes(ph0.en) && !ph0.mon, JSON.stringify(ph0).slice(0, 200));
   await p.keyboard.press("Enter"); await p.waitForTimeout(150);
   const ph1 = await p.evaluate(() => ({ open: Q.phrase && Q.phrase.open, xp: loadXp(), r: (loadExprXpLog()[todayKey()] || {}).r || 0, q: (loadExprXpLog()[todayKey()] || {}).q || 0, ans: Q.answers, hud: document.getElementById("q-hud-stats").textContent }));
-  t("💬 Enter — переклад: +1 XP, картка в журналі виразів як «q» (НЕ в 15-карткові пункти «r»), +2 очки походу (01.11.2026)", ph1.open && ph1.xp - ph0.xp === 1 && ph1.r === ph0.r && ph1.q === ph0.q + 1 && ph1.ans - ph0.ans === 2, JSON.stringify(ph1));
+  t("💬 Enter — переклад: +1 XP, картка в журналі виразів як «q» (НЕ в 15-карткові пункти «r»), +3 очки походу (06.12.2026)", ph1.open && ph1.xp - ph0.xp === 1 && ph1.r === ph0.r && ph1.q === ph0.q + 1 && ph1.ans - ph0.ans === 3, JSON.stringify(ph1));
   t("💬 лічильник фраз у шапці — одразу, без чекання наступного монстра (сесія 65)", /💬 1/.test(ph1.hud), ph1.hud);
   await p.keyboard.press("Enter"); await p.waitForTimeout(150);
   const ph2 = await p.evaluate(en => ({ st: getExprStatus(en, "en2ua"), stUa: getExprStatus(en, "ua2en"), xp: loadXp(), phase: Q.phase, feed: document.getElementById("q-feed").textContent }), ph0.en);

@@ -5172,7 +5172,7 @@ function recordAnswer(userVal, status) {
       if (EN_ONLY_MODES.has(mode) && isKnownIdx(currentWordIndex)) {
         // 🎯 «Знаю»: правильна в English-only зараховує цей режим перевірки (ревізій перекладом більше нема)
         const kc = kcPass(currentWordIndex, mode);
-        if (kc) { kcSchedule(currentWordIndex); if (kc === "closed") addXp(KCHK_CLOSE_XP); }
+        if (kc) { kcSchedule(currentWordIndex); if (kc === "closed" && KCHK_CLOSE_XP) addXp(KCHK_CLOSE_XP); }
       } else if (mode !== "en-irr") updateMastery(mTarget, true);   // ua-en: прогрес введеному слову
       synPending = isSynonymHit(mTarget, currentWordIndex); // 🔁 → дограти очікуване (submitAnswer/handleInput)
       if (mTarget !== currentWordIndex) schedTouch(currentWordIndex);   // показану картку — не завтра
@@ -8088,7 +8088,7 @@ const SCHED_KNOWN_SHARE = 0.3;   // ⚠️ з 02.12.2026 НЕ використо
 const KCHK_KEY = "oxford_kchk_v1";
 const KCHK_IV = [300, 600];
 const KCHK_FIRST_CAP = 2500;   // kcMigrate: старі «Знаю» з ревізією далі за seen+2500 — підтягуємо в межі 0–2500
-const KCHK_CLOSE_XP = 5;
+const KCHK_CLOSE_XP = 0;   // 06.12.2026: 5 → 0 (власник: «закривання Знаю» — без нагороди; позначка 🔒 лишається)
 const KCHK_MODES = ["en-cloze", "en-def", "en-syn", "en-ant", "en-irr"];
 const KCHK_LABEL = { "en-cloze": "Cloze", "en-def": "Def", "en-syn": "Syn", "en-ant": "Ant", "en-irr": "Irr" };
 let schedThisGame = false;        // чи поточна гра йде планувальником (opts.sched)
@@ -8851,9 +8851,15 @@ function exprPointsByDate(log) {
 // фраза 15–16 с/оч · арена 18 с) — ставки вирівняні, тому їх НЕ чіпали, лише крок. Прогноз 8 пунктів (з 1 квестом):
 // 15.11 → 51 хв, 19.11 → 54, 16.11 → 56, 14.11 → 50 (було з кроком 27: 47–52 хв). Квести (Q.xPts) крок не зачіпає.
 // Того ж дня пробували 30 — користувач повернув 29 («хоча давай все ж 29»). НЕ міняти без запиту.
-const QUEST_PT_STEP = 29;
+// 06.12.2026 (таблиця «Баланс походу», власник): 29 → 33 разом із новими ставками очок нижче.
+const QUEST_PT_STEP = 33;
 // 01.11.2026 (за запитом): фраза 3 → 2, добитий на арені 2 → 1.
-const QUEST_PTS = { fight: 1, drill: 4, arena: 1, phrase: 2 };
+// 06.12.2026 (таблиця «Баланс походу», власник): перевірка «Знаю» (Cloze/Def/Syn/Ant/Irr) виграна — 2 (було 1, як бій);
+// промах на ній — 4 (як картка + 3 правильні: та сама картка); арена 1 → 2; фраза 2 → 3. Переходи слова у «Знаю»,
+// 🔒 закриття і фраза у «Знаю» очок НЕ дають (лише XP) — свідомо.
+const QUEST_PTS = { fight: 1, known: 2, miss: 4, drill: 4, arena: 2, phrase: 3 };
+// ✗ програний бій-переклад (06.12.2026, власник): +1 XP — час той самий, що й на перемогу
+const QUEST_LOSS_XP = 1;
 // 📝 англ. завдання монстра зі «Знаю» (Cloze/Def/Syn/Ant) важчі за переклад — перемога +2 XP замість +1;
 // Syn/Ant з кількома відповідями — +2 за КОЖНЕ вгадане (29.11.2026, за запитом). Бонуси слова — як були.
 const QUEST_EN_XP = 2;
@@ -8889,6 +8895,7 @@ function computeDayStatsXp(date, history, hdates, days, duo, lhDone, gpt, songSe
   // ⚠️ Сесія 63: 1 → 2 XP. Щоб перерахунок НЕ переписав історію, нові вивчення пишуться в ОКРЕМЕ
   // поле `questDrill2` (по QUEST_DRILL_XP), а старе `questDrill` лишилось по 1 XP. Не зливати поля!
   xp += (d.questDrill || 0) * QUEST_DRILL_XP_OLD + (d.questDrill2 || 0) * QUEST_DRILL_XP;
+  xp += (d.questLoss || 0) * QUEST_LOSS_XP;   // ✗ програний бій-переклад у поході (06.12.2026) — поле пишеться разом з addXp
   const idx = hdates.indexOf(date);
   if (idx >= 0) {
     const cur  = history[date];
@@ -15455,8 +15462,8 @@ function qPtsHtml() {
   const base = questPointNeed(Q.pts), have = Q.answers - base, carry = Q.pts ? 0 : Math.min(Q.carry || 0, have);
   const pct = n => (n / QUEST_PT_STEP * 100).toFixed(1) + "%";
   const all = Q.pts + Q.xPts;
-  const tip = "Пункти «Плани» за похід: 1 пункт за кожні " + QUEST_PT_STEP + " очок. Бій — " + QUEST_PTS.fight + ", картка + 3 правильні — " + QUEST_PTS.drill +
-    ", добитий на арені — " + QUEST_PTS.arena + ", фраза — " + QUEST_PTS.phrase + " (≈ пункт за 6–7 хв). " +
+  const tip = "Пункти «Плани» за похід: 1 пункт за кожні " + QUEST_PT_STEP + " очок. Бій — " + QUEST_PTS.fight + ", перевірка «Знаю» — " + QUEST_PTS.known + " (промах — " + QUEST_PTS.miss + "), картка + 3 правильні — " + QUEST_PTS.drill +
+    ", добитий на арені — " + QUEST_PTS.arena + ", фраза — " + QUEST_PTS.phrase + " (≈ пункт за 8 хв). " +
     "До наступного пункту: " + have + " з " + QUEST_PT_STEP + (Q.carry ? " (з них " + Q.carry + " перенесено з минулого походу)" : "") + "." +
     (Q.xPts ? " Разом " + all + ": монстри " + Q.pts + " + побічні квести " + Q.xPts + "." : "");
   return '<span class="q-pts" title="' + tip + '">🌡️ <b>' + all + '</b><span class="q-pts-lab">' + plural(all, "пункт", "пункти", "пунктів") + '</span>' +
@@ -15485,9 +15492,10 @@ function qBonusLabel(b) { return b === 3 ? "нове слово" : b === 5 ? "у
 // показує рядком «інше». Мітки стрічки — ключі мапи: змінюючи мітку, онови й QUEST_XP_CAT.
 // (02.12.2026, за запитом «я теж трачу час і підівчую») не вгадав англ. завдання — +QUEST_TRY_XP за спробу.
 // 03.12.2026 (за запитом): 1 → 4 — як і в звичайному бою, помилка коштує часу на картку (там «підівчив» +5); правильна — +2.
-const QUEST_TRY_XP = 3;   // 04.12.2026: 4 → 3 (за запитом — промах не має давати вдвічі більше за перемогу +2); історію не переписуємо
+const QUEST_TRY_XP = 5;   // 06.12.2026: 3 → 5 (таблиця балансу — як картка після поразки, бо це та сама картка)
+// раніше: 04.12.2026: 4 → 3 (за запитом — промах не має давати вдвічі більше за перемогу +2); історію не переписуємо
 const QUEST_XP_CAT = { "🔒 закрито": "kclose", "спроба": "try", "перемога": "win", "дописав": "win", "нове слово": "new", "у «Знаю»": "know", "нове → «Знаю»": "know",
-  "випало зі «Знаю»": "drop", "бонус слова": "bonus", "підівчив": "drill" };
+  "випало зі «Знаю»": "drop", "бонус слова": "bonus", "підівчив": "drill", "втік": "loss" };
 function qXpBy(cat, v) {
   if (!Q || !v) return;
   const o = Q.xpBy[cat] || (Q.xpBy[cat] = { v: 0, n: 0 });
@@ -15778,8 +15786,9 @@ function qEnTaskFor(idx, m) {
 function qKcFeed(kc) {
   if (kc === "part") return [["0", "½ зараховано — ще раз"]];   // ½ Syn/Ant: 1 вгадане — режим повернеться (kcPass)
   if (kc !== "closed") return [];
-  addXp(KCHK_CLOSE_XP); Q.kClosed = (Q.kClosed || 0) + 1;
-  return [["+" + KCHK_CLOSE_XP, "🔒 закрито"]];
+  if (KCHK_CLOSE_XP) addXp(KCHK_CLOSE_XP);
+  Q.kClosed = (Q.kClosed || 0) + 1;
+  return [[KCHK_CLOSE_XP ? "+" + KCHK_CLOSE_XP : "0", "🔒 закрито"]];
 }
 function qFight(noPhrase) {
   if (!Q || Q.stage !== "road") return;
@@ -15864,7 +15873,7 @@ function qMultiAnswer(val, auto) {
   qT("study");
   Q.rec = { w: wordKey(WORDS[c.idx]), dir: c.dir, ok, t: qNow() - Q.mAt, n: c.got.length, st: c.st };
   Q.mlog.push(Q.rec);
-  qCountAnswer(QUEST_PTS.fight);
+  qCountAnswer(ok ? QUEST_PTS.known : QUEST_PTS.miss);   // перевірка «Знаю»: виграна 2, промах 4 (одне на бій, не за кожне слово)
   bumpSeen();
   if (!Q.counted) { Q.counted = true; qDayAdd("quests"); }
   qSetInput(false);
@@ -16156,7 +16165,7 @@ function qFightAnswer(val, auto) {
   qT("road");
   Q.rec = { w: wordKey(WORDS[c.idx]), dir: c.dir, ok, t: qNow() - Q.mAt, st: c.st };   // ⏱ скільки думав над монстром
   Q.mlog.push(Q.rec);
-  qCountAnswer(QUEST_PTS.fight);
+  qCountAnswer(!c.task ? QUEST_PTS.fight : ok ? QUEST_PTS.known : QUEST_PTS.miss);   // переклад 1 · перевірка «Знаю» 2 · промах на ній 4
   bumpSeen();                                    // показ для планувальника — як у звичайній грі
   if (!Q.counted) { Q.counted = true; qDayAdd("quests"); }   // ⚔️ окремий режим — не «гра»
   qSetInput(false);
@@ -16185,11 +16194,12 @@ function qFightAnswer(val, auto) {
     qKillMon(900, winXp);
   } else {
     if (c.task) { qTaskMiss(val.trim()); return; }   // 📖📝 Def/Cloze — без штрафу (див. qTaskMiss)
+    addXp(QUEST_LOSS_XP); qDayAdd("questLoss");   // ⚠️ разом: поле дня — для перерахунку XP (computeDayStatsXp)
     updateMastery(c.idx, false);
-    const bonus = loadXp() - xpA;
+    const bonus = loadXp() - xpA - QUEST_LOSS_XP;
     // «втік» — ЗАВЖДИ (скарга: «від монстра з dustbin я втік, але там не показало» — бонус нового
     // слова витісняв мітку), бонус слова — поруч
-    qFeed(c.idx, [["0", "втік"]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "fight");
+    qFeed(c.idx, [[QUEST_LOSS_XP ? "+" + QUEST_LOSS_XP : "0", "втік"]].concat(bonus ? [[(bonus > 0 ? "+" : "") + bonus, qBonusLabel(bonus)]] : []), "fight");
     addDayWrong(c.idx);
     qDayAdd("wrong");
     Q.fled.push(c.idx);
@@ -16686,7 +16696,7 @@ function qSideTiles(r) {
 function qSplitHtml(left, right) { return left ? '<div class="qc-split">' + left + right + '</div>' : right; }
 function qXpHtml(by, total) {
   if (!by) return "";
-  const rows = [["win", "⚔️", "Перемоги"], ["new", "🆕", "Нові слова"], ["know", "⭐", "У «Знаю»"], ["kclose", "🔒", "Закрито слів (усі режими)"], ["try", "🎯", "Спроби (не вгадав завдання)"], ["drop", "📉", "Випали зі «Знаю»"],
+  const rows = [["win", "⚔️", "Перемоги"], ["new", "🆕", "Нові слова"], ["know", "⭐", "У «Знаю»"], ["kclose", "🔒", "Закрито слів (усі режими)"], ["try", "🎯", "Спроби (не вгадав завдання)"], ["loss", "🏃", "Програні бої"], ["drop", "📉", "Випали зі «Знаю»"],
     ["bonus", "✨", "Бонуси слів"], ["drill", "🔁", "Підівчив після картки"], ["arena", "🏟️", "Арена"],
     ["phr", "💬", "Фрази"], ["phrK", "💬", "Фрази у «Знаю»"], ["duo", "🦉", "Duolingo"], ["lh", "📚", "LingoHut"], ["gpt", "🤖", "Запити GPT"], ["side", "🗺️", "Бонус за квести"]];
   let sum = 0;
