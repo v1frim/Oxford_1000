@@ -3283,7 +3283,7 @@ const WORDS = [
   {en:"perfumery",ua:"парфумерія"},
   {en:"petrol station",ua:"заправна станція",enAlt:["gas station"],uaAlt:["заправка","АЗС"]},
   {en:"playground",ua:"дитячий майданчик"},
-  {en:"police officer",ua:"поліцейський",enAlt:["policeman"]},
+  {en:"police officer",ua:"поліцейський",uaAlt:["офіцер поліції","поліцейська","поліціянт"],enAlt:["policeman"]},
   {en:"police station",ua:"відділок поліції",uaAlt:["відділення поліції","поліцейський відділок","поліцейська дільниця","дільниця поліції"]},
   {en:"postcard",ua:"поштова листівка",uaAlt:["листівка"]},
   {en:"postmark",ua:"поштовий штемпель"},
