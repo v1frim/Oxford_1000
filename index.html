@@ -3124,7 +3124,8 @@
   body.menu-on :is(#train-modal .tm-sec, #train-modal #tm-solo-h, #hero-overlay .w-sec, #songs-overlay .song-section-label)::after {
     content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(216,180,122,.45), transparent); }
   /* підказка слова (переклад / IPA при наведенні) — у меню: у записі походу, у піснях */
-  body.menu-on #hw-tooltip { background: #161c1b; border: 1px solid #8a7a4e; border-radius: 0; color: var(--hb-gold); font-family: var(--hb-fb); font-size: 12.5px;
+  /* :not(:has(квест)) — похід іде поверх меню, body лишається menu-on; у бою підказка — стара (власник 06.12.2026) */
+  body.menu-on:not(:has(#quest-overlay:not(.hidden))) #hw-tooltip { background: #161c1b; border: 1px solid #8a7a4e; border-radius: 0; color: var(--hb-gold); font-family: var(--hb-fb); font-size: 12.5px;
     box-shadow: 0 6px 16px rgba(0,0,0,.6); }
 
   /* ═ 🎓 Набір слів ═ */
@@ -4782,6 +4783,17 @@ function withHint(en, ua, region, ignoreBareHint) {
   return h ? en + " (" + h + ")" : en;
 }
 
+// Скільки варіантів перекладу ПОКАЗУВАТИ (06.12.2026, власник; замість жорсткого «щонайбільше 3» сесії 54):
+// щонайменше 3 (якщо стільки є), далі — ще, поки весь рядок не довший за 40 символів. Лише показ:
+// прийнятними відповідями лишаються ВСІ варіанти (isCorrect читає ua/uaAlt напряму).
+function fitVariants(list, sep) {
+  const out = [];
+  for (const v of list) {
+    if (out.length >= 3 && out.concat(v).join(sep).length > 40) break;
+    out.push(v);
+  }
+  return out.join(sep) + (out.length < list.length ? " …" : "");
+}
 function getCorrectAnswer() {
   if (mode === "ua-en") {
     const shownUa = getUa(currentWord).map(uaBare);   // те саме правило, що в isCorrect
@@ -4852,10 +4864,9 @@ function getCorrectAnswer() {
       if (seenPerm.has(k)) return false;
       seenPerm.add(k); return true;
     });
-    // …і показуємо щонайбільше 3 варіанти: довгий рядок синонімів однаково не
-    // читається, а всі вони лишаються прийнятними відповідями (сесія 54).
-    const CAP = 3;
-    return uniq.length > CAP ? uniq.slice(0, CAP).join(" / ") + " …" : uniq.join(" / ");
+    // …і показуємо щонайменше 3, далі — у межах 40 символів (fitVariants): довгий рядок синонімів
+    // однаково не читається, а всі вони лишаються прийнятними відповідями (сесія 54 → 06.12.2026).
+    return fitVariants(uniq, " / ");
   } else if (mode === "en-irr") {
     const v = irrVerbOf(currentWordIndex);
     return v ? irrAnswer(v) : "";
@@ -7539,7 +7550,9 @@ document.body.appendChild(hwTip);
 document.addEventListener("mouseover", e => {
   const hw = e.target.closest(".hw");
   if (!hw || (!hw.dataset.trans && !hw.dataset.ipa)) { hwTip.style.display = "none"; return; }
-  const trans = hw.dataset.trans || "";
+  // переклад слова — «а, б, в, …»: та сама межа, що й у відповіді (fitVariants); переклад фрази/речення — як є
+  const trans0 = hw.dataset.trans || "";
+  const trans = hw.dataset.phrase || !trans0.includes(", ") ? trans0 : fitVariants(trans0.split(", "), ", ");
   const ipa = hw.dataset.ipa || "";
   if (ipa) {
     hwTip.innerHTML = (trans ? esc(trans) + '<br>' : '') + '<span class="tip-ipa">' + esc(ipa) + '</span>';
