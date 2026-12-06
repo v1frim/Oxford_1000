@@ -16604,7 +16604,9 @@ function qXpHtml(by, total) {
 function qFightTypesHtml(ml) {
   if (!ml || !ml.length) return "";
   const G = {};
-  ml.forEach(r => { const k = /^en-/.test(r.dir) ? r.dir : (r.st || "?"); const g = G[k] || (G[k] = { t: 0, n: 0 }); g.t += r.t || 0; g.n++; });
+  // ⚠️ en-ua — це ПЕРЕКЛАД (англ → укр), не англ. завдання: до 06.12.2026 /^en-/ кидав такі бої в ключ «en-ua», якого
+  // немає в ORDER, — і половина перекладів зникала з підрядків (6 боїв → у підрядках 4)
+  ml.forEach(r => { const k = /^en-/.test(r.dir) && r.dir !== "en-ua" ? r.dir : (r.st || "?"); const g = G[k] || (G[k] = { t: 0, n: 0 }); g.t += r.t || 0; g.n++; });
   const ORDER = [["new", "●", "нові"], ["learn", "↗", "«Вивчаю»"], ["known", "✓", "«Знаю» перекладом"], ["en-cloze", "📝", "«Знаю» · Cloze"],
     ["en-def", "📖", "«Знаю» · Def"], ["en-syn", "🔁", "«Знаю» · Syn"], ["en-ant", "↔", "«Знаю» · Ant"], ["en-irr", "🔤", "«Знаю» · Irr"], ["?", "·", "без типу (старі записи)"]];
   return ORDER.filter(([k]) => G[k]).map(([k, ic, name]) => '<div class="qt-row qt-sub"><span>' + ic + ' ' + name + ' · ' + G[k].n + '</span><b>' +
