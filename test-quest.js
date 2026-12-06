@@ -170,7 +170,7 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
       mons: (q.monsters || []).length, wrongRec: (q.monsters || []).find(r => !r.ok) || null, arena: (q.arena || []).length,
       arenaRec: (q.arena || [])[0] || null };
   });
-  t("фінал: таблиця часу — бої з кількістю, картка, 3 правильні, арена", /Бої · 2/.test(tim.card) && /Картка зі словом/.test(tim.card) && /3 правильні після картки · 1/.test(tim.card) && /Арена · 1/.test(tim.card), tim.card.slice(0, 200));
+  t("фінал: таблиця часу — бої з кількістю, завчення (картка + 3 правильні — одним рядком), арена", /Бої · 2/.test(tim.card) && /Завчення після поразки \(картка \+ 3 правильні\) · 1/.test(tim.card) && !/Картка зі словом/.test(tim.card) && /Арена · 1/.test(tim.card), tim.card.slice(0, 200));
   t("фінал: замість «Втік від» — слова, що перейшли у «Знаю»", !/Втік від/.test(tim.card), tim.card.slice(-160));
   t("недобрані очки збережено для наступного походу", await p.evaluate(() => localStorage.getItem("oxford_quest_carry_v1")) === "7");   // 7 очок, пункт — за 27
   t("журнал ігор: секунди по етапах і лічильники", tim.gTime && "fight" in tim.gTime && "arena" in tim.gTime && tim.gTime.total >= 0 && tim.gN && tim.gN.fights === 2 && tim.gN.drills === 1 && tim.gN.arena === 1, JSON.stringify([tim.gTime, tim.gN]));

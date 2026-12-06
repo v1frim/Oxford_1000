@@ -16708,8 +16708,10 @@ function qTimeHtml(ts, tmMs, mlog) {   // tmMs — мс по етапах для
   return '<div class="qc-time"><div class="qt-h">⏱ Час по етапах · разом <b>' + qFmtT(total) + '</b></div>' +
     row("⚔️", "Бої · " + n.fights, tm.fight, "сер. " + qFmtAvg(tm.fight || 0, n.fights) + " на бій") +
     qFightTypesHtml(mlog || (!tmMs && Q ? Q.mlog : null)) +
-    row("📖", "Картка зі словом після поразки (до «Готово»)", tm.study, "сер. " + qFmtAvg(tm.study || 0, n.drills) + " на слово") +
-    row("🔁", "3 правильні після картки · " + n.drills, tm.drill, "сер. " + qFmtAvg(tm.drill || 0, n.drills) + " на слово") +
+    // 06.12.2026 (власник: «якщо вони завжди йдуть разом — об'єднаймо»): картка + 3 правильні = один етап. Окремі ключі
+    // study / drill у журналі лишились (Q_TIME_KEYS) — зливаємо лише в показі, старі походи теж покажуться разом
+    row("📖", "Завчення після поразки (картка + 3 правильні) · " + n.drills, (tm.study || 0) + (tm.drill || 0),
+      "сер. " + qFmtAvg((tm.study || 0) + (tm.drill || 0), n.drills) + " на слово") +
     row("🏟️", "Арена · " + n.arena, tm.arena, "сер. " + qFmtAvg(tm.arena || 0, n.arena) + " на монстра") +
     (tm.phrase ? row("💬", "Фрази" + (n.phr ? " · " + n.phr : ""), tm.phrase, n.phr ? "сер. " + qFmtAvg(tm.phrase, n.phr) + " на фразу" : "") : "") +
     row("🛣️", "Дорога, удари, втечі", tm.road, "") +
