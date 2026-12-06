@@ -2428,6 +2428,9 @@
   body.menu-on #start-sub { display: block; margin: 0; padding: 8px 10px; opacity: 1; white-space: normal; overflow: hidden; }
   .ss-set { display: block; font-size: 24px; font-weight: 800; line-height: 1.1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ss-sep { display: none; }
+  .ss-st { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: 10px; margin-top: 6px; font-size: 12px; line-height: 1.45; }
+  .ss-st i { font-style: normal; font-weight: 600; } .ss-st b { text-align: right; font-weight: 800; }
+  .ss-st .n { color: #e07a1f; } .ss-st .l { color: #3f6fc4; } .ss-st .k { color: #2f8a3a; }
   .ss-n { display: block; margin-top: 4px; font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,0.65); }
   body.menu-on #qt-box { margin-bottom: 10px; }
 
@@ -2874,6 +2877,7 @@
   body.menu-on .mb-h i { font: 500 11px var(--hb-fb); letter-spacing: 0; color: #bfb29a; }
   body.menu-on #start-sub { padding: 10px 10px 6px; color: var(--hb-ink); }
   body.menu-on .ss-set { font: 700 30px/1 var(--hb-fh); letter-spacing: .02em; color: var(--hb-ink); }
+  body.menu-on .ss-st { font-family: var(--hb-fb); color: var(--hb-ink); }
   body.menu-on .ss-n { margin-top: 5px; font: 500 12.5px var(--hb-fb); color: var(--hb-ink2); }
   body.menu-on #start-sub :is(.cefr-solo, .ss-solo) { color: #1f6b2c; }
   /* ⚙ регулятори — шапка зі смугою, картки-пергамент */
@@ -3595,7 +3599,7 @@
 
   <!-- START SCREEN — у меню це центральна колонка «Вибір режиму» -->
   <div id="start-screen">
-    <div class="m-head"><h2>⚔️ Вибір режиму</h2><small>лише старт і налаштування</small></div>
+    <div class="m-head"><h2>⚔️ Вибір режиму</h2></div>
     <!-- 28.11.2026 (варіант А): головна дія — ⚔️ Похід (Enter), поруч 🎓 Набір (лише рівні, БЕЗ напрямку).
          Напрямок — тільки для Гри 60 сек (у «Усі режими»), Похід — завжди «по черзі». -->
     <div id="start-row">
@@ -3606,7 +3610,7 @@
     </div>
     <!-- ⚙ Регулятори походу (spec v2) — inline (крок 2; до цього модалка #qt-modal): 6 карток 3×2 + прогноз точності -->
     <section id="qt-box" aria-label="Регулятори походу">
-      <div class="qt-head"><h2>⚙ Регулятори походу</h2><span class="qt-sub" title="діють із наступного походу · зберігаються одразу">діють із наступного походу<span class="qt-sub-x"> · зберігаються одразу</span></span><button id="qt-reset" type="button" title="Повернути всі шість до стандартних">↺ стандартні</button></div>
+      <div class="qt-head"><h2>⚙ Регулятори походу</h2><button id="qt-reset" type="button" title="Повернути всі шість до стандартних">↺ стандартні</button></div>
       <div class="qt-grid" id="qt-grid"></div>
       <div class="qt-pred" id="qt-pred" aria-live="polite"></div>
     </section>
@@ -10095,7 +10099,14 @@ document.querySelectorAll(".tm-set").forEach(b => {
 // підпис під головною кнопкою меню: чим гратимеш, якщо просто тиснути Enter
 function renderStartSub() {
   const el = document.getElementById("start-sub");
-  if (el) el.innerHTML = '<b class="ss-set">' + trainSetHtml() + '</b><span class="ss-sep"> · </span><small class="ss-n">' + plWords(trainCount()) + '</small>';
+  if (el) {
+    // 06.12.2026 (за запитом): під кількістю — скільки з набору ще нові / «Вивчаю» / «Знаю» (той самий mastery, що й гра)
+    const pool = trainPool() || WORDS.map((_, i) => i), m = loadMastery(), cnt = { n: 0, l: 0, k: 0 };
+    pool.forEach(i => { const r = m[wordKey(WORDS[i])]; if (r === undefined || r === null) cnt.n++; else if (mStreak(r) >= 3) cnt.k++; else cnt.l++; });
+    const f = x => x.toLocaleString("uk-UA");
+    el.innerHTML = '<b class="ss-set">' + trainSetHtml() + '</b><span class="ss-sep"> · </span><small class="ss-n">' + plWords(trainCount()) + '</small>' +
+      '<span class="ss-st"><i class="n">● нові</i><b>' + f(cnt.n) + '</b><i class="l">↗ «Вивчаю»</i><b>' + f(cnt.l) + '</b><i class="k">✓ «Знаю»</i><b>' + f(cnt.k) + '</b></span>';
+  }
   qtRefreshSoon();   // набір змінився → «Екстра» й прогноз точності рахуються від нього (відкладено, важке)
   // напрямок Гри 60 сек — кнопки в «🎯 Інші режими» (28.11.2026); «.next» — яким піде наступна гра «по черзі»
   document.querySelectorAll("#game-dirs .gdir").forEach(b => {

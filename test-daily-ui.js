@@ -153,13 +153,13 @@ function seedProfile() {
       cards: [...document.querySelectorAll("#qt-grid .qt-c")].map(c => c.dataset.k + "=" + c.querySelector(".qt-c-v").textContent),
       per: [...document.querySelectorAll("#qt-grid .qt-c-f")].map(x => x.querySelector("span").textContent + "|" + x.querySelector("b").textContent),
       dfl: [...document.querySelectorAll("#qt-grid .qt-c-r span:nth-child(2)")].map(x => x.textContent),
-      pred: document.getElementById("qt-pred").innerText.replace(/\s+/g, " "), sub: document.querySelector("#qt-box .qt-sub").textContent,
+      pred: document.getElementById("qt-pred").innerText.replace(/\s+/g, " "), sub: !!document.querySelector("#qt-box .qt-sub"),
       chg: box.classList.contains("chg") }; });
   t("регулятори видно одразу в меню (без кліку), у вікні; модалки / смужки нема", mo.vis && mo.inView && mo.gone, J([mo.vis, mo.inView, mo.gone]));
   t("6 регуляторів зі стандартними значеннями", J(mo.cards) === J(["newN=4 на 30", "kMax=до 8", "extraMul=×1", "phrase=15 %", "duo=3 %", "lh=1,8 %"]), J(mo.cards));
   t("«за похід ≈ N …» на кожному регуляторі (з відмінком)", mo.per.length === 6 && mo.per.every(x => /^(за похід\|(≈ \d+ [а-яіїєґ]+|0)|раз на\|≈ \d+ поход(и|ів))$/.test(x)), J(mo.per));
   t("▲ типово на кожному повзунку", J(mo.dfl) === J(["▲ типово 4 на 30", "▲ типово до 8", "▲ типово ×1", "▲ типово 15 %", "▲ типово 3 %", "▲ типово 1,8 %"]), J(mo.dfl));
-  t("підпис «діють із наступного походу · зберігаються одразу»; без змін «стандартні» приглушено", mo.sub === "діють із наступного походу · зберігаються одразу" && !mo.chg, J([mo.sub, mo.chg]));
+  t("підпису «діють із наступного походу» нема (06.12.2026); без змін «стандартні» приглушено", !mo.sub && !mo.chg, J([mo.sub, mo.chg]));
   t("прогноз: «≈ X % (±Y)», «за останні 20 походів · N боїв», зверху «за похід ≈ N зустрічей», нові (з екстра) / «Вивчаю» / «Знаю» / фрази",
     /Прогноз точності ≈ \d+ %\(±\d+\)/i.test(mo.pred) && /за останні 20 походів · \d+ боїв/.test(mo.pred) && /нові \d+ %/.test(mo.pred) && /«Вивчаю» \d+ %/.test(mo.pred) && /«Знаю» \d+ %/.test(mo.pred)
     && !/екстра/.test(mo.pred) && /за похід точність частка ≈ \d+ нові \d+ % \d+ %/.test(mo.pred) && /фрази \d+ % ≈ [\d,]+/.test(mo.pred), mo.pred);
