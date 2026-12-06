@@ -538,6 +538,23 @@
   #tm-levels, #tm-solo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 9px 0 0; }
   #tm-levels button[data-lv="none"], #tm-solo button[data-solo="none"] { grid-column: span 2; }
   #tm-levels.hidden { display: none; }
+  /* 06.12.2026 (за запитом): кожен рівень — окремий рядок-таблиця: рівень · нові · «Вивчаю» · «Знаю» · усього · % у «Знаю».
+     Клік по рядку — як раніше по чипсу: обрати / зняти рівень */
+  #tm-levels.lv-tab { grid-template-columns: 1fr; gap: 3px; }
+  #tm-levels.lv-tab button[data-lv="none"] { grid-column: auto; }
+  #tm-levels .lv-hd, #tm-levels button.lvr { display: grid; grid-template-columns: 74px repeat(4, minmax(0, 1fr)) 64px; align-items: center; column-gap: 6px; }
+  #tm-levels .lv-hd { white-space: nowrap; padding: 0 8px; font-size: 10.5px; font-weight: 600; color: rgba(255,255,255,0.5); text-align: right; }
+  #tm-levels .lv-hd span:first-child, #tm-levels button.lvr .lvh { text-align: left; }
+  #tm-levels button.lvr { padding: 5px 8px; text-align: right; }
+  #tm-levels button.lvr span { min-width: 0; }
+  #tm-levels button.lvr :is(.c-n, .c-l, .c-k, .lvn, .lvp), body.menu-on #train-modal #tm-levels button.lvr :is(.lvn, .lvp) { margin: 0; opacity: 1; font: 600 12px/1.2 var(--hb-fb, inherit); letter-spacing: 0; }
+  #tm-levels .lv-hd .c-n, #tm-levels button.lvr .c-n { color: #ffa94d; }
+  #tm-levels .lv-hd .c-l, #tm-levels button.lvr .c-l { color: #87b4ff; }
+  #tm-levels .lv-hd .c-k, #tm-levels button.lvr .c-k, #tm-levels button.lvr .lvp, body.menu-on #train-modal #tm-levels button.lvr .lvp { color: #7be07b; }
+  #tm-levels button.lvr .lvp { font-weight: 800; }
+  #tm-levels button.lvr .lvn, body.menu-on #train-modal #tm-levels button.lvr .lvn { color: inherit; }
+  #tm-levels button.lvr.on .c-n { color: #8a4300; } #tm-levels button.lvr.on .c-l { color: #1d4a99; }
+  #tm-levels button.lvr.on :is(.c-k, .lvp), body.menu-on #train-modal #tm-levels button.lvr.on .lvp { color: #1d5a1f; }
   #tm-levels button, #tm-solo button {
     background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09);
     color: #eee7fb; border-radius: 999px; padding: 5px 6px; font-size: 11.5px;
@@ -9945,14 +9962,15 @@ function cefrMixedIndices() {
 // {рівень: {known, total}} — для відсотка вивченого на чипсах
 function cefrKnownStats() {
   const m = loadMastery(), st = {}, seen = new Set();
-  CEFR_LEVELS.forEach(L => (st[L] = { known: 0, total: 0 }));
+  CEFR_LEVELS.forEach(L => (st[L] = { known: 0, learn: 0, total: 0 }));
   for (let i = 0; i < WORDS.length; i++) {
     const k = wordKey(WORDS[i]);
     if (seen.has(k)) continue;            // пара з однаковим en — одне слово (див. uniqueCount)
     seen.add(k);
     const s = st[cefrLevelOf(WORDS[i])];
     s.total++;
-    if (mStreak(m[k]) >= 3) s.known++;
+    const sk = mStreak(m[k]);
+    if (sk >= 3) s.known++; else if (sk !== undefined && sk !== null) s.learn++;   // «Вивчаю» — є запис, streak < 3 (як renderMasteryStats)
   }
   return st;
 }
@@ -10072,12 +10090,16 @@ document.querySelectorAll(".tm-set").forEach(b => {
   if (showLv) {
     // % на чипсі — скільки рівня вже в «Знаю» (переїхало з 📖-ряду)
     const kst = cefrKnownStats();
-    lv.innerHTML = CEFR_LEVELS.map(L => {
-      const k = kst[L], pc = k.total ? Math.round(k.known / k.total * 100) : 0;
-      return '<button data-lv="' + L + '" class="' + (cefrSel.has(L) ? "on" : "") + '" title="' +
-        cefrLvName(L) + ': ' + k.known + ' з ' + k.total + ' у «Знаю»">' +
-        cefrLvName(L) + '<span class="lvp">' + pc + '%</span><span class="lvn">' + counts[L] + "</span></button>";
-    }).join("");
+    // 06.12.2026 (за запитом): кожен рівень — окремий рядок: нові / «Вивчаю» / «Знаю» / усього (унікальні слова) і % у «Знаю»
+    const f = x => x.toLocaleString("uk-UA");
+    lv.classList.add("lv-tab");
+    lv.innerHTML = '<div class="lv-hd"><span>рівень</span><span class="c-n">● нові</span><span class="c-l">↗ вивчаю</span><span class="c-k">✓ знаю</span><span>усього</span><span class="c-k">% знаю</span></div>' +
+      CEFR_LEVELS.map(L => {
+        const k = kst[L], nw = k.total - k.known - k.learn, pc = k.total ? Math.round(k.known / k.total * 100) : 0;
+        return '<button data-lv="' + L + '" class="lvr' + (cefrSel.has(L) ? " on" : "") + '" title="' + cefrLvName(L) + ': ' + k.known + ' з ' + k.total + ' у «Знаю»">' +
+          '<span class="lvh">' + cefrLvName(L) + '</span><span class="c-n">' + f(nw) + '</span><span class="c-l">' + f(k.learn) + '</span><span class="c-k">' + f(k.known) + '</span>' +
+          '<span class="lvn">' + f(counts[L]) + '</span><span class="lvp">' + pc + '%</span></button>';
+      }).join("");
     // Другий ряд: ті самі рівні, але тільки слова поза «Знаю». Число на чипсі —
     // скільки слів залишилось грати, відсоток — скільки рівня вже в «Знаю».
     const st = kst;
@@ -10092,7 +10114,9 @@ document.querySelectorAll(".tm-set").forEach(b => {
     }).join("");
   }
   const go = document.getElementById("tm-go");
-  go.innerHTML = "✓ Готово<small>" + trainSetHtml() + " · " + plWords(trainCount()) + "</small>";
+  // по унікальних словах — як картка набору вище й «Набір» у меню (омоніми з одним прогресом — одне слово)
+  const _tp = trainPool();
+  go.innerHTML = "✓ Готово<small>" + trainSetHtml() + " · " + plWords(_tp ? uniqueCount(_tp) : uniqueWordKeys().length) + "</small>";
   go.disabled = !trainCount();
   renderStartSub();
 }
