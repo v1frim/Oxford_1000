@@ -441,7 +441,7 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
     const r3 = { stays: Q.phase === "side", dxp: loadXp() - x2 };
     return { r1, r2, r3 };
   });
-  t("🗺️ Duolingo-квест: +1 заняття (пункт), +25 +10 XP, бонус у журналі дня", sd.r1.away === "side" && sd.r1.dxp === 35 && sd.r1.duo === 1 && sd.r1.side === 1 && sd.r1.phase === "walk", JSON.stringify(sd.r1));
+  t("🗺️ Duolingo-квест: +1 заняття (пункт), +20 +10 XP, бонус у журналі дня", sd.r1.away === "side" && sd.r1.dxp === 30 && sd.r1.duo === 1 && sd.r1.side === 1 && sd.r1.phase === "walk", JSON.stringify(sd.r1));
   t("🗺️ LingoHut-квест: галочка на уроці №N сьогодні, XP уроку +10", sd.r2.done && sd.r2.dxp === 25 + 10 && sd.r2.side === 2, JSON.stringify(sd.r2));
   t("🗺️ LingoHut: уже позначений урок не зараховується вдруге", sd.r3.stays && sd.r3.dxp === 0, JSON.stringify(sd.r3));
   const fx = await p.evaluate(() => { const d = todayKey();

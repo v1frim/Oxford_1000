@@ -2243,9 +2243,9 @@
   .qt-pred-cats li span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 2px; background: var(--c); }
   .qt-pred-cats b { color: var(--c); font-weight: 800; text-align: right; white-space: nowrap; }
   .qt-pred-cats i { font-style: normal; color: rgba(255,255,255,0.45); text-align: right; white-space: nowrap; }
-  .qt-pred-cats .n { --c: #ffa94d; } .qt-pred-cats .l { --c: #87b4ff; } .qt-pred-cats .k { --c: #7be07b; } .qt-pred-cats .x { --c: #e9c46a; }
+  .qt-pred-cats .n { --c: #ffa94d; } .qt-pred-cats .l { --c: #87b4ff; } .qt-pred-cats .k { --c: #7be07b; } .qt-pred-cats .x { --c: #e9c46a; } .qt-pred-cats .p { --c: #c89bff; }
   .qt-pbar { display: flex; gap: 2px; height: 14px; margin-top: 7px; }
-  .qt-pbar i { display: block; min-width: 0; overflow: hidden; border-radius: 2px; font-size: 10px; font-weight: 700; font-style: normal; line-height: 14px; text-align: center; color: #111; transition: flex .2s; }
+  .qt-pbar i { display: block; min-width: 22px; overflow: hidden; border-radius: 2px; font-size: 10px; font-weight: 700; font-style: normal; line-height: 14px; text-align: center; color: #111; transition: flex .2s; }
   .qt-pb-n { background: #ffa94d; } .qt-pb-l { background: #87b4ff; } .qt-pb-k { background: #7be07b; } .qt-pb-x { background: #e9c46a; }
   .qt-pb-p { background: repeating-linear-gradient(-45deg, #c89bff 0 4px, #a37cd6 4px 8px); color: #1d0b33 !important; }
   .qt-pred-p { margin-top: 6px; font-size: 11px; line-height: 1.35; color: rgba(255,255,255,0.5); }
@@ -8401,7 +8401,7 @@ function questWindow(n = 20) {
   let log = [];
   try { log = JSON.parse(localStorage.getItem("oxford_quest_log_v1") || "[]"); } catch (e) { console.warn("журнал походів:", e); log = []; }
   if (!Array.isArray(log)) log = [];
-  const w = { n: 0, won: 0, bad: 0, enc: 0, fights: [] };
+  const w = { n: 0, won: 0, bad: 0, enc: 0, phr: 0, fights: [] };
   for (let i = log.length - 1; i >= 0 && w.n < n; i--) {
     const rec = log[i], ms = rec && rec.monsters;
     if (!Array.isArray(ms)) continue;
@@ -8409,7 +8409,7 @@ function questWindow(n = 20) {
     const okN = ms.filter(r => r && r.ok).length;
     w.won += typeof rec.won === "number" ? rec.won : okN;
     w.bad += typeof rec.fled === "number" ? rec.fled : ms.length - okN;
-    w.enc += ms.length + (rec.phr || 0);
+    w.enc += ms.length + (rec.phr || 0); w.phr += rec.phr || 0;
     for (let j = ms.length - 1; j >= 0; j--) if (ms[j] && !ms[j].syn) w.fights.push(ms[j]);
   }
   const ans = w.won + w.bad;
@@ -8417,6 +8417,7 @@ function questWindow(n = 20) {
   w.wpq = w.n ? ans / w.n : null;          // 📊 слів (відповідей) на 1 похід
   w.acc = ans ? w.won / ans : null;        // 🎯 точність: правильні / усі відповіді
   w.M = w.n ? w.enc / w.n : null;          // середнє зустрічей (монстри + фрази)
+  w.P = w.n ? w.phr / w.n : null;          // з них фраз (06.12.2026: «чому 18,8 у режимі, а 22 у прогнозі»)
   return w;
 }
 // підпис вікна: «за останні 20 походів» (short — «за 20 походів»); поки походів менше — скільки є
@@ -8479,7 +8480,7 @@ function questAccForecast(tune, bal) {
   let lhLeft = true;
   try { lhLeft = lhNextLesson() !== null; } catch (e) { lhLeft = true; }
   const per = M == null ? null : {
-    M, phrases: r1(tune.phrase * M), words: r1((1 - tune.phrase) * M),
+    M, P: win.P == null ? 0 : win.P, phrases: r1(tune.phrase * M), words: r1((1 - tune.phrase) * M),
     fresh: r1((sp.N + eps) * (1 - tune.phrase) * M),
     // побічні — до сотих: при 0,1 % LingoHut дає 0,04 за похід, і r1 показав би «0» замість «раз на ≈ 25 походів»
     duo: r2(tune.duo * Math.max(0, M - 10)), lh: lhLeft ? r2(tune.lh * Math.max(0, M - 15)) : 0
@@ -11911,7 +11912,7 @@ document.getElementById("lh-btn").addEventListener("click", () => {
 
 // ── DUOLINGO SESSION TRACKER ─────────────────────────────────────────────────
 const DUO_KEY = "oxford_duolingo_v1";
-const DUO_XP = 25;   // сесія 32: 25→30; сесія 41: 30→25 (легше за гру при тому ж часі; formula_v15)
+const DUO_XP = 20;   // сесія 32: 25→30; сесія 41: 30→25 (formula_v15); 06.12.2026: 25→20 — лише на майбутнє, історію не перераховували
 const SONGSESS_XP = 75;        // 🎧 заняття піснями: сесія 39 БЕЗ XP→20; сесія 41: 20→30 (formula_v15); сесія 64: 30→75 (v18)
 const MOVIE_XP = 75;           // 🎬 сеанс кіно: сесія 39 БЕЗ XP→40; сесія 41: 40→60 (formula_v15); сесія 64: 60→75 (v18)
 const MISTAKE_REVIEW_XP = 30;  // 📒 XP за 1 ПУНКТ «Плани» = за закриття 15-ки слів (сесія 39; 15→30 у сесії 41).
@@ -12676,14 +12677,14 @@ function dtStatRowHtml() {
 // рахується ВІДКЛАДЕНО (qtRefreshSoon: старт, повернення в меню, зміна набору), під час руху повзунків перераховується
 // лише формула прогнозу (QT.forecast(tune, кеш)).
 const QT_UI = [
-  { k: "phrase",   ic: "💬", name: "Фрази",      col: "#f78fb3", pct: true, max: 30, step: 1,   d: "шанс замість монстра", tip: "шанс фрази замість монстра",
-    un: ["фраза", "фрази", "фраз", "фрази"] },
   { k: "newN",     ic: "●",  name: "Нові слова", col: "#ffa94d", max: 8,  step: 1,   d: "нових у черзі на кожні 30", tip: "нових слів у черзі на кожні 30",
     un: ["нове", "нові", "нових", "нового"] },
   { k: "kMax",     ic: "✓",  name: "«Знаю»",     col: "#7be07b", max: 12, step: 1,   d: "",
     un: ["перевірка", "перевірки", "перевірок", "перевірки"] },
   { k: "extraMul", ic: "⭐", name: "Екстра",     col: "#ffd166", max: 3,  step: 0.5, d: "слова з інших рівнів", tip: "як часто трапляються слова з рівнів, яких немає в наборі (діє з набором «Рівні CEFR»)",
     un: ["слово", "слова", "слів", "слова"] },
+  { k: "phrase",   ic: "💬", name: "Фрази",      col: "#f78fb3", pct: true, max: 30, step: 1,   d: "шанс замість монстра", tip: "шанс фрази замість монстра",
+    un: ["фраза", "фрази", "фраз", "фрази"] },
   { k: "duo",      ic: "🦉", name: "Duolingo",   col: "#7fdd40", pct: true, max: 10, step: 0.5, d: "з'являється з 10-го монстра", tip: "шанс побічного квесту на привалі — не раніше 10-го монстра походу",
     un: ["урок", "уроки", "уроків", "уроку"] },
   { k: "lh",       ic: "📚", name: "LingoHut",   col: "#87b4ff", pct: true, max: 10, step: 0.1, d: "з'являється з 15-го монстра", tip: "шанс побічного квесту на привалі — не раніше 15-го монстра походу · 🦉 + 📚 разом ≤ 20 %",
@@ -12693,6 +12694,8 @@ const qtBox = document.getElementById("qt-box");
 let _qtBal = null, _qtRaf = 0;
 var _qtRefreshT = 0;   // var — щоб qtRefreshSoon() можна було кликати з будь-якого місця без TDZ
 function qtNum(x) { return String(Math.round(x * 10) / 10).replace(".", ","); }
+// число в сегменті смуги складу: від 1 — ціле, менше — до десятих (0,5); сегмент має min-width, тож число видно завжди
+function qtPbNum(x) { return x >= 1 ? String(Math.round(x)) : qtNum(x); }
 function qtFmt(u, v) {
   if (u.pct) return qtNum(v * 100) + " %";
   if (u.k === "newN") return v + " на 30";
@@ -12778,15 +12781,14 @@ function qtRenderForecast() {
     ft.querySelector("b").textContent = pv[1];
   }
   const L = W != null ? sh.L * W : null;
-  const row = (cls, name, acc, n, first) => ['<li class="', cls, '"><span>', name, '</span><b>', acc, ' %</b><i>',
+  const row = (cls, name, acc, n, first) => ['<li class="', cls, '"><span>', name, '</span><b>', acc == null ? '—' : acc + ' %', '</b><i>',
     n == null ? "" : '≈ ' + qtNum(n) + (first ? ' за похід' : ''), '</i></li>'].join("");
   // смуга складу походу: нові / «Вивчаю» / «Знаю» / екстра + фрази (штрихування; у точність не входять)
   const segs = [["n", sh.N, q.newN], ["l", sh.L, L], ["k", sh.K, q.kMax], ["x", sh.X, q.extraMul]]
     .filter(x => x[1] > 0)
     .map(x => '<i class="qt-pb-' + x[0] + '" style="flex:' + Math.round((W != null ? x[2] : x[1]) * 1000) + '">' +
-      (W != null && x[2] >= 3 ? Math.round(x[2]) : "") + '</i>');
-  if (per && per.phrases > 0) segs.push('<i class="qt-pb-p" style="flex:' + Math.round(per.phrases * 1000) + '">' +
-    (per.phrases >= 3 ? "≈" + Math.round(per.phrases) : "") + '</i>');
+      (W != null ? qtPbNum(x[2]) : "") + '</i>');
+  if (per && per.phrases > 0) segs.push('<i class="qt-pb-p" style="flex:' + Math.round(per.phrases * 1000) + '">' + qtPbNum(per.phrases) + '</i>');
   // вікно — останні 20 походів (questWindow), а не 300 боїв: «за останні 20 походів · N боїв»
   const fN = f.total + " " + plural(f.total, "бій", "бої", "боїв");
   const note = f.low ? "мало даних · " + fN : qWinLabel(f.quests) + " · " + fN;
@@ -12797,11 +12799,12 @@ function qtRenderForecast() {
     '<div class="qt-pred-r"><ul class="qt-pred-cats">',
     row("n", "нові", f.acc.N, q.newN, true), row("l", "«Вивчаю»", f.acc.L, L), row("k", "«Знаю»", f.acc.K, q.kMax),
     sh.X > 0 ? row("x", "екстра (як нові)", f.acc.N, q.extraMul) : "",
+    per && per.phrases > 0 ? row("p", "фрази (не в точності)", null, per.phrases) : "",
     '</ul>',
     '<div class="qt-pbar">', segs.join(""), '</div>',
     // 2 рядки, не більше: довша примітка дає гортання сторінки на 1920×912 (test-layout); пояснення різниці зі статистикою — у підказці
     '<p class="qt-pred-p" title="Те саме вікно, що «📊 Слів на 1 похід» у «Поході героя», але тут рахуються всі зустрічі — і монстри, і 💬 фрази.">',
-    per ? '<b>≈ за похід</b> — середнє ' + qWinLabel(f.quests, true) + ': <b>≈ ' + Math.round(per.M) + ' ' + plural(Math.round(per.M), 'зустріч', 'зустрічі', 'зустрічей') + '</b> (монстри + фрази; фрази в точність не входять).'
+    per ? '<b>≈ за похід</b> — середнє ' + qWinLabel(f.quests, true) + ': <b>≈ ' + Math.round(per.M) + ' ' + plural(Math.round(per.M), 'зустріч', 'зустрічі', 'зустрічей') + '</b> (' + Math.round(per.M - per.P) + ' монстрів + ' + Math.round(per.P) + ' ' + plural(Math.round(per.P), 'фраза', 'фрази', 'фраз') + ').'
         : '<b>≈ за похід</b> з\'явиться після першого походу.',
     f.pooled && !f.low ? ' Нові й «Вивчаю» поки рахуються спільно — мало підписаних боїв.' : '',
     '</p></div>'

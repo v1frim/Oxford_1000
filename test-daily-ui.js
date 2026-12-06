@@ -156,9 +156,9 @@ function seedProfile() {
       pred: document.getElementById("qt-pred").innerText.replace(/\s+/g, " "), sub: document.querySelector("#qt-box .qt-sub").textContent,
       chg: box.classList.contains("chg") }; });
   t("регулятори видно одразу в меню (без кліку), у вікні; модалки / смужки нема", mo.vis && mo.inView && mo.gone, J([mo.vis, mo.inView, mo.gone]));
-  t("6 регуляторів зі стандартними значеннями", J(mo.cards) === J(["phrase=15 %", "newN=4 на 30", "kMax=до 8", "extraMul=×1", "duo=3 %", "lh=1,8 %"]), J(mo.cards));
+  t("6 регуляторів зі стандартними значеннями", J(mo.cards) === J(["newN=4 на 30", "kMax=до 8", "extraMul=×1", "phrase=15 %", "duo=3 %", "lh=1,8 %"]), J(mo.cards));
   t("«за похід ≈ N …» на кожному регуляторі (з відмінком)", mo.per.length === 6 && mo.per.every(x => /^(за похід\|(≈ \d+ [а-яіїєґ]+|0)|раз на\|≈ \d+ поход(и|ів))$/.test(x)), J(mo.per));
-  t("▲ типово на кожному повзунку", J(mo.dfl) === J(["▲ типово 15 %", "▲ типово 4 на 30", "▲ типово до 8", "▲ типово ×1", "▲ типово 3 %", "▲ типово 1,8 %"]), J(mo.dfl));
+  t("▲ типово на кожному повзунку", J(mo.dfl) === J(["▲ типово 4 на 30", "▲ типово до 8", "▲ типово ×1", "▲ типово 15 %", "▲ типово 3 %", "▲ типово 1,8 %"]), J(mo.dfl));
   t("підпис «діють із наступного походу · зберігаються одразу»; без змін «стандартні» приглушено", mo.sub === "діють із наступного походу · зберігаються одразу" && !mo.chg, J([mo.sub, mo.chg]));
   t("прогноз: «≈ X % (±Y)», «за останні 20 походів · N боїв», нові / «Вивчаю» / «Знаю» / екстра, примітка про середнє за 20 походів",
     /Прогноз точності ≈ \d+ %\(±\d+\)/i.test(mo.pred) && /за останні 20 походів · \d+ боїв/.test(mo.pred) && /нові \d+ %/.test(mo.pred) && /«Вивчаю» \d+ %/.test(mo.pred) && /«Знаю» \d+ %/.test(mo.pred)
@@ -175,8 +175,8 @@ function seedProfile() {
   const pc8 = await pct();
   t("+ фрази → 16 %, повзунок нових → 8, − LingoHut → 1,7 % (QT і сховище)", ch.q.phrase === 0.16 && ch.q.newN === 8 && ch.q.lh === 0.017 && ch.raw && ch.raw.newN === 8,
     J(ch.q));
-  t("значення в картках оновились", ch.v[0] === "16 %" && ch.v[1] === "8 на 30" && ch.v[5] === "1,7 %", J(ch.v));
-  t("змінені картки позначені, «↺ стандартні» активна", J(ch.chg) === '["phrase","newN","lh"]' && ch.box, J([ch.chg, ch.box]));
+  t("значення в картках оновились", ch.v[3] === "16 %" && ch.v[0] === "8 на 30" && ch.v[5] === "1,7 %", J(ch.v));
+  t("змінені картки позначені, «↺ стандартні» активна", J(ch.chg) === '["newN","phrase","lh"]' && ch.box, J([ch.chg, ch.box]));
   t("клік мишею по −/+ не лишає фокусу на кнопці (Enter далі = похід)", ch.focus !== "BUTTON", ch.focus);
   t("більше нових → прогноз точності нижчий", pc8 < pc4, pc4 + " → " + pc8);
 
@@ -202,12 +202,12 @@ function seedProfile() {
   await p.reload(); await p.waitForTimeout(1000);
   const per = await p.evaluate(() => ({ q: QT.get(), chg: [...document.querySelectorAll("#qt-grid .qt-c.chg")].map(c => c.dataset.k),
     v: [...document.querySelectorAll("#qt-grid .qt-c-v")].map(x => x.textContent) }));
-  t("після перезавантаження налаштування на місці (і в картках)", per.q.phrase === 0.16 && per.q.newN === 8 && per.q.lh === 0.017 && J(per.chg) === '["phrase","newN","lh"]' && per.v[1] === "8 на 30", J(per));
+  t("після перезавантаження налаштування на місці (і в картках)", per.q.phrase === 0.16 && per.q.newN === 8 && per.q.lh === 0.017 && J(per.chg) === '["newN","phrase","lh"]' && per.v[0] === "8 на 30", J(per));
   await p.click("#qt-reset"); await p.waitForTimeout(250);
   const rs = await p.evaluate(() => ({ q: QT.get(), raw: localStorage.getItem(QT.KEY), v: [...document.querySelectorAll("#qt-grid .qt-c-v")].map(x => x.textContent),
     r: [...document.querySelectorAll("#qt-grid input")].map(x => x.value), chg: document.querySelectorAll("#qt-grid .qt-c.chg").length }));
   t("«↺ стандартні»: QT = стандартні, ключ прибрано, картки й повзунки скинуто",
-    J(rs.q) === J({ phrase: 0.15, newN: 4, kMax: 8, extraMul: 1, duo: 0.03, lh: 0.018 }) && rs.raw === null && rs.v[0] === "15 %" && J(rs.r) === '["15","4","8","1","3","1.8"]' && !rs.chg, J(rs));
+    J(rs.q) === J({ phrase: 0.15, newN: 4, kMax: 8, extraMul: 1, duo: 0.03, lh: 0.018 }) && rs.raw === null && rs.v[3] === "15 %" && J(rs.r) === '["4","8","1","15","3","1.8"]' && !rs.chg, J(rs));
   await p.close();
 
   // ── 6. вкладка, відкрита через північ: таймер сам переводить завдання на новий день ──
