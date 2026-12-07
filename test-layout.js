@@ -297,7 +297,7 @@ const EXPECT = {
           if (Math.min(a.r, c.r) - Math.max(a.l, c.l) > 1 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 1) over.push(a.s + " × " + c.s);
         }
         const ml = R("#more-list"), dock = R("#bottom-left-btns");
-        const drawerBad = ml ? panels.filter(x => !["#progress-panel"].includes(x.s) && Math.min(ml.r, x.r) - Math.max(ml.l, x.l) > 1 && Math.min(ml.b, x.b) - Math.max(ml.t, x.t) > 1).map(x => x.s) : [];
+        const drawerBad = ml ? panels.filter(x => !["#progress-panel", "#thermo"].includes(x.s) &&   /* #thermo — висока колба «Планів» (варіант B, 07.12.2026) */ Math.min(ml.r, x.r) - Math.max(ml.l, x.l) > 1 && Math.min(ml.b, x.b) - Math.max(ml.t, x.t) > 1).map(x => x.s) : [];
         const outX = panels.concat(ml ? [ml] : []).filter(x => x.l < -0.5 || x.r > innerWidth + 0.5).map(x => x.s);
         const clipped = [...document.querySelectorAll("#qt-grid .qt-c-v, #qt-grid .qt-c-f b, .qb-t b, .m-title-h, #mastery-stats .ms-badge, .dt-t, #lb-totals .lb-stat-val, .mb-h")]
           .filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim().slice(0, 30));
