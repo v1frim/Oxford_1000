@@ -11394,7 +11394,7 @@ function renderLbTotals() {
     row("📅", "Активних днів", activeDays, null, "Дні з будь-якою активністю: ігри, Duolingo, LingoHut, пісні, GPT, кіно, вирази") +
     row("⏸️", "Пропущено днів", missedDays + '<span class="lb-pct">(' + missedPct + '%)</span>', "#ff9d9d",
         "Дні без жодних занять від першого дня до вчора · у дужках — частка від усіх днів (активні + пропущені)") +
-    planStatsHtml(row, activeDays) +
+    planStatsHtml(row, activeDays, missedDays, missedPct) +
     // ⚠️ 26.11.2026 (за запитом «об'єднаємо статистику по відповідях, перемогах… у походах і іграх»):
     // Походів · Ігор · ОДНА плашка відповідей = ігри + походи (перемога = правильна, втеча = неправильна).
     // Раніше — дві окремі плашки: 🗡️ монстри походів і 🧮 відповіді ігор. «Слів на 1 похід» — з 06.12 у «Поході героя».
@@ -11450,19 +11450,21 @@ function thermoRawByDay() {
   all.forEach(d => { const p = thermoRawForDate(d, days, duo, lh, songSess, gpt, mrPts, movies, selfRev, exprPts); if (p > 0) out[d] = p; });
   return out;
 }
-function planStatsHtml(row, activeDays) {
+function planStatsHtml(row, activeDays, missedDays, missedPct) {
   const plans = Object.values(thermoRawByDay()).map(p => Math.floor(p / 4));
   const total = plans.reduce((a, n) => a + n, 0), max = Math.min(Math.max(0, ...plans), 7);
   const reach = n => plans.filter(x => x >= n).length;
   const hours = String(total / 2).replace(".", ",");
   const cell = (n, cap, tip, c) => '<span class="lb-trio-c" title="' + tip + '"><b' + (c ? ' style="color:' + c + '"' : '') + '>' + n + '</b><small>' + cap + '</small></span>';
-  const cells = [cell(Math.max(0, activeDays - reach(1)), "<1", "активні дні без повного плану (менше 4 пунктів за день)", "#ff9d9d")];
+  // «0» — пропущені дні (07.12.2026, за запитом: «запихнути пропущені дні до тих пунктів»), щоб сходинки йшли від нуля
+  const cells = [cell(missedDays || 0, "0", "пропущені дні — без жодних занять (" + missedPct + "% від усіх днів)", "#ff9d9d"),
+    cell(Math.max(0, activeDays - reach(1)), "<1", "активні дні без повного плану (менше 4 пунктів за день)", "#ffa94d")];
   for (let n = 1; n <= max; n++)
     cells.push(cell(reach(n), "≥" + n, "днів, коли за день набрано ≥ " + (n * 4) + " пунктів (" + n + " " + plural(n, "план", "плани", "планів") + ")"));
   return [
     row("📋", "Планів виконано", total + '<span class="lb-pct">(≈' + hours + ' год)</span>', "#ffd166",
       "Сума повних планів (4 пункти) по днях — лише пункти самого дня, без перенесення хвоста · 1 план ≈ 30 хв занять"),
-    max ? '<div class="lb-stat-row lb-trio lb-plan-ladder" title="Днів за планами: скільки днів досягнуто 1, 2, 3… планів (4, 8, 12… пунктів за день) · «<1» — активні дні без повного плану"><span class="lb-stat-ic">📶</span>' + cells.join("") + '</div>' : ""
+    max ? '<div class="lb-stat-row lb-trio lb-plan-ladder" title="Днів за планами: «0» — пропущені дні, «<1» — активні дні без повного плану, далі — скільки днів досягнуто 1, 2, 3… планів (4, 8, 12… пунктів за день)"><span class="lb-stat-ic">📶</span>' + cells.join("") + '</div>' : ""
   ].join("");
 }
 // ⚔️ ЗОНА «ПОХІД ГЕРОЯ» — показники за останні 20 походів (06.12.2026, за запитом власника; перенесено з «Загальної статистики»).
