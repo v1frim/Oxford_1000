@@ -2666,6 +2666,19 @@
   body.menu-on #xp-bar-wrap { width: 260px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "name name" "bar bar" "league today";
     align-items: center; column-gap: 8px; }
   body.menu-on #xp-labels { display: contents; }
+  /* 🧙 07.12.2026 (власник): плашка героя — на ширину центральної колонки «Вибір режиму». Шапка бере колонки сітки меню
+     через subgrid: назва — над лівою колонкою, герой — над центром, лічильники — над Рекордами (+ Статистикою).
+     Лише від 1600: вужче лічильники не вміщаються над Рекордами й налазять на героя (1366 — на 76px) — там лишається flex
+     з героєм по центру. Плашка суцільна (без розчинення праворуч), смужка XP тягнеться. */
+  @media (min-width: 1600px) {
+    body.menu-on .m-top { display: grid; grid-template-columns: subgrid; column-gap: normal; align-items: center; }
+    body.menu-on .m-top > .m-title { grid-column: 1; }
+    body.menu-on .m-top > .m-hero { grid-column: 2; }
+    body.menu-on .m-top > .m-res { grid-column: 3 / -1; justify-self: end; }
+    body.menu-on .m-hero #xp-section { width: 100%; background: linear-gradient(90deg, rgba(64,44,26,.96), rgba(52,36,22,.84)); }
+    body.menu-on .m-hero #xp-section:hover { background: linear-gradient(90deg, rgba(84,58,32,.98), rgba(66,46,26,.88)); }
+    body.menu-on .m-hero #xp-bar-wrap { width: auto; flex: 1 1 auto; min-width: 0; }
+  }
   body.menu-on #xp-name { grid-area: name; font: 700 23px/1 var(--hb-fh); letter-spacing: .07em; color: var(--hb-gold); text-shadow: 0 2px 0 #000; }
   body.menu-on #xp-bar { grid-area: bar; height: 15px; margin: 5px 0; border-radius: 0; background: #14110d; border: 1px solid #5b4626; }
   body.menu-on #xp-fill { border-radius: 0; }
