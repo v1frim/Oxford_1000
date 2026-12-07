@@ -2220,6 +2220,8 @@
   .dt-row.ok { border-color: rgba(123,224,123,0.42); border-left-color: #7be07b; }
   .dt-row.ok .dt-t b, .dt-row.ok .dt-left { color: #7be07b; font-weight: 800; }
   .dt-row.ok .dt-bar i { background: #7be07b; }
+  /* виконане — штамп слота ЗАЛИТИЙ, напис кольору фону («навпаки», 07.12.2026, за запитом) */
+  .dt-row.ok .dt-stamp { background: #7be07b; border-color: #7be07b; color: #0a0e1e; }
   /* ⚙ регулятори (inline) */
   #qt-box { margin-top: 14px; text-align: left; }
   .qt-head { display: flex; align-items: baseline; gap: 12px; padding: 0 2px 8px; border-bottom: 2px solid rgba(255,209,102,0.30); }
@@ -2768,6 +2770,7 @@
   body.menu-on .dt-left { font: 600 12px/1 var(--hb-fb); color: #e8dcc4; }
   body.menu-on .dt-row.dt-d .dt-left { color: #ffcf8a; }
   body.menu-on .dt-row.ok .dt-left { color: #7be07b; }
+  body.menu-on .dt-row.ok .dt-stamp { background: var(--dc); border-color: var(--dc); color: #0c1010; }
 
   /* ── «Прогрес по днях» ── */
   body.menu-on #progress-panel { padding: 15px 12px 10px; }
