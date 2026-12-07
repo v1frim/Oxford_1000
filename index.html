@@ -2346,20 +2346,16 @@
   /* ── верхня смуга ── */
   body.menu-on .m-top { grid-area: top; display: flex; align-items: center; gap: 22px; height: 80px; margin: 0 -18px; padding: 4px 18px;
     background: linear-gradient(180deg, rgba(6,9,20,0.92), rgba(6,9,20,0.72) 72%, rgba(6,9,20,0)); }
-  body.menu-on .m-hero { flex: 0 1 470px; min-width: 0; }
+  body.menu-on .m-hero { flex: 0 1 auto; min-width: 0; }   /* по центру: назва й лічильники — рівні крайні колонки (flex 1 1 0) */
   body.menu-on #xp-section { margin: 0; padding: 3px 8px; }
   body.menu-on #xp-row { gap: 12px; }
   body.menu-on #xp-hex { width: 56px; height: 62px; }
   body.menu-on #xp-labels { margin-bottom: 4px; }
   body.menu-on #xp-league { margin-top: 4px; }
-  .m-title { flex: 1 1 auto; min-width: 0; text-align: center; }
+  .m-title { flex: 1 1 0; min-width: 0; text-align: left; }
   .m-title-h { font-size: 26px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     background: linear-gradient(180deg, #ffe9a8, #ffd166 55%, #d99b2b); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .m-title-line { width: 230px; max-width: 70%; height: 3px; margin: 6px auto 5px; border-radius: 2px;
-    background: linear-gradient(90deg, rgba(255,209,102,0), #ffd166 30%, #ffd166 70%, rgba(255,209,102,0)); }
-  .m-date { font-size: 12.5px; color: rgba(255,255,255,0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .m-date b { color: #ffcf8a; font-weight: 700; }
-  body.menu-on .m-res { flex: none; display: grid; grid-template-columns: auto auto; grid-template-areas: "ms st" "bar st"; align-items: start; gap: 5px 8px; }
+  body.menu-on .m-res { flex: 1 1 0; justify-content: end; display: grid; grid-template-columns: auto auto; grid-template-areas: "ms st" "bar st"; align-items: start; gap: 5px 8px; }
   body.menu-on .m-res > #mastery-stats { grid-area: ms; } body.menu-on .m-res > #mastery-bar { grid-area: bar; } body.menu-on .m-res > #prog-streak { grid-area: st; }
   body.menu-on #mastery-stats { margin: 0; flex-wrap: nowrap; gap: 8px; justify-content: flex-end; }
   body.menu-on #mastery-stats .ms-col { gap: 2px; }
@@ -2505,9 +2501,7 @@
     body.menu-on .layout { column-gap: 16px; grid-template-columns: minmax(330px, 1fr) minmax(430px, 1.12fr) minmax(320px, 1fr);
       grid-template-rows: auto max(975px, calc(100vh - 106px)) auto; grid-template-areas: "top top top" "left center rec" "stats stats stats"; }
     body.menu-on .m-top { margin: 0 -16px; padding: 4px 16px; gap: 14px; }
-    body.menu-on .m-hero { flex-basis: 380px; }
     .m-title-h { font-size: 19px; letter-spacing: 0.1em; }
-    .m-date { font-size: 11.5px; }
     body.menu-on #mastery-stats { gap: 5px; }
     body.menu-on #mastery-stats .ms-badge { padding: 4px 9px; font-size: 12px; }
     body.menu-on .dt-head-t b { font-size: 15px; }
@@ -2551,7 +2545,6 @@
       grid-template-areas: "top top" "center center" "left rec" "stats stats"; }
     body.menu-on .m-left { min-height: 980px; }
     body.menu-on #leaderboard { min-height: 820px; }
-    body.menu-on .m-hero { flex-basis: 330px; }
     body.menu-on .m-title-h { font-size: 17px; }
   }
   /* 📱 телефон: одна колонка — Плани, Завдання дня, Вибір режиму (похід, регулятори), док, Усі режими, Прогрес, Рекорди, Статистика */
@@ -2559,11 +2552,10 @@
     body.menu-on { padding: 0 10px 12px; }
     body.menu-on .layout { display: flex; flex-direction: column; gap: 14px; }
     body.menu-on .m-top { flex-wrap: wrap; height: auto; margin: 0 -10px; padding: 10px 12px; gap: 10px; }
-    body.menu-on .m-title { order: -1; flex: none; width: 100%; }
+    body.menu-on .m-title { order: -1; flex: none; width: 100%; text-align: center; }
     body.menu-on .m-title-h { font-size: 20px; }
-    body.menu-on .m-date { white-space: normal; }
     body.menu-on .m-hero { flex: 1 1 100%; }
-    body.menu-on .m-res { width: 100%; }
+    body.menu-on .m-res { flex: 1 1 100%; width: 100%; justify-content: stretch; }
     body.menu-on #mastery-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     body.menu-on #mastery-stats .ms-badge { display: block; text-align: center; }
     body.menu-on .m-left, body.menu-on .m-ltop { display: contents; }
@@ -2676,9 +2668,6 @@
     padding: 2px 7px; border-radius: 2px; }
   body.menu-on .m-title-h { font: 700 26px/1 var(--hb-fh); letter-spacing: .16em; color: #f1e6c8; background: none; -webkit-background-clip: border-box; background-clip: border-box;
     text-shadow: 0 2px 0 #000, 0 0 18px rgba(255,209,102,.25); }
-  body.menu-on .m-title-line { width: 230px; height: 5px; margin: 7px auto 6px; border-radius: 0; background: var(--hb-haz); box-shadow: 0 2px 0 rgba(0,0,0,.6); }
-  body.menu-on .m-date { font: 500 12.5px var(--hb-fb); color: var(--hb-txt2); }
-  body.menu-on .m-date b { color: #ffcf8a; }
   /* лічильники слів — плашки з монетою: число Oswald, підпис капсом, денний приріст поруч */
   body.menu-on .m-res { gap: 7px 10px; }
   body.menu-on #mastery-stats { gap: 10px; }
@@ -3092,7 +3081,6 @@
   /* вужче 1700: три колонки, статистика — рядком під ними */
   @media (max-width: 1699px) {
     body.menu-on .m-title-h { font-size: 20px; letter-spacing: .1em; }
-    body.menu-on .m-title-line { margin: 6px auto 5px; }
     body.menu-on #xp-section { padding-right: 26px; }
     body.menu-on #xp-bar-wrap { width: 200px; }
     body.menu-on #mastery-stats { gap: 6px; }
@@ -3505,6 +3493,10 @@
      .layout — колишній flex-ряд «картка + лідерборд», тож ігрові екрани не змінились. Кольори — поточна тема «Космос»
      (тему «База героя» робить крок 3: класи m-* / dk / qt-* / dt-* під неї вже розкладені). -->
 <header id="menu-top" class="m-top" aria-label="Герой і слова">
+  <!-- 07.12.2026 (власник): назва — ліворуч, герой — по центру; смужку й рядок дати прибрано -->
+  <div class="m-title">
+    <div class="m-title-h">Англійські слова</div>
+  </div>
   <div class="m-hero">
     <div id="xp-section">
       <div id="xp-row">
@@ -3520,11 +3512,6 @@
         </div>
       </div>
     </div>
-  </div>
-  <div class="m-title">
-    <div class="m-title-h">Англійські слова</div>
-    <div class="m-title-line" aria-hidden="true"></div>
-    <div class="m-date" id="m-date"></div>
   </div>
   <div class="m-res">
     <div id="mastery-stats"></div>
@@ -12955,26 +12942,12 @@ qtRefreshSoon();
 // ── 🧭 МЕНЮ: РОЗКЛАДКА МАКЕТА AC (крок 2 редизайну, 05.12.2026) ────────────────────────────────────────────────
 // body.menu-on = видно #start-screen (меню). Сітку меню вмикає CSS лише в цьому стані; у грі й на фіналі .layout —
 // колишній flex-ряд, тож ігрові екрани не змінились. Похід — overlay поверх меню, меню під ним лишається menu-on.
-// Рядок дати під назвою: «субота, 5 грудня · 17:48 · до кінця доби 6 год» (локальний час, як todayKey)
-const UA_WEEKDAYS = ["неділя", "понеділок", "вівторок", "середа", "четвер", "пʼятниця", "субота"];
-const UA_MONTHS_GEN = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
-function renderMenuDate() {
-  const el = document.getElementById("m-date");
-  if (!el) return;
-  const d = new Date(), left = 24 * 60 - (d.getHours() * 60 + d.getMinutes());
-  el.innerHTML = [UA_WEEKDAYS[d.getDay()], ", ", d.getDate(), " ", UA_MONTHS_GEN[d.getMonth()], " · ",
-    String(d.getHours()).padStart(2, "0"), ":", String(d.getMinutes()).padStart(2, "0"),
-    " · до кінця доби <b>", left >= 60 ? Math.floor(left / 60) + " год" : left + " хв", "</b>"].join("");
-}
-renderMenuDate();
-setInterval(() => { if (document.body.classList.contains("menu-on")) renderMenuDate(); }, 30000);
-
 function syncMenuOn() {
   const on = !startScreen.classList.contains("hidden");
   const was = document.body.classList.contains("menu-on");
   document.body.classList.toggle("menu-on", on);
   if (!on) setProgFull(false);
-  if (on && !was) { renderMenuDate(); qtRefreshSoon(); }
+  if (on && !was) qtRefreshSoon();
 }
 if (typeof MutationObserver === "function") {
   new MutationObserver(syncMenuOn).observe(startScreen, { attributes: true, attributeFilter: ["class"] });
