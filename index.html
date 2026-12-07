@@ -1947,7 +1947,7 @@
   .q-card:has(.qc-exua:hover) .qc-ex { filter: blur(5px); }
   .lb-mon { display: inline-block; width: 17px; height: 15px; vertical-align: -3px; margin-right: 1px; }   /* сесія 65: було 20×18 — місце в рядку */
   .lb-list li.q-row, #lb-today-strip li[data-qts], .lb-list li:has(.lb-kills) { gap: 5px; }   /* без «·» між групами; 31.10.2026 — 8→5px, рядок походу не вміщався */
-  .lb-acts span + span, .lb-kills .lb-mon ~ .lb-mon { margin-left: 1px; }
+  .lb-acts span + span, .lb-kg + .lb-kg { margin-left: 1px; }
   .lb-mon svg { width: 100%; height: 100%; }
   .lb-kills { white-space: nowrap; }
   /* ⚠️ РЯДОК ПОХОДУ НЕ ВМІЩАВСЯ (14.11.2026, скарга зі скріном: до +45px, дата з'їжджала за край). Ущільнено без втрати
@@ -1956,18 +1956,22 @@
   .lb-list li.q-row { gap: 3px; }
   .lb-list li.q-row::before { width: 20px; }
   .lb-list li.q-row .lb-mon { width: 15px; height: 14px; }
-  .lb-kills .lb-mon ~ .lb-mon, .lb-acts span + span { margin-left: 2px; }
+  .lb-kg + .lb-kg, .lb-acts span + span { margin-left: 2px; }
   .lb-list li.q-row > * { flex-shrink: 0; }
-  .lb-list li.q-row > .lb-kills, .lb-list li.q-row > .lb-acts { flex-shrink: 1; min-width: 0; overflow: hidden; }
-  /* ↵ РЯДОК ПОХОДУ НА 2 РЯДКИ (07.12.2026, скарга зі скріном: «ост. гра» геть не вміщалась, 7-ме місце налазило на дату).
-     fitQuestRows() міряє рядок у повну ширину і, якщо не влазить, ставить .q-2l: 1-й рядок — місце, рахунок, ⏱, дата;
-     2-й — монстри за видом і 🦉📚💬🤖, з відступом під рахунок (--q2-ind). Що влазить — лишається в один рядок.
-     .q-measure — тимчасовий стан для заміру: нічого не стискається й не обрізається. */
+  .lb-list li.q-row > .lb-mid { flex-shrink: 1; min-width: 0; overflow: hidden; }
+  .lb-mid { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+  .lb-kg { white-space: nowrap; }
+  /* ↵ СЕРЕДИНА РЯДКА ПОХОДУ НА 2 РЯДКИ (07.12.2026, скарги: «ост. гра» не вміщалась, у 7-го місця не видно привидів,
+     а «59 в бік пішло»). fitQuestRows() міряє рядок у повну ширину (.q-measure — нічого не стискається й не обрізається) і,
+     якщо не влазить, ставить .q-2l: переноситься ЛИШЕ .lb-mid (монстри + 🦉📚💬🤖) — між рахунком і датою, а «59 (24/83)»
+     і «⚔️ · дата» лишаються на місці, по центру висоти. Цілий рядок на 2 НЕ розкладати — власник: «місця не хватить». */
   .lb-list li.q-measure > * { flex-shrink: 0 !important; overflow: visible !important; }
-  .lb-list li.q-2l { flex-wrap: wrap; row-gap: 3px; }
-  .lb-list li.q-2l::after { content: ""; order: 9; flex-basis: 100%; height: 0; }
-  .lb-list li.q-2l > :is(.lb-kills, .lb-acts) { order: 10; overflow: visible; }
-  .lb-list li.q-2l > .lb-kills, .lb-list li.q-2l:not(:has(> .lb-kills)) > .lb-acts { margin-left: var(--q2-ind, 0px); }
+  /* номер місця не стискається (скарга «59 взагалі в бік пішло»: у тісному рядку ::before ужимався, і рахунок їхав ліворуч) */
+  .lb-list li:has(> .lb-mid)::before { flex-shrink: 0; }
+  .lb-list li.q-2l { align-items: center; }
+  .lb-list li.q-2l > .lb-mid { flex: 1 1 0; min-width: 0; flex-wrap: wrap; row-gap: 1px; column-gap: 4px; overflow: visible; white-space: normal; }
+  .lb-list li.q-2l > .lb-mid > :is(.lb-kills, .lb-acts) { display: contents; }
+  .lb-list li.q-2l .lb-kg + .lb-kg, .lb-list li.q-2l .lb-acts span + span { margin-left: 0; }
   .qc-pts { display: block; font-size: 10px; opacity: .75; margin-top: 2px; }
   .qc-words { margin-top: 8px; }
   .qw-list { max-height: 240px; overflow-y: auto; text-align: left; font-size: 13px; border-radius: 8px; background: rgba(255,255,255,.04); padding: 4px 8px; }
@@ -10664,7 +10668,7 @@ function renderGameRow(s, cls, rank, ctx) {
     let qExtra = "";
     if (isQuest) {
       let qlog = []; try { qlog = JSON.parse(localStorage.getItem("oxford_quest_log_v1") || "[]"); } catch (e) {}   // літерал: TDZ QUEST_LOG_KEY на старті
-      qExtra = questKillsHtml(questKills(s, qlog)) + questSideHtml(qlog.find(x => x.ts === s.ts));
+      qExtra = questMidHtml(questKillsHtml(questKills(s, qlog)) + questSideHtml(qlog.find(x => x.ts === s.ts)));
     }
     const poolStr = s.wordCount && !isQuest ? ' <span class="lb-pool">· ' + fmtPool(s.wordCount) + '</span>' : '';
     // ⚠️ За замовчуванням номер місця НЕ показуємо для CEFR-ігор і «не дались» — вони
@@ -10949,9 +10953,12 @@ function questKills(g, qlog) {
   const r = (qlog || []).find(x => x.ts === g.ts);
   return r ? questKillsFrom(r.monsters, r.arena) : null;
 }
+// ⚔️ СЕРЕДИНА РЯДКА ПОХОДУ (07.12.2026): монстри + 🦉📚💬🤖 в одному .lb-mid — коли рядок не влазить, переноситься
+// на 2 рядки ЛИШЕ вона, між «59 (24/83)» і «⚔️ · дата», а рахунок і дата лишаються на місці (fitQuestRows, .q-2l).
+function questMidHtml(inner) { return inner ? '<span class="lb-mid">' + inner + '</span>' : ""; }
 function questKillsHtml(k) {
   if (!k) return "";
-  const parts = QUEST_KILL_ORDER.filter(L => k[L]).map(L => '<span class="lb-mon" title="' + (L === "none" ? "без рівня" : L) + '">' + questMonsterSvg(L) + '</span>' + k[L]);   // 14.11.2026: групи без пробілу між собою — відступ дає CSS (місце в рядку)
+  const parts = QUEST_KILL_ORDER.filter(L => k[L]).map(L => '<span class="lb-kg"><span class="lb-mon" title="' + (L === "none" ? "без рівня" : L) + '">' + questMonsterSvg(L) + '</span>' + k[L] + '</span>');   // 14.11.2026: групи без пробілу між собою — відступ дає CSS (місце в рядку)
   // ⚠️ БЕЗ «·» у рядках походу (сесія 65, за запитом «впираємося по місцю»): групи розділяє проміжок flex
   return parts.length ? '<span class="lb-games lb-kills" title="убито монстрів за видом (дорога + арена)">' + parts.join("") + '</span>' : "";
 }
@@ -10972,7 +10979,7 @@ function questPeriodTotalHtml(qGames) {
   const body = (anyK ? questKillsHtml(k) : "") + questSideHtml(side);
   if (!body) return "";
   return '<li class="lb-sep"></li><li class="lb-gap-total lb-q-total" title="усі походи за період: переможені монстри за видом (дорога + арена) і пройдене в походах">' +
-    '<span class="lb-detail">Разом:</span>' + body + '</li>';
+    '<span class="lb-detail">Разом:</span>' + questMidHtml(body) + '</li>';
 }
 function questGames() { return loadGamesLog().filter(g => g.tag === "quest"); }
 function fmtQuestTime(sec) { sec = Math.max(0, Math.round(sec || 0)); const m = Math.floor(sec / 60); return m + ":" + String(sec % 60).padStart(2, "0"); }
@@ -10994,8 +11001,8 @@ function renderQuestRow(g, cls, rank, qlog) {
     (t ? '<span class="lb-games" title="тривалість походу">⏱' + fmtQuestTime(t) + '</span>' : '') +
     (g.rec ? '<span class="lb-games" title="похід обірвано до фіналу або зіграно до появи журналу — відновлено з денної статистики, без часу">відновлено</span>' : '') +
     // монстри за видом замість «🏟️ N» (сесія 63); без даних (старі/відновлені) — як було
-    (questKills(g, qlog) ? questKillsHtml(questKills(g, qlog)) : ar ? '<span class="lb-games" title="добито на арені">🏟️' + ar + '</span>' : '') +
-    questSideHtml((qlog || []).find(x => x.ts === g.ts)) +
+    questMidHtml((questKills(g, qlog) ? questKillsHtml(questKills(g, qlog)) : ar ? '<span class="lb-games" title="добито на арені">🏟️' + ar + '</span>' : '') +
+      questSideHtml((qlog || []).find(x => x.ts === g.ts))) +
     '<span class="lb-mode">' + fmtDate(g.ts) + '</span>' +
   '</li>';
 }
@@ -11220,20 +11227,17 @@ function renderLeaderboard(newGameId, newDayKey) {
   updateLayoutAlign();
   requestAnimationFrame(fitQuestRows);
 }
-// ↵ рядки походів, що не влазять, — на 2 рядки (.q-2l, див. CSS біля .lb-mon). Міряємо в повну ширину (.q-measure),
-// бо в одному рядку монстри стискаються з обрізанням і scrollWidth би збрехав. Прихована панель (ширина 0) — пропуск.
+// ↵ рядок походу не влазить (07.12.2026) → .q-2l: на 2 рядки переноситься лише середина .lb-mid (див. CSS біля .lb-mon).
+// Міряємо в повну ширину (.q-measure), бо в одному рядку середина стискається з обрізанням і scrollWidth би збрехав.
+// Прихована панель (ширина 0) — пропуск.
 function fitQuestRows() {
-  document.querySelectorAll(".lb-list li:has(.lb-kills), .lb-list li:has(.lb-acts)").forEach(li => {
+  document.querySelectorAll(".lb-list li:has(> .lb-mid)").forEach(li => {
     li.classList.remove("q-2l");
     if (!li.clientWidth) return;
     li.classList.add("q-measure");
     const over = li.scrollWidth > li.clientWidth + 1;
     li.classList.remove("q-measure");
-    if (!over) return;
-    const sc = li.querySelector(".lb-score");
-    const pad = parseFloat(getComputedStyle(li).paddingLeft) || 0;
-    li.style.setProperty("--q2-ind", sc ? Math.max(0, sc.getBoundingClientRect().left - li.getBoundingClientRect().left - pad) + "px" : "0px");
-    li.classList.add("q-2l");
+    if (over) li.classList.add("q-2l");
   });
 }
 // function, а не const/let: syncMenuOn кличе її і до того, як скрипт дійде сюди (TDZ)
