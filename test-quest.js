@@ -149,7 +149,7 @@ function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d
     fin.words.filter(w => w.miss).length === 1 && fin.words.some(w => /✓/.test(w.t)) && fin.words.some(w => /✗/.test(w.t) && /🏟️1/.test(w.t)), JSON.stringify(fin.words));
   t("фінал: «монстрів» = правильні + неправильні (замість «добито на арені»), XP золотистим", /👾 2монстрів/.test(fin.card) && !/добито на арені/.test(fin.card) &&
     await p.evaluate(() => getComputedStyle(document.querySelector("#q-card .qc-stats .xp")).color === "rgb(255, 209, 102)"), fin.card.slice(0, 200));
-  t("фінал: 🌡️ показує очки походу", /🌡️ \+\d+ за монстрів \(\d+ очок\)/.test(fin.card), fin.card.slice(0, 300));
+  t("фінал: 🌡️ показує дробові пункти походу", /🌡️ \+\d+(\.\d)? за монстрів/.test(fin.card) && !/очок\)/.test(fin.card), fin.card.slice(0, 300));
   t("3 правильні на арені — монстр добитий, фінал", fin.stage === "final" && /Похід завершено/.test(fin.card), fin.stage);
   t("XP походу = реальний приріст (1 перемога + 1 вивчення + 2 арена + бонуси mastery)", fin.xp === fin.real && fin.real >= 3 && fin.real - xp0 * 0 === (await p.evaluate(() => loadXp())) - xp0, fin.xp + " / " + fin.real);
   d = await day();
