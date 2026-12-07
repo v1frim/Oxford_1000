@@ -11438,7 +11438,9 @@ function renderLbTotals() {
 // ⚠️ ЛИШЕ ПУНКТИ САМОГО ДНЯ, БЕЗ ПЕРЕНЕСЕННЯ (рішення власника): у колбі хвіст 1–3 п. переходить на завтра (синій відрізок),
 // а тут день = floor(сирі пункти дня / 4) планів. Рахується заднім числом з уже збережених джерел (thermoRawForDate),
 // окремого сховища не треба. «<1» = активні дні (activityDays — як «Активних днів») без жодного повного плану.
-// Сходинки — НАКОПИЧУВАЛЬНІ («≥2» = днів, коли досягнуто хоча б 8 п.), до найбільшого досягнутого (не більше 8 комірок).
+// Комірки — ТОЧНІ («2» = днів рівно з 2 планами, 8–11 п.), до найбільшого досягнутого; остання при > 7 — «7+». СУМА комірок
+// (з «0» і «<1») = усі дні від першого. ⚠️ Спершу були накопичувальні «≥N» — власник склав їх і отримав 300 днів замість 195
+// («виглядає так, наче вже 300 днів пройшло») → 07.12.2026 переведено на точні. Не повертати «≥».
 // 1 план = 4 пункти ≈ 30 хв занять (умовна мірка власника) — години лише підказкою, одиниця лишається «план».
 function thermoRawByDay() {
   const days = loadDays(), duo = loadDuoSessions(), lh = loadLhDone(), songSess = loadSongSessions(), gpt = loadGptRequests();
@@ -11453,19 +11455,22 @@ function thermoRawByDay() {
 }
 function planStatsHtml(row, activeDays, missedDays, missedPct) {
   const plans = Object.values(thermoRawByDay()).map(p => Math.floor(p / 4));
-  const total = plans.reduce((a, n) => a + n, 0), max = Math.min(Math.max(0, ...plans), 7);
-  const reach = n => plans.filter(x => x >= n).length;
+  const total = plans.reduce((a, n) => a + n, 0), top = Math.max(0, ...plans), max = Math.min(top, 7);
+  const reach = n => plans.filter(x => x >= n).length, exact = n => plans.filter(x => x === n).length;
   const hours = String(total / 2).replace(".", ",");
   const cell = (n, cap, tip, c) => '<span class="lb-trio-c" title="' + tip + '"><b' + (c ? ' style="color:' + c + '"' : '') + '>' + n + '</b><small>' + cap + '</small></span>';
   // «0» — пропущені дні (07.12.2026, за запитом: «запихнути пропущені дні до тих пунктів»), щоб сходинки йшли від нуля
   const cells = [cell(missedDays || 0, "0", "пропущені дні — без жодних занять (" + missedPct + "% від усіх днів)", "#ff9d9d"),
     cell(Math.max(0, activeDays - reach(1)), "<1", "активні дні без повного плану (менше 4 пунктів за день)", "#ffa94d")];
-  for (let n = 1; n <= max; n++)
-    cells.push(cell(reach(n), "≥" + n, "днів, коли за день набрано ≥ " + (n * 4) + " пунктів (" + n + " " + plural(n, "план", "плани", "планів") + ")"));
+  for (let n = 1; n <= max; n++) {
+    const tail = n === max && top > max;   // останню комірку при > 7 планів — «7+»
+    cells.push(cell(tail ? reach(n) : exact(n), n + (tail ? "+" : ""), "днів, коли за день виконано " + (tail ? n + " і більше" : "рівно " + n) + " " +
+      plural(n, "план", "плани", "планів") + " (" + (n * 4) + (tail ? "+" : "–" + (n * 4 + 3)) + " пунктів)"));
+  }
   return [
     row("📋", "Планів виконано", total + '<span class="lb-pct">(≈' + hours + ' год)</span>', "#ffd166",
       "Сума повних планів (4 пункти) по днях — лише пункти самого дня, без перенесення хвоста · 1 план ≈ 30 хв занять"),
-    max ? '<div class="lb-stat-row lb-trio lb-plan-ladder" title="Днів за планами: «0» — пропущені дні, «<1» — активні дні без повного плану, далі — скільки днів досягнуто 1, 2, 3… планів (4, 8, 12… пунктів за день)"><span class="lb-stat-ic">📶</span>' + cells.join("") + '</div>' : ""
+    max ? '<div class="lb-stat-row lb-trio lb-plan-ladder" title="Днів за планами: «0» — пропущені дні, «<1» — активні дні без повного плану, далі — днів рівно з 1, 2, 3… планами (4, 8, 12… пунктів за день) · сума комірок = усі дні"><span class="lb-stat-ic">📶</span>' + cells.join("") + '</div>' : ""
   ].join("");
 }
 // ⚔️ ЗОНА «ПОХІД ГЕРОЯ» — показники за останні 20 походів (06.12.2026, за запитом власника; перенесено з «Загальної статистики»).
