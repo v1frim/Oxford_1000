@@ -3016,7 +3016,10 @@
   body.menu-on #lb-totals .lb-stat-ic { width: 18px; height: auto; border: 0; border-radius: 0; background: none; font-size: 13px; }
   body.menu-on #lb-totals .lb-stat-label { font: 500 13px/1.1 var(--hb-fb); color: #c9cfc6; opacity: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.menu-on #lb-totals .lb-stat-val { font: 600 15px/1 var(--hb-fh); color: #f0e9d6; letter-spacing: .02em; white-space: nowrap; }
-  body.menu-on #lb-totals .lb-stat-val span[style*="opacity"] { opacity: .85 !important; }   /* «(2,3%)» — інлайн .6 давав 3,7:1 */
+  /* «(9,3%)» пропущених днів (07.12.2026, власник): дрібно й ліворуч від числа, абсолютом — не зсуває «18» з колонки чисел */
+  #lb-totals .lb-stat-val { position: relative; }
+  #lb-totals .lb-pct { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 5px;
+    font: 600 10px/1 var(--hb-fb, inherit); letter-spacing: 0; opacity: .8; white-space: nowrap; pointer-events: none; }
   body.menu-on #lb-totals .lb-trio-c b { font: 600 15px/1 var(--hb-fh); }
   body.menu-on #lb-totals .lb-trio-c small { margin-top: 1px; font: 500 9.5px/1.1 var(--hb-fb); color: var(--hb-txt3); opacity: 1; }
   body.menu-on #lb-totals .lb-stat-row.lb-dt { margin-top: 15px; padding-top: 0; border-color: rgba(255,255,255,.05); background: linear-gradient(90deg, rgba(255,209,102,.06), transparent 80%); }
@@ -11317,7 +11320,7 @@ function renderLbTotals() {
   document.getElementById("lb-totals").innerHTML =
     '<div class="lb-totals-title">✦ Загальна статистика ✦</div>' +
     row("📅", "Активних днів", activeDays, null, "Дні з будь-якою активністю: ігри, Duolingo, LingoHut, пісні, GPT, кіно, вирази") +
-    row("⏸️", "Пропущено днів", missedDays + ' <span style="opacity:.6;font-size:.85em">(' + missedPct + '%)</span>', "#ff9d9d",
+    row("⏸️", "Пропущено днів", missedDays + '<span class="lb-pct">(' + missedPct + '%)</span>', "#ff9d9d",
         "Дні без жодних занять від першого дня до вчора · у дужках — частка від усіх днів (активні + пропущені)") +
     // ⚠️ 26.11.2026 (за запитом «об'єднаємо статистику по відповідях, перемогах… у походах і іграх»):
     // Походів · Ігор · ОДНА плашка відповідей = ігри + походи (перемога = правильна, втеча = неправильна).
