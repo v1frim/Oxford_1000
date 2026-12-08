@@ -8909,7 +8909,8 @@ function exprPointsByDate(log) {
 // 15.11 → 51 хв, 19.11 → 54, 16.11 → 56, 14.11 → 50 (було з кроком 27: 47–52 хв). Квести (Q.xPts) крок не зачіпає.
 // Того ж дня пробували 30 — користувач повернув 29 («хоча давай все ж 29»). НЕ міняти без запиту.
 // 06.12.2026 (таблиця «Баланс походу», власник): 29 → 33 разом із новими ставками очок нижче.
-const QUEST_PT_STEP = 33;
+// 08.12.2026 (за запитом власника, ставки очок НЕ чіпали): 33 → 29 назад.
+const QUEST_PT_STEP = 29;
 // 01.11.2026 (за запитом): фраза 3 → 2, добитий на арені 2 → 1.
 // 06.12.2026 (таблиця «Баланс походу», власник): перевірка «Знаю» (Cloze/Def/Syn/Ant/Irr) виграна — 2 (було 1, як бій);
 // промах на ній — 4 (як картка + 3 правильні: та сама картка); арена 1 → 2; фраза 2 → 3. Переходи слова у «Знаю»,
@@ -16196,7 +16197,8 @@ function questPointsFor(n) { let k = 0; while (questPointNeed(k + 1) <= n) k++; 
 // ⚠️ ЗАЛИШОК ОЧОК ПЕРЕХОДИТЬ У НАСТУПНИЙ ПОХІД (за запитом, як монстри арени): похід стартує з
 // Q.answers = збережений залишок, і після кожного очка залишок (очки понад останній пункт) пишеться.
 const QUEST_CARRY_KEY = "oxford_quest_carry_v1";
-function qLoadCarry() { const v = parseInt(localStorage.getItem(QUEST_CARRY_KEY), 10); return v > 0 && v < QUEST_PT_STEP ? v : 0; }
+// залишок ≥ кроку (після зменшення кроку, 08.12.2026: 31 при 29) — не обнуляти, а впритул до пункту (крок − 1)
+function qLoadCarry() { const v = parseInt(localStorage.getItem(QUEST_CARRY_KEY), 10); return v > 0 ? Math.min(v, QUEST_PT_STEP - 1) : 0; }
 function qCountAnswer(n) {
   Q.answers += n || 1;
   while (questPointNeed(Q.pts + 1) <= Q.answers) {
