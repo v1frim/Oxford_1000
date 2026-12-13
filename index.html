@@ -2286,7 +2286,6 @@
     background: linear-gradient(180deg, rgba(124,58,237,0.55), rgba(76,29,149,0.50)); }
   .qt-pred-lab { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #e9ddff; }
   .qt-pred-big { margin-top: 5px; font-size: 36px; font-weight: 800; line-height: 1; color: #fff; white-space: nowrap; }
-  .qt-pred-big small { margin-left: 5px; font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.7); }
   .qt-pred-note { margin-top: 6px; font-size: 11.5px; line-height: 1.25; color: #e3d5ff; }
   .qt-pred-r { min-width: 0; padding: 9px 12px; }
   .qt-pred-cats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; column-gap: 12px; row-gap: 2px;
@@ -3004,7 +3003,6 @@
     clip-path: polygon(0 0, 100% 0, 96% 12%, 100% 26%, 95% 42%, 100% 58%, 96% 74%, 100% 88%, 97% 100%, 0 100%); }
   body.menu-on .qt-pred-lab { font: 700 12.5px/1 var(--hb-fh); letter-spacing: .14em; color: #f1e4ff; }
   body.menu-on .qt-pred-big { margin-top: 6px; font: 700 42px/1 var(--hb-fh); color: #fff; text-shadow: 0 3px 0 rgba(40,10,70,.8); }
-  body.menu-on .qt-pred-big small { margin-left: 6px; font: 600 14px/1 var(--hb-fb); color: #ead8ff; text-shadow: none; }
   body.menu-on .qt-pred-note { margin-top: 6px; font: 500 11.5px/1.25 var(--hb-fb); color: #ead8ff; }
   body.menu-on .qt-pred-r { padding: 9px 12px 9px 8px; }
   body.menu-on .qt-pred-cats { row-gap: 3px; font: 500 12.5px var(--hb-fb); color: var(--hb-txt2); }
@@ -12994,7 +12992,7 @@ function qtRenderForecast() {
   const note = f.low ? "мало даних · " + fN : qWinLabel(f.quests) + " · " + fN;
   box.innerHTML = [
     '<div class="qt-pred-h"><span class="qt-pred-lab">Прогноз точності</span>',
-    '<span class="qt-pred-big">≈ ', f.pct, ' %', f.ci != null ? '<small>(±' + f.ci + ')</small>' : '', '</span>',
+    '<span class="qt-pred-big">≈ ', f.pct, ' %</span>',   // без «(±N)»: «≈» уже каже, що це оцінка (за запитом, 13.12.2026)
     '<span class="qt-pred-note">точності<br>', note, '</span></div>',
     '<div class="qt-pred-r"><ul class="qt-pred-cats">',
     // зверху — середнє зустрічей за похід (монстри + фрази), те саме число, що «📊 слів на 1 похід» у «Поході героя»
