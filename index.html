@@ -2017,6 +2017,20 @@
   .qc-btns { display: flex; gap: 10px; justify-content: center; }
   .q-feed { position: absolute; top: 10px; right: 14px; z-index: 70; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; pointer-events: none; }
   .q-feed.hidden { display: none; }
+  /* 📜 картка «завдання дня виконано» в поході (13.12.2026) — ЛІВИЙ верхній кут, під «Похід героя» (власник: «має бути зліва»;
+     справа — стрічка XP, не змішувати) */
+  .q-dt { position: absolute; top: 10px; left: 14px; z-index: 71; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; pointer-events: none; }
+  .q-dt-card { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 10px; border-radius: 12px; color: #fff;
+    background: linear-gradient(135deg, rgba(40,32,8,.94), rgba(20,16,6,.94)); border: 1.5px solid #ffd166;
+    box-shadow: 0 0 22px rgba(255,209,102,.45), 0 6px 18px rgba(0,0,0,.4); animation: qDtIn .45s cubic-bezier(.2,1.4,.4,1); transition: opacity .4s, transform .4s; }
+  .q-dt-card.dt-w { border-color: #74c0fc; box-shadow: 0 0 22px rgba(116,192,252,.45), 0 6px 18px rgba(0,0,0,.4); }
+  .q-dt-card.dt-m { border-color: #da77f2; box-shadow: 0 0 22px rgba(218,119,242,.45), 0 6px 18px rgba(0,0,0,.4); }
+  .q-dt-card.out { opacity: 0; transform: translateX(-30px); }
+  .q-dt-ic { font-size: 26px; line-height: 1; }
+  .q-dt-tx b { display: block; font-size: 14px; font-weight: 800; color: #ffd166; }
+  .q-dt-card.dt-w .q-dt-tx b { color: #a5d8ff; } .q-dt-card.dt-m .q-dt-tx b { color: #eebefa; }
+  .q-dt-tx small { display: block; margin-top: 2px; font-size: 12px; opacity: .9; }
+  @keyframes qDtIn { from { opacity: 0; transform: translateX(-40px) scale(.9); } to { opacity: 1; transform: none; } }
   .qf-row { display: flex; align-items: center; gap: 6px; background: rgba(10,14,30,.72); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 3px 9px; font-size: 12px; }
   .qf-row:first-child { border-color: rgba(255,209,102,.5); }
   .qf-w.say { pointer-events: auto; cursor: pointer; }
@@ -3834,6 +3848,7 @@
     <div id="q-actors" class="q-actors"><div id="q-hero" class="q-hero"></div></div>
     <div id="q-card" class="q-card hidden"></div>
     <div id="q-feed" class="q-feed hidden"></div>
+    <div id="q-dt" class="q-dt" aria-live="polite"></div>
   </div>
   <div class="q-bottom">
     <div id="q-hint" class="q-hint"></div>
@@ -12684,6 +12699,7 @@ function dtEnsure() {
   const c = dtCtx(todayKey()), st = dtLoad();
   let ch = false;
   const rolled = !!st.day && st.day < c.today;   // перехід з відомого попереднього дня (не холодний старт)
+  const fresh = [];   // слоти, яким ✓ поставлено саме зараз і саме сьогодні — для події «dtdone»
   if (dtCalFix(st)) ch = true;   // стан ковзних вікон → календар (раз; далі — no-op)
   // закриття — на новому дні, а також коли термін уже минув того ж дня (міграція вкоротила to стану, збереженого сьогодні)
   if (st.day !== c.today || DT_SLOTS.some(k => st.slots[k] && st.slots[k].to < c.today)) {
@@ -12710,11 +12726,14 @@ function dtEnsure() {
     if (!s) continue;
     if (dtB0Fix(s, c)) ch = true;
     if (s.done === c.today) { if (dtProgress(s, c) < s.n) { s.done = null; ch = true; } }   // «−» того ж дня — відкат ✓
-    else if (dtMark(s, c)) ch = true;
+    else if (dtMark(s, c)) { ch = true; if (s.done === c.today) fresh.push({ slot, t: s.t, n: s.n }); }
   }
   if (!ch) return st;
   dtSave(st);
   dtEmit();
+  // 🏅 (13.12.2026) щойно поставлений ✓ (сьогодні) — подія для картки в поході (qDtToast). Після dtSave: відкат «−» і
+  // повторний ensure вже не дадуть другої події за те саме завдання (s.done збережений).
+  if (fresh.length) try { window.dispatchEvent(new CustomEvent("dtdone", { detail: fresh })); } catch (e) { /* стенд без CustomEvent */ }
   return st;
 }
 // Подання слота для UI: «(p/n) назва», смужка pct, ⌛ daysLeft (0 — до 23:59), ok/done — ✓ і день виконання
@@ -15763,6 +15782,24 @@ function qFeed(idx, items, kind, word) {
       '<b class="qf-sum' + (sum < 0 ? ' neg' : '') + '" title="XP за це слово">' + (sum > 0 ? "+" : "") + sum + ' XP</b></div>';
   }).join("");
   box.classList.toggle("hidden", !Q.feed.length);
+  setTimeout(qDtCheck, 0);   // 📜 після запису бою — чи не виконано завдання дня
+}
+// 📜 ЗАВДАННЯ ДНЯ В ПОХОДІ (13.12.2026, за запитом: «при виконанні денного/тижневого/місячного під час походу — у правому
+// верхньому куті показувати про його виконання»). До цього dtEnsure у поході не кликався аж до questClose — ✓ ставився мовчки
+// вже після походу. Тепер — після кожного рядка стрічки (бій, фраза, побічний квест); dtEnsure дешевий і без змін нічого не пише.
+// Картка — у лівому верхньому куті сцени (під «Похід героя»), висить QDT_SHOW мс; кілька одночасно — стовпчиком.
+const QDT_SHOW = 6500;
+function qDtCheck() { if (Q) dtEnsure(); }
+window.addEventListener("dtdone", e => { if (Q) (e.detail || []).forEach(qDtToast); });
+function qDtToast(d) {
+  const box = qEl("q-dt"), L = DT_SLOT_UI[d.slot] || { name: "" }, T = DT_TYPES[d.t] || { icon: "📜" };
+  const el = document.createElement("div");
+  el.className = "q-dt-card " + (L.cls || "");
+  el.innerHTML = ['<span class="q-dt-ic">🏅</span><span class="q-dt-tx"><b>', esc(L.name), ' завдання виконано!</b><small>', T.icon, ' ',
+    esc(dtName(d.t, d.n)), ' ✓</small></span>'].join("");
+  box.appendChild(el);
+  try { sfxMilestone(); } catch (e) { /* без звуку — не біда */ }
+  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 400); }, QDT_SHOW);
 }
 // ── монстр ──
 function qSpawnMonster(idx, side) {
