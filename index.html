@@ -1700,6 +1700,8 @@
   .lb-trio-c { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
   .lb-trio-c b { font-size: 13px; font-weight: 700; color: #fff; }
   .lb-trio-c small { font-size: 9px; opacity: .55; white-space: nowrap; }
+  .lb-trio-c .lb-sigma { margin-top: 2px; font: 500 9px/1 var(--hb-fb, inherit); font-style: normal; color: #7fc8a9; white-space: nowrap; }
+  .lb-trio-c .lb-sigma-e { visibility: hidden; }
   .lb-variable { background: rgba(255,169,77,0.07); padding: 7px 6px 5px; }
   /* повні бічні відступи плашок (старе правило `padding:1px 0` притискало цифри до рамки) */
   .lb-variable .lb-stat-row { border-color: rgba(255,169,77,0.22); padding: 3px 8px 3px 4px; }
@@ -3080,6 +3082,7 @@
     /* стелі рядків — під 14 рядків + «Плани» (06.12.2026: три рядки точності/слів на похід переїхали в «Похід героя», інакше під ними зяяло ~200 px) */
     body.menu-on #lb-totals > .lb-stat-row { flex: 1 1 0; max-height: 46px; }
     body.menu-on #lb-totals > .lb-stat-row.lb-trio { max-height: 52px; }
+    body.menu-on #lb-totals > .lb-stat-row.lb-plan-ladder { max-height: 62px; }   /* + рядок «Σ» під підписами (13.12.2026) */
     body.menu-on #lb-totals .lb-variable { display: flex; flex-direction: column; flex: 3 1 0; max-height: 156px; }
     body.menu-on #lb-totals .lb-variable .lb-stat-row { flex: 1 1 0; max-height: 46px; }
     body.menu-on #lb-records-btn { margin-top: auto; }
@@ -11445,7 +11448,7 @@ function renderLbTotals() {
 // Комірки — ДІАПАЗОНИ: «≥2» = днів з 2 планами, але не 3 (8–11 п.; підпис «≥» — за запитом: «там може бути і 1.5»),
 // до найбільшого досягнутого; остання при > 7 — «≥7» уже з усім, що вище. СУМА комірок
 // (з «0» і «<1») = усі дні від першого. ⚠️ Спершу були накопичувальні «≥N» — власник склав їх і отримав 300 днів замість 195
-// («виглядає так, наче вже 300 днів пройшло») → 07.12.2026 переведено на точні. Не повертати «≥».
+// («виглядає так, наче вже 300 днів пройшло») → 07.12.2026 переведено на точні. Не повертати «≥» у великі числа; накопичувальне — лише дрібним зеленим «Σ» знизу (13.12.2026).
 // 1 план = 4 пункти ≈ 30 хв занять (умовна мірка власника) — години лише підказкою, одиниця лишається «план».
 function thermoRawByDay() {
   const days = loadDays(), duo = loadDuoSessions(), lh = loadLhDone(), songSess = loadSongSessions(), gpt = loadGptRequests();
@@ -11463,19 +11466,22 @@ function planStatsHtml(row, activeDays, missedDays, missedPct) {
   const total = plans.reduce((a, n) => a + n, 0), top = Math.max(0, ...plans), max = Math.min(top, 7);
   const reach = n => plans.filter(x => x >= n).length, exact = n => plans.filter(x => x === n).length;
   const hours = String(total / 2).replace(".", ",");
-  const cell = (n, cap, tip, c) => '<span class="lb-trio-c" title="' + tip + '"><b' + (c ? ' style="color:' + c + '"' : '') + '>' + n + '</b><small>' + cap + '</small></span>';
+  // sigma — третій дрібний рядок «Σ N» = днів з N і більше планів (13.12.2026, власник обрав «Σ під підписом»):
+  // велике число лишається ТОЧНИМ (сума = усі дні), накопичувальне — лише дрібно знизу. «0» і «<1» — порожній рядок для висоти.
+  const cell = (n, cap, tip, c, sigma) => '<span class="lb-trio-c" title="' + tip + '"><b' + (c ? ' style="color:' + c + '"' : '') + '>' + n + '</b><small>' + cap + '</small>' +
+    '<i class="lb-sigma' + (sigma == null ? ' lb-sigma-e' : '') + '">' + (sigma == null ? '·' : 'Σ' + sigma) + '</i></span>';
   // «0» — пропущені дні (07.12.2026, за запитом: «запихнути пропущені дні до тих пунктів»), щоб сходинки йшли від нуля
   const cells = [cell(missedDays || 0, "0", "пропущені дні — без жодних занять (" + missedPct + "% від усіх днів)", "#ff9d9d"),
     cell(Math.max(0, activeDays - reach(1)), "<1", "активні дні без повного плану (менше 4 пунктів за день)", "#ffa94d")];
   for (let n = 1; n <= max; n++) {
     const tail = n === max && top > max;   // останню комірку при > 7 планів — «7+»
-    cells.push(cell(tail ? reach(n) : exact(n), "≥" + n, "днів, коли за день виконано " + (tail ? n + " і більше планів" : "від " + n + " до " + (n + 1) + " планів, не досягнувши " + (n + 1)) +
-      " (" + (n * 4) + (tail ? "+" : "–" + (n * 4 + 3)) + " пунктів)"));
+    cells.push(cell(tail ? reach(n) : exact(n), "≥" + n, (tail ? reach(n) : exact(n)) + " дн. — за день виконано " + (tail ? n + " і більше планів" : "від " + n + " до " + (n + 1) + " планів, не досягнувши " + (n + 1)) +
+      " (" + (n * 4) + (tail ? "+" : "–" + (n * 4 + 3)) + " пунктів) · Σ" + reach(n) + " дн. — " + n + " план" + (n === 1 ? "" : n < 5 ? "и" : "ів") + " і більше", null, reach(n)));
   }
   return [
     row("📋", "Планів виконано", total + '<span class="lb-pct">(≈' + hours + ' год)</span>', "#ffd166",
       "Сума повних планів (4 пункти) по днях — лише пункти самого дня, без перенесення хвоста · 1 план ≈ 30 хв занять"),
-    max ? '<div class="lb-stat-row lb-trio lb-plan-ladder" title="Днів за планами: «0» — пропущені дні, «<1» — активні дні без повного плану, далі — днів з 1, 2, 3… планами, але не наступним (≥1 = 4–7 пунктів, ≥2 = 8–11…) · сума комірок = усі дні"><span class="lb-stat-ic">📶</span>' + cells.join("") + '</div>' : ""
+    max ? '<div class="lb-stat-row lb-trio lb-plan-ladder" title="Днів за планами: «0» — пропущені дні, «<1» — активні дні без повного плану, далі — днів з 1, 2, 3… планами, але не наступним (≥1 = 4–7 пунктів, ≥2 = 8–11…) · сума великих чисел = усі дні · зелене «Σ» знизу — днів з N і більше планів (їх не складати)"><span class="lb-stat-ic">📶</span>' + cells.join("") + '</div>' : ""
   ].join("");
 }
 // ⚔️ ЗОНА «ПОХІД ГЕРОЯ» — показники за останні 20 походів (06.12.2026, за запитом власника; перенесено з «Загальної статистики»).
