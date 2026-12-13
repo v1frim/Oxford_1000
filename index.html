@@ -1864,7 +1864,7 @@
   .qc-opt.got { background: rgba(127,221,64,.16); border-color: #7fdd40; color: #c9ff9e; }
   .qc-score { font-size: .8em; color: #ffe08a; margin-left: 6px; }
   .qm-word .qm-got { color: #9dff7a; font-weight: 700; }
-  .qm-word .qm-cloze-hint { display: block; margin-top: 3px; font-size: .78em; font-weight: 600; color: #ffd166; }
+  .qm-word .qm-cloze-hint { display: block; margin-top: 4px; font-size: .72em; font-weight: 500; font-style: italic; line-height: 1.3; color: #ffd166; }
   .qm-word .qm-def-hint { display: block; margin-top: 4px; font-size: .9em; letter-spacing: .22em; color: #ffd166; }
   .qm-word .qm-rest { display: block; font-size: .78em; color: #ffe08a; margin-top: 2px; }
   .qm-word.syn-miss { border-color: #7fdd40; color: #c9ff9e; box-shadow: 0 0 18px rgba(127,221,64,.55), 0 6px 18px rgba(0,0,0,.35); }
@@ -4180,9 +4180,10 @@ function buildEnDefPool()   { return WORDS.map((_,i)=>i).filter(i=>DEFS[getEn(WO
 let _irrMap = null;
 // 📖 Def — підказка (02.12.2026, скарга «Def — як ребус»): перша літера + риски за довжиною кожного слова відповіді
 // («g___ u_» для give up), як пропуск у Cloze. «to » відкидаємо.
-// 📝 Cloze: укр. значення пропущеного слова (13.12.2026, власник: «там може бути все що завгодно — sweet (солодке) тощо»).
-// Перший глос картки — той самий, під який lookupExample брав речення; дужку-уточнення лишаємо, вона якраз розводить значення.
-function clozeHint(w) { return "(" + getUa(w)[0] + ")"; }
+// 📝 Cloze: НАВІДНА підказка — англ. тлумачення з DEFS (13.12.2026). Привід: «там може бути все що завгодно — sweet тощо».
+// ⚠️ Спершу (того ж дня) було укр. значення «(дідусь)» — власник відкинув: «це вже пряма підказка, а має бути щось наводяще
+// і англійською». DEFS пишуться БЕЗ самого слова й кореня (check-defs.js), тож відповіді не видають. Нема тлумачення — без підказки.
+function clozeHint(w) { return DEFS[getEn(w)[0]] || ""; }
 function defHint(w) { return getEn(w)[0].replace(/^to /, "").split(" ").map(x => x[0] + "_".repeat(Math.max(0, x.length - 1))).join(" "); }
 function irrVerbMap() {
   if (_irrMap) return _irrMap;
@@ -4497,7 +4498,7 @@ function nextWord() {
     wordDisplay.classList.add("multiline");
     // Use innerHTML to style the blank
     wordDisplay.innerHTML = clozeHtml(clozeText);
-    wordTrans.textContent = clozeHint(currentWord);   // 📝 підказка — укр. значення пропуску (13.12.2026)
+    wordTrans.textContent = clozeHint(currentWord);   // 📝 навідна підказка — англ. тлумачення пропуску (13.12.2026)
   }
 
   answerEl.value = "";
@@ -16048,7 +16049,7 @@ function qFight(noPhrase) {
     else if (en.task === "en-def") Q.mon.querySelector(".qm-word").innerHTML = '<span class="qm-task">' + QUEST_EN_TAG[en.task] + '</span>' + wrapSentence(en.text) +
       '<small class="qm-def-hint">' + esc(defHint(WORDS[idx])) + '</small>';
     else Q.mon.querySelector(".qm-word").innerHTML = '<span class="qm-task">' + QUEST_EN_TAG[en.task] + '</span>' + clozeHtml(en.text) +
-      (en.task === "en-cloze" ? '<small class="qm-cloze-hint">' + esc(clozeHint(WORDS[idx])) + '</small>' : "");
+      (en.task === "en-cloze" && clozeHint(WORDS[idx]) ? '<small class="qm-cloze-hint">' + esc(clozeHint(WORDS[idx])) + '</small>' : "");
   } else Q.mon.querySelector(".qm-word").textContent = Q.cur.shown;
   qRoadFitWord();
   Q.speedTo = 0;
