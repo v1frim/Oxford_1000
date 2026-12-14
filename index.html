@@ -3866,6 +3866,49 @@
      до свого reveal-виклику. Реєструється ДО songs.js, бо не має залежностей. -->
 <script>
 addEventListener("load",function(){var l=document.querySelector(".layout");if(l)l.classList.add("ready");});
+// 🛟 ЗАПОБІЖНИК ЗАВАНТАЖЕННЯ (14.12.2026, двічі за 2 дні «сайт накрився» — пів сторінки порожні, після F5 усе ок).
+// Помилка ПІД ЧАС ІНІТУ обриває основний скрипт посередині: усе, що мало намалюватись далі (шапка XP, «Завдання дня»,
+// «Прогрес по днях», «Загальна статистика»), лишається порожнім. Тепер: помилку пишемо в localStorage
+// (oxford_boot_error — щоб Claude міг її прочитати), ОДИН раз тихо перезавантажуємо сторінку (прапор у sessionStorage),
+// а якщо й після цього падає — червоний банер з текстом помилки. Кінець основного скрипта знімає __boot і прапор.
+window.__boot = true;
+(function () {
+  var RETRY = "oxford_boot_retry";
+  function banner(info) {
+    var show = function () {
+      if (document.getElementById("boot-err")) { document.getElementById("boot-err-t").textContent = info; return; }
+      var d = document.createElement("div"); d.id = "boot-err";
+      d.style.cssText = "position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99999;max-width:90vw;padding:8px 36px 8px 12px;" +
+        "background:#3a0d0d;border:1px solid #ff6b6b;color:#ffd6d6;font:600 13px/1.35 system-ui,sans-serif;border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.6)";
+      d.innerHTML = '⚠️ Сторінка завантажилась не повністю — натисни Ctrl+F5. Якщо повториться, скинь цей текст Claude:<br><code id="boot-err-t" style="user-select:all;color:#fff"></code>' +
+        '<button style="position:absolute;right:6px;top:6px;background:none;border:0;color:#ffd6d6;font-size:16px;cursor:pointer" title="закрити">✕</button>';
+      d.querySelector("#boot-err-t").textContent = info;
+      d.querySelector("button").onclick = function () { d.remove(); };
+      document.body.appendChild(d);
+    };
+    if (document.body) show(); else addEventListener("DOMContentLoaded", show);
+  }
+  addEventListener("error", function (e) {
+    if (!window.__boot) return;
+    var t = e.target, info;
+    if (t && t.tagName === "SCRIPT") info = "не завантажився файл " + (t.src || "").split("/").pop();   // dict.js / songs.js не дійшов
+    else {
+      var src = e.filename || "";
+      if (src.indexOf("file:") !== 0 && src.indexOf(location.origin) !== 0) return;   // чужі скрипти (розширення браузера) — не наші
+      info = (e.message || "помилка") + " @ " + src.split("/").pop() + ":" + e.lineno + ":" + e.colno;
+    }
+    try {
+      localStorage.setItem("oxford_boot_error", JSON.stringify({ ts: Date.now(), info: info,
+        stack: e.error && e.error.stack ? String(e.error.stack).slice(0, 2000) : "" }));
+    } catch (err) { console.warn("boot error не записано:", err); }
+    var retried = false;
+    try { retried = !!sessionStorage.getItem(RETRY); if (!retried) sessionStorage.setItem(RETRY, "1"); }
+    catch (err) { retried = true; console.warn("sessionStorage недоступний:", err); }
+    console.error("🛟 помилка при завантаженні:", info, retried ? "(повтор не допоміг — банер)" : "(перезавантажую один раз)");
+    if (!retried) { window.__boot = false; location.reload(); return; }
+    banner(info);
+  }, true);   // capture — щоб ловити й помилки завантаження <script src>
+})();
 // ── Фон за порою дня (Тернопіль) ──
 // Виконується ДО songs.js/основного скрипта → правильний фон з першого кадру, без блимання.
 // ?tod=morning|day|evening|night — форс для перевірки.
@@ -17408,6 +17451,9 @@ document.addEventListener("keydown", e => {
     else exprRate("learning");
   }
 }, true);
+// 🛟 ініт дійшов до кінця — запобіжник завантаження (див. перший <script>) вимикаємо, прапор повтору знімаємо
+window.__boot = false;
+if (typeof sessionStorage !== "undefined") try { sessionStorage.removeItem("oxford_boot_retry"); } catch (e) { console.warn("sessionStorage:", e); }
 </script>
 <div id="milestone-overlay">
   <div class="ms-flash"></div>
