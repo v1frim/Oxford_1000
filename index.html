@@ -2736,6 +2736,7 @@
   /* 🔥 серія днів — та сама плашка-лічильник; .m-res + .ms-streak — щоб перебити --c із :is(#mastery-stats .ms-badge, …) вище */
   body.menu-on .m-res #prog-streak.ms-streak { --c: #ff7a3d; white-space: nowrap; cursor: default; }
   body.menu-on #prog-streak .ms-ic { font-size: 16px; }
+  body.menu-on #prog-streak .ms-sx { margin-left: 7px; font: 600 12px/1 var(--hb-fb); color: #e9dcc6; letter-spacing: 0; vertical-align: 3px; }
   body.menu-on #mastery-stats .ms-known { --c: #7be07b; } body.menu-on #mastery-stats .ms-learning { --c: #87b4ff; } body.menu-on #mastery-stats .ms-new { --c: #ffa94d; }
   body.menu-on .ms-ic { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; font: 700 17px/1 var(--hb-fb); font-style: normal; color: #10140f;
     background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 45%), var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 0 0 2px rgba(0,0,0,.6); }
@@ -9473,7 +9474,10 @@ function renderProgStreak() {
   const el = document.getElementById("prog-streak");
   if (!el) return;
   el.classList.toggle("pending", !!n && !today);
-  el.innerHTML = ['<i class="ms-ic">🔥</i><span class="ms-t"><b>', n, '</b><small>', plural(n, "день", "дні", "днів"), ' поспіль</small></span>'].join("");
+  // поруч із числом — ігри / походи серії та їхні відповіді, як у «Серіях днів підряд» (14.12.2026, за запитом)
+  const sum = cur ? streakSummary(cur) : null, sx = sum && (sum.games || sum.quests) ? streakGamesTxt(sum) : "";
+  el.innerHTML = ['<i class="ms-ic">🔥</i><span class="ms-t"><b>', n, sx ? '<span class="ms-sx" title="ігри й походи серії · у дужках — їхні відповіді">' + sx + '</span>' : '',
+    '</b><small>', plural(n, "день", "дні", "днів"), ' поспіль</small></span>'].join("");
   el.title = !n ? "Серії зараз нема — займись сьогодні, щоб почати" : today ? "Поточна серія днів поспіль" : "Серія ще жива — займись сьогодні, щоб продовжити";
 }
 function renderProgressPanel() {
@@ -11221,6 +11225,24 @@ function renderTabXpDays() {
   }
   lbListEl.innerHTML = html;
 }
+// 🔥 ПІДСУМОК СЕРІЇ: ігри, походи й ОДНЕ спільне число їхніх відповідей — для рядка «Серії днів підряд» і для плашки
+// «N днів поспіль» у шапці (14.12.2026, за запитом «вказуй те саме, що в лідерборді по серії днів»). Історію рішень див. у renderTabStreaks.
+function streakSummary(s) {
+  const qAnsDay = {}, gAnsDay = {}, ansOf = g => (g.score || 0) + (g.wrong || 0) + (g.skipped || 0);
+  loadGamesLog().forEach(g => { const k = tsToDayKey(g.ts), o = g.tag === "quest" ? qAnsDay : gAnsDay; o[k] = (o[k] || 0) + ansOf(g); });
+  const keys = [];
+  for (let d = new Date(s.start + "T12:00:00"); ; d.setDate(d.getDate() + 1)) {
+    const k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    keys.push(k); if (k >= s.end || keys.length > 400) break;
+  }
+  const days = loadDays(), quests = keys.reduce((a, k) => a + ((days[k] || {}).quests || 0), 0);
+  const qAns = keys.reduce((a, k) => a + (qAnsDay[k] || 0), 0);
+  const gAns = Math.max(keys.reduce((a, k) => a + (gAnsDay[k] || 0), 0), s.words - qAns);
+  return { games: s.games || 0, quests, ans: gAns + qAns };
+}
+function streakGamesTxt(m) {
+  return (m.games ? "🎮" + m.games : "") + (m.games && m.quests ? " " : "") + (m.quests ? "⚔️" + m.quests : "") + (m.ans > 0 ? " (" + m.ans + ")" : "");
+}
 function renderTabStreaks() {
   setLbTitle("Серії днів підряд");
   const days = loadDays();
@@ -11234,19 +11256,10 @@ function renderTabStreaks() {
     return;
   }
   lbEmptyEl.classList.add("hidden");
-  // відповіді за днями з ЖУРНАЛУ ІГОР — окремо походи (tag "quest") і звичайні ігри
-  const qAnsDay = {}, gAnsDay = {}, ansOf = g => (g.score || 0) + (g.wrong || 0) + (g.skipped || 0);
-  loadGamesLog().forEach(g => { const k = tsToDayKey(g.ts), o = g.tag === "quest" ? qAnsDay : gAnsDay; o[k] = (o[k] || 0) + ansOf(g); });
   const renderStreak = (s, cls) => {
     const period = s.length === 1
       ? fmtDayKey(s.start)
       : fmtDayKey(s.start) + " – " + (s.ongoing ? "сьогодні" : fmtDayKey(s.end));
-    const totalWords = s.words;   // пораховано в computeStreaks
-    const keys = [];
-    for (let d = new Date(s.start + "T12:00:00"); ; d.setDate(d.getDate() + 1)) {
-      const k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-      keys.push(k); if (k >= s.end || keys.length > 400) break;
-    }
     // ⚠️ З 30.10.2026 — «🎮9 ⚔️17 (251)»: ОДНЕ число відповідей ігор + походів (за запитом «не розбивати на 2»).
     // Історія: рядок 🎮 ігри (їхні відповіді) ⚔️ походи (їхні відповіді) — сесія 63, за запитом: було одне
     // спільне «🎮8 ⚔️5 (73)», і 73 — це відповіді ІГОР; походи додаються СВОЄЮ сумою → «🎮8 (73) ⚔️6 (38)».
@@ -11255,13 +11268,9 @@ function renderTabStreaks() {
     // Запасний шлях для ігор, яких журнал не пише (пул «Знаю»): день − походи, береться більше.
     // У дужках — ЛИШЕ загальна кількість, без неправильних.
     // Решту активностей (🦉, 📚, 🎧…) ПРИБРАНО (сесія 63, за запитом «у серіях лише ігри й походи»).
-    const days = loadDays(), quests = keys.reduce((a, k) => a + ((days[k] || {}).quests || 0), 0);
-    const qAns = keys.reduce((a, k) => a + (qAnsDay[k] || 0), 0);
-    const gAns = Math.max(keys.reduce((a, k) => a + (gAnsDay[k] || 0), 0), totalWords - qAns);
-    const gamesStr = (s.games || quests)
-      ? '<span class="lb-games" title="ігри й походи серії · у дужках — їхні відповіді">· ' +
-        (s.games ? "🎮" + s.games : "") + (s.games && quests ? " " : "") + (quests ? "⚔️" + quests : "") +
-        (gAns + qAns > 0 ? " (" + (gAns + qAns) + ")" : "") + '</span>' : "";   // одне спільне число відповідей (30.10.2026, за запитом)
+    const sum = streakSummary(s);   // рахунок — у streakSummary (той самий для плашки в шапці)
+    const gamesStr = (sum.games || sum.quests)
+      ? '<span class="lb-games" title="ігри й походи серії · у дужках — їхні відповіді">· ' + streakGamesTxt(sum) + '</span>' : "";   // одне спільне число відповідей (30.10.2026, за запитом)
     const wordsStr = "";
     return '<li class="lb-streak ' + cls + '">' +
       '<span class="lb-score">' + s.length + '</span>' +
