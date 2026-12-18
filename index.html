@@ -1759,6 +1759,30 @@
   .q-hud-stats .ok { color: #7be07b; font-weight: 700; } .q-hud-stats .bad { color: #ff8a8a; font-weight: 700; }
   .q-stop { background: rgba(255,107,107,.16); border: 1px solid rgba(255,107,107,.5); color: #ffb3b3; border-radius: 10px; padding: 7px 14px; font-weight: 800; cursor: pointer; font-family: inherit; }
   .q-stop small { opacity: .6; font-weight: 600; }
+  /* ⏱ час походу + ⏸ пауза (18.12.2026, за запитом) — ліворуч угорі, одразу за назвою */
+  .q-clock { display: flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border: 1px solid rgba(255,209,102,.3); border-radius: 10px;
+    background: rgba(255,209,102,.07); color: rgba(255,255,255,.75); font-size: 14px; white-space: nowrap; }
+  .q-clock b { min-width: 42px; font-size: 16px; color: #fff; font-variant-numeric: tabular-nums; }
+  .q-hold-btn { width: 30px; height: 28px; border-radius: 7px; border: 1px solid rgba(255,209,102,.45); background: rgba(255,209,102,.14);
+    color: #ffd166; font-family: inherit; font-weight: 700; font-size: 13px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+  .q-hold-btn:hover { background: rgba(255,209,102,.28); }
+  .q-hold-r, #quest-overlay.q-held .q-hold-p { display: none; } #quest-overlay.q-held .q-hold-r { display: inline; }
+  #quest-overlay.q-final .q-hold-btn { visibility: hidden; }
+  #quest-overlay.q-held .q-clock { border-color: #ffd166; animation: qHeldBlink 1.6s ease-in-out infinite; }
+  @keyframes qHeldBlink { 50% { background: rgba(255,209,102,.22); } }
+  /* на паузі завмирають усі анімації сцени (монстри, хмари, світлячки, стрічка XP) */
+  #quest-overlay.q-held .q-scene, #quest-overlay.q-held .q-scene * { animation-play-state: paused !important; }
+  .q-held-veil { display: none; position: absolute; inset: 0; z-index: 50; background: rgba(6,9,20,.55); backdrop-filter: blur(2px);
+    align-items: center; justify-content: center; }
+  #quest-overlay.q-held .q-held-veil { display: flex; }
+  .q-held-box { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 34px; border-radius: 14px;
+    background: rgba(10,14,30,.92); border: 1px solid rgba(255,209,102,.45); box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+  .q-held-box b { font-size: 30px; color: #ffd166; letter-spacing: .03em; }
+  .q-held-box span { font-size: 14px; color: rgba(255,255,255,.7); }
+  .q-held-go { margin-top: 6px; padding: 9px 20px; border-radius: 10px; border: 1px solid rgba(123,224,123,.6); background: rgba(123,224,123,.16);
+    color: #b9f5b9; font-family: inherit; font-weight: 800; font-size: 16px; line-height: 1; cursor: pointer; }
+  .q-held-go small { opacity: .6; font-weight: 600; font-size: 12px; }
+  #quest-overlay.q-held .q-inrow { opacity: .45; }
   .q-scene { position: relative; flex: 1 1 auto; overflow: hidden; background: #9fc1ea; }
   .q-layer { position: absolute; left: 0; right: 0; background-repeat: repeat-x; }
   /* 🌄 Шари краєвиду малює qApplyScene (рівні CEFR × пора дня); висоти = розмірам плиток SVG */
@@ -3848,6 +3872,8 @@
 <div id="quest-overlay" class="hidden">
   <div class="q-hud">
     <div class="q-title">⚔️ Похід героя<small id="q-set"></small></div>
+    <div class="q-clock" title="Час походу — без пауз (та сама «⏱ тривалість», що в результаті)">⏱ <b id="q-time">0:00</b>
+      <button class="q-hold-btn" data-q="hold" title="Пауза: час стоїть, монстри не з'являються, усе завмирає (клавіша Pause)"><span class="q-hold-p">⏸</span><span class="q-hold-r">▶</span></button></div>
     <div id="q-hud-stats" class="q-hud-stats"></div>
     <button class="q-stop" data-q="stop">🏁 Стоп <small>Esc</small></button>
   </div>
@@ -3857,6 +3883,8 @@
     <div id="q-card" class="q-card hidden"></div>
     <div id="q-feed" class="q-feed hidden"></div>
     <div id="q-dt" class="q-dt" aria-live="polite"></div>
+    <div class="q-held-veil"><div class="q-held-box"><b>⏸ Пауза</b><span>Час стоїть, монстри чекають</span>
+      <button class="q-held-go" data-q="hold">▶ Продовжити <small>Enter</small></button></div></div>
   </div>
   <div class="q-bottom">
     <div id="q-hint" class="q-hint"></div>
@@ -15658,6 +15686,7 @@ function qDayAdd(field, n) {
 // ── сцена: паралакс крутить rAF; швидкість 1 — йдемо, 0 — бій, ±3.2 — тікаємо ──
 function qLoop(ts) {
   if (!Q) return;
+  if (Q.hold) { Q.lastTs = ts; Q.raf = requestAnimationFrame(qLoop); return; }   // ⏸ пауза — паралакс стоїть
   const dt = Q.lastTs ? Math.min(50, ts - Q.lastTs) : 16;
   Q.lastTs = ts;
   Q.speed += (Q.speedTo - Q.speed) * Math.min(1, dt / 160);
@@ -15905,13 +15934,13 @@ function qWalk() {
   qSetInput(false, "…йдемо далі");
   qHint("Герой іде дорогою…");
   qEl("q-card").classList.add("hidden");
-  clearTimeout(Q.timer);
+  qTimerClear();
   if (Q.corpse) { const k = Q.corpse; Q.corpse = null; k.classList.add("gone"); setTimeout(() => k.remove(), 600); }   // 🔁 труп першого монстра (qSynSwap)
   // 🗺️ 4,8% (Duolingo 3% + LingoHut 1,8%) — посеред паузи з'являється пропозиція побічного квесту
   const side = qSideRoll();
-  if (side) { Q.timer = setTimeout(() => qSideOffer(side), 900 + Math.random() * 1300); return; }
+  if (side) { Q.timer = qTimer(() => qSideOffer(side), 900 + Math.random() * 1300); return; }
   // пауза до нового монстра — випадкові 2-5 с (за запитом: «щоби додати елемент неочікуваності»)
-  Q.timer = setTimeout(qFight, 2000 + Math.random() * 3000);
+  Q.timer = qTimer(qFight, 2000 + Math.random() * 3000);
 }
 // ── 💬 ФРАЗА ЗАМІСТЬ МОНСТРА (сесія 64, за запитом) ─────────────────────────────────────────────
 // 8% зустрічей (до 30.10.2026 — 10%) — картка «Вирази і сленг», як у тренажері карток: Enter — показати переклад (+EXPR_CARD_XP),
@@ -16117,7 +16146,7 @@ function qFight(noPhrase) {
   Q.phase = "fight";
   qT("fight");
   Q.mAt = qNow();
-  Q.timer = setTimeout(() => {
+  Q.timer = qTimer(() => {
     if (!Q || Q.phase !== "fight") return;
     qHero("fighting face-" + Q.side);
     Q.mon.classList.add("fighting");
@@ -16220,7 +16249,7 @@ function qMultiNext() {
   const mon = Q.mon;   // нуль вгаданих — монстр просто зникає, Герой іде далі
   mon.classList.remove("fighting"); mon.classList.add("behind");
   setTimeout(() => mon.remove(), 1400);
-  Q.timer = setTimeout(qWalk, 500);
+  Q.timer = qTimer(qWalk, 500);
 }
 // 📖📝 Def / Cloze ПРОГРАНО — БЕЗ ШТРАФУ (28.11.2026, за запитом: «поки жодне слово не викидай зі "Знаю", обкатаємо
 // схему»). Ні mastery, ні «неправильних» дня, ні арени, ні повторів — картка з правильним словом, перекладом,
@@ -16267,7 +16296,7 @@ function qTaskMissNext() {
   const mon = Q.mon;
   mon.classList.remove("fighting"); mon.classList.add("behind");
   setTimeout(() => mon.remove(), 1400);
-  Q.timer = setTimeout(qWalk, 500);
+  Q.timer = qTimer(qWalk, 500);
 }
 // ⏱ ОБЛІК ЧАСУ ПОХОДУ (сесія 61, за запитом «важливо зафіксувати, скільки часу йде на кожен етап»).
 // Кошики: road — ходьба, удари, втечі; fight — від появи монстра до першої відповіді (думав);
@@ -16276,7 +16305,44 @@ function qTaskMissNext() {
 // `oxford_quest_log_v1` (останні 200 походів, у BACKUP_KEYS): час відповіді, картки, повторення, спроби.
 const QUEST_LOG_KEY = "oxford_quest_log_v1";
 const QUEST_LOG_MAX = 200;
-function qNow() { return Date.now(); }
+// ⏸ ПАУЗА ПОХОДУ (18.12.2026, за запитом «треба відійти — щоб усе завмерло і час не тікав»): годинник походу qNow()
+// на паузі стоїть, а після неї йде далі без пропущеного шматка (Q.heldMs — сумарна пауза). Тому ВСІ заміри (кошики qT,
+// «думав над монстром», читання картки, тривалість) викидають паузу самі. ⚠️ Нові заміри часу в поході — лише через qNow().
+function qNow() { const n = Q && Q.hold ? Q.hold.at : Date.now(); return n - (Q && Q.heldMs || 0); }
+// Головний таймер походу (наступний монстр, побічні квести, кроки арени) — ЛИШЕ через qTimer: він пам'ятає функцію й мить
+// спрацювання, щоб пауза могла його зупинити й продовжити з того самого місця. qTimerClear — замість clearTimeout(Q.timer).
+function qTimer(fn, ms) {
+  Q.tFn = fn; Q.tDue = Date.now() + (ms || 0);
+  return setTimeout(() => { if (Q && Q.tFn === fn) Q.tFn = null; fn(); }, ms);
+}
+function qTimerClear() { if (!Q) return; clearTimeout(Q.timer); Q.tFn = null; }
+// ⏱ час походу в шапці (ліворуч угорі) — та сама сума кошиків, що «⏱ тривалість» у результаті
+function qElapsedMs() {
+  if (!Q) return 0;
+  let t = 0; Q_TIME_KEYS.forEach(k => { t += Q.tm[k] || 0; });
+  return t + (Q.tB ? Math.max(0, qNow() - Q.tAt) : 0);
+}
+function qClock() { const el = document.getElementById("q-time"); if (el && Q) el.textContent = qFmtT(qElapsedMs()); }
+function qPause() {
+  if (!Q || Q.hold || Q.stage === "final") return;
+  const now = Date.now();
+  Q.hold = { at: now, fn: Q.tFn, left: Q.tFn ? Math.max(0, Q.tDue - now) : 0, inp: qAnswerEl.disabled };
+  clearTimeout(Q.timer);   // tFn лишається в Q.hold.fn — продовжимо після паузи
+  qAnswerEl.disabled = true; qAnswerEl.blur();
+  questOverlay.classList.add("q-held");
+  qClock();
+}
+function qResume() {
+  if (!Q || !Q.hold) return;
+  const h = Q.hold;
+  Q.heldMs = (Q.heldMs || 0) + (Date.now() - h.at);
+  Q.hold = null;
+  questOverlay.classList.remove("q-held");
+  if (h.fn) Q.timer = qTimer(h.fn, h.left);
+  qAnswerEl.disabled = h.inp;
+  if (!h.inp) qAnswerEl.focus({ preventScroll: true });
+  qClock();
+}
 // етапи часу походу; duo / lh — час на сайті побічного квесту від «Перейти» до «Готово» (30.10.2026, за запитом;
 // до того йшов у «Привал»)
 // phrase — картка 💬 фрази замість монстра (31.10.2026, за запитом; до того йшла в «Дорогу»)
@@ -16351,7 +16417,7 @@ function qKillMon(walkMs, xp) {
   setTimeout(() => { mon.classList.remove("fighting"); qMonSplatDie(mon); qSfx("kill"); qFloat("+" + (xp || 1) + " XP", "xp", Q.side === "left" ? 30 : 70); }, 260);
   setTimeout(() => mon.classList.add("gone"), 1100);
   setTimeout(() => mon.remove(), 1500);
-  Q.timer = setTimeout(qWalk, walkMs);
+  Q.timer = qTimer(qWalk, walkMs);
 }
 // 🔁 СИНОНІМ → ДРУГИЙ МОНСТР (28.11.2026, за запитом «зробимо простіше»): перший монстр ПЕРЕМОЖЕНИЙ — падає й
 // лишається лежати («труп», .corpse) з блідою табличкою «✓ <що вписав>», щоб випадково не вписати те саме ще раз.
@@ -16382,7 +16448,7 @@ function qSynSwap(typed) {
   mon.title = "🔁 той самий переклад — інше англійське слово";
   mon.querySelector(".qm-word").textContent = c.shown;
   qRoadFitWord();
-  Q.timer = setTimeout(() => {
+  Q.timer = qTimer(() => {
     if (!Q || Q.phase !== "syn" || Q.mon !== mon) return;
     qHero("fighting face-" + Q.side);
     mon.classList.add("fighting");
@@ -16436,7 +16502,7 @@ function qSynAnswer(val, auto) {
   const bw = Q.mon && Q.mon.querySelector(".qm-word");
   if (bw) { bw.textContent = exp; bw.classList.add("syn-miss"); }
   qFeed(c.idx, [["0", "не дописав"]], "syn");   // у тому ж рядку, що й синонім (див. qFeed «syn»)
-  Q.timer = setTimeout(() => { if (Q && Q.phase === "kill") qKillMon(900); }, 2800);
+  Q.timer = qTimer(() => { if (Q && Q.phase === "kill") qKillMon(900); }, 2800);
 }
 // 🔤 бульбашка монстра-дієслова: «eat → ate · …» (вписані форми зеленим)
 function qIrrBubble() {
@@ -16512,7 +16578,7 @@ function qFightAnswer(val, auto) {
     qHero("hurt face-" + Q.side);
     qSfx("hurt");
     qHud();
-    Q.timer = setTimeout(() => qStudy(val.trim()), 450);
+    Q.timer = qTimer(() => qStudy(val.trim()), 450);
   }
 }
 // ── вивчення посеред походу: слово + приклад із перекладом → «Готово» → 3 правильні ──
@@ -16623,7 +16689,7 @@ function qDrillAnswer(val, auto) {
     // далі від нього, тож у повторенні й надалі є обидва боки.
     const cur = d.plan[d.n % d.plan.length], flip = x => x === "ua-en" ? "en-ua" : "ua-en";
     for (let i = d.n, x = flip(cur); i < d.plan.length; i++, x = flip(x)) d.plan[i] = x;
-    Q.timer = setTimeout(() => { if (Q && Q.phase === "drill") qDrillAsk(); }, 1700);
+    Q.timer = qTimer(() => { if (Q && Q.phase === "drill") qDrillAsk(); }, 1700);
   }
 }
 // Удар у повторенні / на арені: правильна — герой б'є монстра, помилка — монстр б'є героя.
@@ -16655,12 +16721,12 @@ function qFlee() {
   mon.classList.add("behind");
   qFloat("💨", "dust", Q.side === "left" ? 58 : 42);
   setTimeout(() => mon.remove(), 1400);
-  Q.timer = setTimeout(qWalk, 1500);
+  Q.timer = qTimer(qWalk, 1500);
 }
 // ── стоп → підсумок → арена з тими, від кого втік → фінал ──
 function questStop() {
   if (!Q || Q.stage !== "road") return;
-  clearTimeout(Q.timer);
+  qTimerClear();
   Q.stage = "pause";
   // ⚠️ ФАЗУ СКИДАЄМО (12.11.2026, скарга «гра зависла і не дає монстрів з арени»): стара фаза (offer —
   // пропозиція Duolingo/LingoHut, phrase, study, arenaStudy) лишалась, і Enter на привалі йшов у її гілку
@@ -16757,8 +16823,8 @@ addEventListener("resize", () => { if (Q && Q.stage === "arena" && Q.arena) qAre
 function qArenaNext() {
   const A = Q.arena;
   if (!A.left.size) {
-    if (Q.pre) { Q.timer = setTimeout(qRoadAfterArena, 1100); return; }   // передарену добито — у дорогу
-    setTimeout(questFinal, 900); return;
+    if (Q.pre) { Q.timer = qTimer(qRoadAfterArena, 1100); return; }   // передарену добито — у дорогу
+    Q.timer = qTimer(questFinal, 900); return;
   }
   // ⚠️ ХАОТИЧНИЙ ПОРЯДОК (сесія 63, за скаргою: «усім по разу, потім по два, і всі синхронно
   // відлітають у кінці»). Було: завжди брався той, кому лишилось найбільше ударів → строгі кола.
@@ -16817,9 +16883,9 @@ function qArenaAnswer(val, auto) {
       setTimeout(() => el.classList.add("gone"), 1000);
       setTimeout(() => { el.remove(); delete A.els[idx]; qArenaLayout(); }, 1400);
       qHud();
-      Q.timer = setTimeout(qArenaNext, 1000);
+      Q.timer = qTimer(qArenaNext, 1000);
     } else {
-      Q.timer = setTimeout(qArenaNext, 450);
+      Q.timer = qTimer(qArenaNext, 450);
     }
   } else {
     el.classList.add("strike-back");
@@ -16831,7 +16897,7 @@ function qArenaAnswer(val, auto) {
     for (let i = n, x = flip(pl[n]); i < pl.length; i++, x = flip(x)) pl[i] = x;
     // ⚠️ Сесія 66 (скарга: «слово лиш на ~1 секунду, без прикладу — не встигаю повторити»): було
     // ✗ у бульбашці на 1.9 с і одразу далі. Тепер — картка як у поході (приклад, 🔊), чекає Enter.
-    Q.timer = setTimeout(() => {
+    Q.timer = qTimer(() => {
       el.classList.remove("strike-back");
       el.querySelector(".qm-word").style.visibility = "hidden";   // бульбашка «✗ …» просвічувала крізь картку
       Q.phase = "arenaStudy";
@@ -16855,13 +16921,13 @@ function qArenaGoBtn() {
 function qMidArena() {
   if (!Q || Q.stage !== "road" || !(Q.phase === "walk" || Q.phase === "fight")) return;
   if (qArenaPending().length < QUEST_MID_ARENA) return;
-  clearTimeout(Q.timer);
+  qTimerClear();
   const m = Q.phase === "fight" ? Q.mon : null;
   Q.phase = "toarena"; Q.speedTo = 0; Q.mon = null;
   qSetInput(false);
   qHero("");
   if (m) { m.classList.remove("fighting"); m.classList.add("behind"); setTimeout(() => m.remove(), 1300); }   // монстр відступає
-  Q.timer = setTimeout(() => { if (!Q || Q.phase !== "toarena") return; Q.arenaPool = qArenaPending(); qArenaStart("mid"); }, m ? 800 : 200);
+  Q.timer = qTimer(() => { if (!Q || Q.phase !== "toarena") return; Q.arenaPool = qArenaPending(); qArenaStart("mid"); }, m ? 800 : 200);
 }
 function qArenaStudyDone() {
   if (!Q || Q.phase !== "arenaStudy") return;
@@ -16940,7 +17006,7 @@ function qWordsHtml(known, mlog, alog) {   // mlog/alog — для минуло�
 }
 function questFinal() {
   if (!Q) return;
-  clearTimeout(Q.timer);
+  qTimerClear();
   qT(null);                                        // ⏱ облік зупинено
   qGptUpd();
   // недобиті на арені лишаються стояти (чекають наступного походу), але вже без слова й підсвітки
@@ -17311,6 +17377,8 @@ function questStart() {
   qEl("q-skip").textContent = "💨 Втекти";
   questOverlay.classList.remove("hidden", "q-noinput", "q-final");
   qHud();
+  questOverlay.classList.remove("q-held");
+  Q.clockT = setInterval(qClock, 1000); qClock();   // ⏱ час походу в шапці
   Q.raf = requestAnimationFrame(qLoop);
   sfxStart();
   // недобиті з минулих походів — першим ділом, за правилами арени
@@ -17320,9 +17388,11 @@ function questStart() {
 }
 function questClose(again) {
   if (!Q) return;
-  clearTimeout(Q.timer);
+  qTimerClear();
+  clearInterval(Q.clockT);
   cancelAnimationFrame(Q.raf);
   Q = null;
+  questOverlay.classList.remove("q-held");
   questOverlay.classList.add("hidden");
   questOverlay.classList.remove("q-final");
   qEl("q-actors").querySelectorAll(".q-mon,.q-float").forEach(x => x.remove());
@@ -17368,6 +17438,9 @@ questOverlay.addEventListener("click", e => {
   const b = e.target.closest("[data-q]");
   if (!b || !Q) return;
   const a = b.dataset.q;
+  // ⏸ пауза: «⏸/▶» перемикає; «Стоп» — спершу знімає паузу (годинник має дійти до правильного кінця); решта мовчить
+  if (a === "hold") { Q.hold ? qResume() : qPause(); return; }
+  if (Q.hold) { if (a !== "stop") return; qResume(); }
   if (a === "say") speak(Q.say);
   else if (a === "sayex" && Q.sayEx) speak(Q.sayEx);
   else if (a === "exua") b.classList.toggle("open");
@@ -17400,6 +17473,9 @@ document.getElementById("quest-btn").addEventListener("click", questStart);
 document.addEventListener("keydown", e => {
   if (!Q) return;
   e.stopPropagation();
+  // ⏸ клавіша Pause/Break — пауза; на паузі Enter / Пробіл / Esc / Pause — продовжити, решта клавіш нічого не робить
+  if (Q.hold) { e.preventDefault(); if (!e.repeat && ["Enter", " ", "Escape", "Pause"].includes(e.key)) qResume(); return; }
+  if (e.key === "Pause") { e.preventDefault(); qPause(); return; }
   // 🏟️ Shift+Enter — «На арену» (30.10.2026, за запитом), лише коли кнопка видима; інакше — звичайний Enter
   if (e.key === "Enter" && e.shiftKey && !document.getElementById("q-arena-go").classList.contains("hidden")) { e.preventDefault(); if (!e.repeat) qMidArena(); }
   else if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) qEnter(); }
