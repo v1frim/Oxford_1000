@@ -1767,7 +1767,7 @@
     color: #ffd166; font-family: inherit; font-weight: 700; font-size: 13px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
   .q-hold-btn:hover { background: rgba(255,209,102,.28); }
   .q-hold-r, #quest-overlay.q-held .q-hold-p { display: none; } #quest-overlay.q-held .q-hold-r { display: inline; }
-  #quest-overlay.q-final .q-hold-btn { visibility: hidden; }
+  #quest-overlay:is(.q-final, .q-rest) .q-hold-btn { visibility: hidden; }   /* привал і фінал — годинник і так стоїть */
   #quest-overlay.q-held .q-clock { border-color: #ffd166; animation: qHeldBlink 1.6s ease-in-out infinite; }
   @keyframes qHeldBlink { 50% { background: rgba(255,209,102,.22); } }
   /* на паузі завмирають усі анімації сцени (монстри, хмари, світлячки, стрічка XP) */
@@ -16309,7 +16309,10 @@ const QUEST_LOG_MAX = 200;
 // ⏸ ПАУЗА ПОХОДУ (18.12.2026, за запитом «треба відійти — щоб усе завмерло і час не тікав»): годинник походу qNow()
 // на паузі стоїть, а після неї йде далі без пропущеного шматка (Q.heldMs — сумарна пауза). Тому ВСІ заміри (кошики qT,
 // «думав над монстром», читання картки, тривалість) викидають паузу самі. ⚠️ Нові заміри часу в поході — лише через qNow().
-function qNow() { const n = Q && Q.hold ? Q.hold.at : Date.now(); return n - (Q && Q.heldMs || 0); }
+// 🏁 ПРИВАЛ теж стоїть (18.12.2026, скарга «поставив паузу, а відлік іде» — то був привал після «Стоп»): Q.restAt — мить приходу
+// на привал; знімає qRestEnd() при виході (арена / фінал). На привалі ⏸ не потрібна — годинник і так стоїть.
+function qNow() { const n = Q && Q.restAt ? Q.restAt : Q && Q.hold ? Q.hold.at : Date.now(); return n - (Q && Q.heldMs || 0); }
+function qRestEnd() { if (Q && Q.restAt) { Q.heldMs = (Q.heldMs || 0) + (Date.now() - Q.restAt); Q.restAt = null; } }
 // Головний таймер походу (наступний монстр, побічні квести, кроки арени) — ЛИШЕ через qTimer: він пам'ятає функцію й мить
 // спрацювання, щоб пауза могла його зупинити й продовжити з того самого місця. qTimerClear — замість clearTimeout(Q.timer).
 function qTimer(fn, ms) {
@@ -16329,21 +16332,20 @@ function qClock() { qAutoEndCheck(); const el = document.getElementById("q-time"
 // Час — без паузи (як завжди), запис — у ТОЙ день, коли натиснули паузу (Q.logTs = 23:59 того дня, якщо північ уже минула).
 // Недобиті монстри арени лишаються в oxford_quest_arena — зустрінуть на початку наступного походу, як після Esc.
 function qAutoEndCheck() {
-  if (!Q || !Q.hold || Q.stage === "final") return;
-  const now = new Date(), crossed = todayKey() !== Q.hold.day;
+  if (!Q || !(Q.hold || Q.restAt) || Q.stage === "final") return;   // пауза АБО привал (він теж стоїть)
+  const day = Q.hold ? Q.hold.day : Q.restDay;
+  const now = new Date(), crossed = todayKey() !== day;
   if (!crossed && !(now.getHours() === 23 && now.getMinutes() >= 59)) return;
-  const day = Q.hold.day;
   if (crossed) Q.logTs = new Date(day + "T23:59:00").getTime();
-  Q.heldMs = (Q.heldMs || 0) + (Date.now() - Q.hold.at);   // знімаємо паузу БЕЗ відновлення таймера — далі лише фінал
-  Q.hold = null;
+  if (Q.hold) { Q.heldMs = (Q.heldMs || 0) + (Date.now() - Q.hold.at); Q.hold = null; }   // знімаємо паузу БЕЗ відновлення таймера — далі лише фінал
   questOverlay.classList.remove("q-held");
   questFinal();
   const card = qEl("q-card");
-  if (card) card.insertAdjacentHTML("afterbegin", '<div class="qc-sub qc-auto">⏰ Похід на паузі до кінця доби — завершено автоматично, як через Esc. ' +
+  if (card) card.insertAdjacentHTML("afterbegin", '<div class="qc-sub qc-auto">⏰ Похід на паузі / привалі до кінця доби — завершено автоматично, як через Esc. ' +
     'Час і результат зараховано за ' + fmtDayKey(day) + '; недобиті монстри чекатимуть на арені наступного походу.</div>');
 }
 function qPause() {
-  if (!Q || Q.hold || Q.stage === "final") return;
+  if (!Q || Q.hold || Q.stage === "final" || Q.restAt) return;
   const now = Date.now();
   Q.hold = { at: now, day: todayKey(), fn: Q.tFn, left: Q.tFn ? Math.max(0, Q.tDue - now) : 0, inp: qAnswerEl.disabled };
   clearTimeout(Q.timer);   // tFn лишається в Q.hold.fn — продовжимо після паузи
@@ -16752,6 +16754,8 @@ function questStop() {
   // `qEnter` — напр. qSideSkip ховав картку привалу, а дорога вже стояла → порожній екран без поля вводу.
   Q.speedTo = 0;
   qT("pause");
+  Q.restAt = Date.now(); Q.restDay = todayKey();   // 🏁 на привалі годинник стоїть (qNow)
+  questOverlay.classList.add("q-rest");
   questOverlay.classList.add("q-noinput");
   qHero("");
   if (Q.mon && Q.phase === "fight") Q.mon.remove();   // недобитий монстр без відповіді — просто зникає
@@ -16774,6 +16778,7 @@ function questStop() {
 function qArenaStart(pre) {
   Q.pre = pre === "mid" ? "mid" : !!pre;
   Q.feedArena = null;                              // нова арена — новий рядок у стрічці XP
+  qRestEnd(); questOverlay.classList.remove("q-rest");   // з привалу на арену — годинник знову йде
   Q.stage = "arena"; Q.phase = "arena";
   qT("arena");
   questOverlay.classList.remove("q-noinput");
@@ -17026,6 +17031,7 @@ function qWordsHtml(known, mlog, alog) {   // mlog/alog — для минуло�
 function questFinal() {
   if (!Q) return;
   qTimerClear();
+  qRestEnd(); questOverlay.classList.remove("q-rest");
   qT(null);                                        // ⏱ облік зупинено
   qGptUpd();
   // недобиті на арені лишаються стояти (чекають наступного походу), але вже без слова й підсвітки
@@ -17396,7 +17402,7 @@ function questStart() {
   qEl("q-skip").textContent = "💨 Втекти";
   questOverlay.classList.remove("hidden", "q-noinput", "q-final");
   qHud();
-  questOverlay.classList.remove("q-held");
+  questOverlay.classList.remove("q-held", "q-rest");
   Q.clockT = setInterval(qClock, 1000); qClock();   // ⏱ час походу в шапці
   Q.raf = requestAnimationFrame(qLoop);
   sfxStart();
@@ -17411,7 +17417,7 @@ function questClose(again) {
   clearInterval(Q.clockT);
   cancelAnimationFrame(Q.raf);
   Q = null;
-  questOverlay.classList.remove("q-held");
+  questOverlay.classList.remove("q-held", "q-rest");
   questOverlay.classList.add("hidden");
   questOverlay.classList.remove("q-final");
   qEl("q-actors").querySelectorAll(".q-mon,.q-float").forEach(x => x.remove());
