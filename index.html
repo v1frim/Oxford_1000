@@ -1782,6 +1782,7 @@
   .q-held-go { margin-top: 6px; padding: 9px 20px; border-radius: 10px; border: 1px solid rgba(123,224,123,.6); background: rgba(123,224,123,.16);
     color: #b9f5b9; font-family: inherit; font-weight: 800; font-size: 16px; line-height: 1; cursor: pointer; }
   .q-held-go small { opacity: .6; font-weight: 600; font-size: 12px; }
+  .qc-auto { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: rgba(255,209,102,.12); border: 1px solid rgba(255,209,102,.4); color: #ffe3a3; }
   #quest-overlay.q-held .q-inrow { opacity: .45; }
   .q-scene { position: relative; flex: 1 1 auto; overflow: hidden; background: #9fc1ea; }
   .q-layer { position: absolute; left: 0; right: 0; background-repeat: repeat-x; }
@@ -16322,11 +16323,29 @@ function qElapsedMs() {
   let t = 0; Q_TIME_KEYS.forEach(k => { t += Q.tm[k] || 0; });
   return t + (Q.tB ? Math.max(0, qNow() - Q.tAt) : 0);
 }
-function qClock() { const el = document.getElementById("q-time"); if (el && Q) el.textContent = qFmtT(qElapsedMs()); }
+function qClock() { qAutoEndCheck(); const el = document.getElementById("q-time"); if (el && Q) el.textContent = qFmtT(qElapsedMs()); }
+// ⏰ ПАУЗА ДО КІНЦЯ ДОБИ (18.12.2026, за запитом: «відійшов і не віджав паузу — нехай гра сама завершить похід, ніби я вийшов
+// через Esc»): о 23:59 (або якщо доба вже змінилась — комп спав, вкладку пригальмовано) похід на паузі сам іде у фінал.
+// Час — без паузи (як завжди), запис — у ТОЙ день, коли натиснули паузу (Q.logTs = 23:59 того дня, якщо північ уже минула).
+// Недобиті монстри арени лишаються в oxford_quest_arena — зустрінуть на початку наступного походу, як після Esc.
+function qAutoEndCheck() {
+  if (!Q || !Q.hold || Q.stage === "final") return;
+  const now = new Date(), crossed = todayKey() !== Q.hold.day;
+  if (!crossed && !(now.getHours() === 23 && now.getMinutes() >= 59)) return;
+  const day = Q.hold.day;
+  if (crossed) Q.logTs = new Date(day + "T23:59:00").getTime();
+  Q.heldMs = (Q.heldMs || 0) + (Date.now() - Q.hold.at);   // знімаємо паузу БЕЗ відновлення таймера — далі лише фінал
+  Q.hold = null;
+  questOverlay.classList.remove("q-held");
+  questFinal();
+  const card = qEl("q-card");
+  if (card) card.insertAdjacentHTML("afterbegin", '<div class="qc-sub qc-auto">⏰ Похід на паузі до кінця доби — завершено автоматично, як через Esc. ' +
+    'Час і результат зараховано за ' + fmtDayKey(day) + '; недобиті монстри чекатимуть на арені наступного походу.</div>');
+}
 function qPause() {
   if (!Q || Q.hold || Q.stage === "final") return;
   const now = Date.now();
-  Q.hold = { at: now, fn: Q.tFn, left: Q.tFn ? Math.max(0, Q.tDue - now) : 0, inp: qAnswerEl.disabled };
+  Q.hold = { at: now, day: todayKey(), fn: Q.tFn, left: Q.tFn ? Math.max(0, Q.tDue - now) : 0, inp: qAnswerEl.disabled };
   clearTimeout(Q.timer);   // tFn лишається в Q.hold.fn — продовжимо після паузи
   qAnswerEl.disabled = true; qAnswerEl.blur();
   questOverlay.classList.add("q-held");
@@ -16974,7 +16993,7 @@ function qLogQuest(ts) {
   qGptUpd();
   Q.logged = true;
   ts = ts || questTimeSummary();
-  const g = { score: Q.won, wrong: qBad(), skipped: 0, mode: Q.auto ? "mix" : Q.dir, ts: Date.now(), wordCount: WORDS.length, tag: "quest",
+  const g = { score: Q.won, wrong: qBad(), skipped: 0, mode: Q.auto ? "mix" : Q.dir, ts: Q.logTs || Date.now(), wordCount: WORDS.length, tag: "quest",   // logTs — ⏰ автофінал після півночі (qAutoEndCheck)
               time: ts.sec, n: ts.n, kills: questKillsFrom(Q.mlog, Q.alog), ...(Q.cefr ? { cefr: Q.cefr } : {}) };
   appendGamesLog(g);
   updateLatest(g);
