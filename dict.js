@@ -4989,7 +4989,7 @@ const WORDS = [
   {en:"dental floss",ua:"зубна нитка",uaAlt:["нитка для зубів"]},
   {en:"dental hygienist",ua:"зубний гігієніст",uaAlt:["гігієніст"]},
   {en:"whitening",ua:"відбілювання",uaAlt:["освітлення"],enAlt:["bleaching"]},
-  {en:"basin",ua:"умивальник",uaAlt:["раковина","таз","басейн"],enAlt:["bathroom sink","washbasin"]},
+  {en:"basin",ua:"умивальник",uaAlt:["раковина","таз","басейн"],enAlt:["bathroom sink","washbasin","sink"]},
   {en:"probe",ua:"зонд",uaAlt:["досліджувати","розслідування","щуп"]},
   {en:"dental",ua:"зубний",uaAlt:["стоматологічний"]},
   {en:"to floss",ua:"чистити зубною ниткою",uaAlt:["почистити зубною ниткою"]},
