@@ -15804,7 +15804,7 @@ function qBonusLabel(b) { return b === 3 ? "нове слово" : b === 5 ? "у
 const QUEST_TRY_XP = 5;   // 06.12.2026: 3 → 5 (таблиця балансу — як картка після поразки, бо це та сама картка)
 // раніше: 04.12.2026: 4 → 3 (за запитом — промах не має давати вдвічі більше за перемогу +2); історію не переписуємо
 const QUEST_XP_CAT = { "🔒 закрито": "kclose", "спроба": "try", "перемога": "win", "дописав": "win", "нове слово": "new", "у «Знаю»": "know", "нове → «Знаю»": "know",
-  "випало зі «Знаю»": "drop", "бонус слова": "bonus", "підівчив": "drill", "втік": "loss" };
+  "випало зі «Знаю»": "drop", "бонус слова": "bonus", "підівчив": "drill", "втік": "loss", "не дописав": "loss" };
 function qXpBy(cat, v) {
   if (!Q || !v) return;
   const o = Q.xpBy[cat] || (Q.xpBy[cat] = { v: 0, n: 0 });
@@ -16522,7 +16522,11 @@ function qSynAnswer(val, auto) {
   qHint("Очікувалось: " + exp + " · без штрафу");
   const bw = Q.mon && Q.mon.querySelector(".qm-word");
   if (bw) { bw.textContent = exp; bw.classList.add("syn-miss"); }
-  qFeed(c.idx, [["0", "не дописав"]], "syn");   // у тому ж рядку, що й синонім (див. qFeed «syn»)
+  // ⚡ (19.12.2026, за запитом: «помилки ми також враховуємо як +1») — як програний бій: +1 XP за витрачений час.
+  // Решта лишається «без штрафу»: mastery, «неправильні» дня, арена — не чіпаємо. Поле дня `questLoss` пишемо РАЗОМ з addXp.
+  addXp(QUEST_LOSS_XP); qDayAdd("questLoss");
+  qFeed(c.idx, [[QUEST_LOSS_XP ? "+" + QUEST_LOSS_XP : "0", "не дописав"]], "syn");   // у тому ж рядку, що й синонім (див. qFeed «syn»)
+  qHud();
   Q.timer = qTimer(() => { if (Q && Q.phase === "kill") qKillMon(900); }, 2800);
 }
 // 🔤 бульбашка монстра-дієслова: «eat → ate · …» (вписані форми зеленим)
