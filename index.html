@@ -16919,7 +16919,8 @@ function qArenaAnswer(val, auto) {
     el.classList.add("strike-back");
     qHero("hurt face-right arena");
     qSfx("hurt");
-    el.querySelector(".qm-word").innerHTML = '✗ <b>' + esc(getCorrectAnswer()) + '</b>';
+    // ⚠️ (19.12.2026, за запитом) бульбашку «✗ правильна відповідь» ПРИБРАНО — пережиток до картки «Монстр устояв»
+    // (сесія 66): білий напис миготів ~0,5 с і дублював картку. Бульбашка лишає слово-питання й ховається під картку.
     // як у повторенні (сесія 63): наступного разу цей монстр питає у ЗВОРОТНОМУ напрямку, далі чергується
     const pl = A.plan[idx], n = (A.cnt[idx] || 0) % pl.length, flip = x => x === "ua-en" ? "en-ua" : "ua-en";
     for (let i = n, x = flip(pl[n]); i < pl.length; i++, x = flip(x)) pl[i] = x;
@@ -16927,7 +16928,7 @@ function qArenaAnswer(val, auto) {
     // ✗ у бульбашці на 1.9 с і одразу далі. Тепер — картка як у поході (приклад, 🔊), чекає Enter.
     Q.timer = qTimer(() => {
       el.classList.remove("strike-back");
-      el.querySelector(".qm-word").style.visibility = "hidden";   // бульбашка «✗ …» просвічувала крізь картку
+      el.querySelector(".qm-word").style.visibility = "hidden";   // бульбашка просвічувала крізь картку
       Q.phase = "arenaStudy";
       qStudyCard(val.trim(), "🏟️ Монстр устояв — глянь ще раз",
         '<button class="qc-go" data-q="arena-next">✓ Далі <small>Enter</small></button>');
