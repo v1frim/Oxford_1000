@@ -1887,6 +1887,7 @@
   .qc-opts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0 6px; }
   .qc-opt { padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); font-size: 18px; }
   .qc-opt.got { background: rgba(127,221,64,.16); border-color: #7fdd40; color: #c9ff9e; }
+  .qc-new { margin-left: 6px; font-size: 11px; color: #ffa94d; vertical-align: middle; cursor: help; }
   .qc-score { font-size: .8em; color: #ffe08a; margin-left: 6px; }
   .qm-word .qm-got { color: #9dff7a; font-weight: 700; }
   .qm-word .qm-cloze-hint { display: block; margin-top: 4px; font-size: .72em; font-weight: 500; font-style: italic; line-height: 1.3; color: #ffd166; }
@@ -8286,6 +8287,42 @@ function schedTouch(idx) {
 // ревізій не буває за означенням, а повний чипс рівня = вивчення + ревізії.
 // 🗺️ ДІАПАЗОН ПОХОДУ ОБМЕЖУЄ ЛИШЕ НОВІ (03.12.2026, рішення користувача): «Вивчаю» й перевірки «Знаю» — з УСІХ рівнів (усе, що
 // вже є в mastery), інакше при зміні діапазону (A1–B1 → A2–B2 …) слова з рівня, що вийшов, перестали б траплятися.
+// 📌 ЧЕРГА НОВИХ ЗІ SYN/ANT (21.12.2026, за запитом: «з'явився антонім insufficient, а воно ще ні разу не попадалось —
+// щоб не просто побачив, а дійсно вчилось»). Невгадане слово-відповідь на картці Syn/Ant походу, яке є карткою словника і
+// ще НЕ має запису в mastery, стає в чергу; наступні перебудови черги походу беруть нові СПЕРШУ звідси — у межах тих самих
+// квотових слотів нових (регулятор «● Нові»), НЕЗАЛЕЖНО від діапазону CEFR. Слово виходить із черги, щойно з'явився запис
+// у mastery (перший показ). `oxford_pend_v1` = [wordKey, …] FIFO, у BACKUP_KEYS.
+// ⚠️ Оголошено ДО balanceModel (рахує pendCount при завантаженні) — інакше TDZ.
+const PEND_KEY = "oxford_pend_v1";
+const PEND_MAX = 200;
+function loadPend() {
+  try { const a = JSON.parse(localStorage.getItem(PEND_KEY) || "[]"); return Array.isArray(a) ? a : []; }
+  catch (e) { console.warn("oxford_pend_v1 зіпсований — черга з нуля", e); return []; }
+}
+function savePend(a) { localStorage.setItem(PEND_KEY, JSON.stringify(a)); }
+function pendCardIdx(w) { let i = indexOfWordKey(w); if (i < 0 && !/^to /.test(w)) i = indexOfWordKey("to " + w); return i; }
+// Додає ще не бачені слова; повертає Set тих слів (як у списку), що зараз у черзі — для позначки на картці
+function pendAdd(words) {
+  const m = loadMastery(), a = loadPend(), out = new Set();
+  for (const w of words) {
+    const i = pendCardIdx(w);
+    if (i < 0) continue;
+    const key = wordKey(WORDS[i]);
+    if (m[key] !== undefined) continue;
+    out.add(w);
+    if (a.indexOf(key) < 0) a.push(key);
+  }
+  if (a.length > PEND_MAX) a.splice(0, a.length - PEND_MAX);
+  if (out.size) savePend(a);
+  return out;
+}
+function pendCount() { const m = loadMastery(); return loadPend().filter(k => m[k] === undefined).length; }
+// Індекси черги (FIFO) без уже показаних; показані заодно прибирає зі сховища
+function pendTake() {
+  const m = loadMastery(), a = loadPend(), keep = a.filter(k => m[k] === undefined && indexOfWordKey(k) >= 0);
+  if (keep.length !== a.length) savePend(keep);
+  return keep.map(indexOfWordKey);
+}
 function questSchedPool(pool) {
   const inPool = new Set(pool), out = pool.slice();
   for (const key of Object.keys(loadMastery())) { const i = indexOfWordKey(key); if (i >= 0 && !inPool.has(i)) out.push(i); }
@@ -8323,7 +8360,16 @@ function buildSchedQueue(pool, spread) {
   const takeQuota = (primary, spare) => { let w = pickRand(primary); if (w === undefined) w = pickRand(spare); if (w !== undefined) quota.push(w); };
   for (let k = 0; k < (bal ? 0 : SCHED_OLD_PER_GAME); k++)   takeQuota(old, fresh);   // похід — без слоту «старого» (03.12.2026)
   const freshN = bal ? bal.n : SCHED_FRESH_PER_GAME;   // ⚖️ похід — BAL_NEW (4)
-  for (let k = 0; k < freshN; k++) takeQuota(fresh, old);
+  const pendQ = bal ? pendTake() : [];   // 📌 похід — спершу нові з черги Syn/Ant (поза діапазоном теж)
+  for (let k = 0; k < freshN; k++) {
+    if (pendQ.length) {
+      const pi = pendQ.shift(), pk = wordKey(WORDS[pi]), fi = fresh.findIndex(j => wordKey(WORDS[j]) === pk);
+      if (fi >= 0) fresh.splice(fi, 1);   // слово з діапазону — не взяти вдруге як звичайне нове
+      quota.push(pi);
+      continue;
+    }
+    takeQuota(fresh, old);
+  }
   const capK = bal ? bal.k : Math.round(SCHED_QUEUE_LEN * kcShare());   // 🎯 перевірки «Знаю»: похід — balanceModel (BAL_K)
   const dueK = due.filter(x => x.k), dueL = due.filter(x => !x.k);   // обидва вже за затримкою
   const head = dueK.slice(0, capK).concat(dueL).slice(0, SCHED_QUEUE_LEN);
@@ -8497,7 +8543,7 @@ function balanceModel(pool, tune) {
   // 🎛 (05.12.2026) регулятори походу: нові й МАКСИМУМ «Знаю» — з questTune() (за замовчуванням BAL_NEW і BAL_K[1]);
   // мінімум «Знаю» = min(BAL_K[0], макс). k і a перевизначаються РАЗОМ (test-sched звіряє capK = round(30·a)).
   const tn = tune || questTune(), kHi = tn.kMax, kLo = Math.min(BAL_K[0], kHi);
-  const n = N ? tn.newN : 0;   // нові — фіксовано (регулятор)
+  const n = (N || pendCount()) ? tn.newN : 0;   // нові — фіксовано (регулятор); 📌 черга Syn/Ant теж дає нові
   const wAk = wA * BAL_K_W;   // «Вивчаю» — пріоритетніше
   const k = K && kHi ? Math.max(kLo, Math.min(kHi, Math.round((Q - n) * wAk / Math.max(1, wAk + wB)))) : 0;   // «Знаю» vs «Вивчаю» — за обсягом
   return { p, K, L, N, wA: Math.round(wA), wB: Math.round(wB), wC, k, n, l: Q - k - n, a: k / Q, c: n / Q };
@@ -8728,7 +8774,7 @@ const BACKUP_KEYS = [
   "oxford_expr_status_v1","oxford_games_log_v1","oxford_movies_v1","oxford_mastery_trans_v1","oxford_words_added_v1",
   "oxford_self_reviews_v1","oxford_due_v1","oxford_day_wrong_v1",
   "oxford_expr_status_ua_v1","oxford_expr_xp_v1","oxford_seen_v1","oxford_quest_arena_v1","oxford_quest_log_v1","oxford_quest_carry_v1","oxford_quest_side_v1",
-  "oxford_expr_due_v1","oxford_irr_v1","oxford_kchk_v1",
+  "oxford_expr_due_v1","oxford_irr_v1","oxford_kchk_v1","oxford_pend_v1",
   // ⚠️ (05.12.2026) досі БРАКУВАЛО: історія Duolingo і уроків LingoHut (сирі дані — з копії не відновлювались) і XP
   "oxford_duolingo_v1","oxford_lingohut_v1","oxford_xp_v1","oxford_xp_day_v1",
   // 📜 (05.12.2026) завдання дня: стан слотів, історія, підсумки — з інших даних не відновити
@@ -16229,7 +16275,10 @@ function qMultiAnswer(val, auto) {
     qFeed(c.idx, [["+" + QUEST_TRY_XP, "спроба"], ["0", "без штрафу"]], "fight");
   }
   qHud();
-  const hw = w => '<span class="qc-opt' + (c.got.indexOf(w) >= 0 ? ' got' : '') + '">' + (c.got.indexOf(w) >= 0 ? '✓ ' : '') + wrapEnWord(w) + '</span>';
+  // 📌 невгадані слова, яких ще не було в грі, — у чергу нових походу (pendAdd), на картці позначка «● у черзі»
+  const pend = pendAdd(rest);
+  const hw = w => '<span class="qc-opt' + (c.got.indexOf(w) >= 0 ? ' got' : '') + '">' + (c.got.indexOf(w) >= 0 ? '✓ ' : '') + wrapEnWord(w) +
+    (pend.has(w) ? '<small class="qc-new" title="ще не траплялось у грі — прийде новим словом у наступних походах">● у черзі</small>' : '') + '</span>';
   qEl("q-card").innerHTML =
     '<div class="qc-title">' + QUEST_EN_TAG[c.task] + ' ' + (c.task === "en-syn" ? "Синоніми" : "Антоніми") + ' до <b>' + wrapEnWord(c.text) + '</b>' +
       ' <span class="qc-score">' + (ok ? "✓ " + lbl + " · +" + c.got.length * QUEST_EN_XP + " XP" : "0 із " + list.length + " · без штрафу") + '</span></div>' +
