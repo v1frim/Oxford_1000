@@ -1813,19 +1813,74 @@
   .q-hero > svg { width: 100%; height: auto; display: block; transform-origin: 50% 100%; }
   .q-scene.arena .q-hero { left: 26%; }
   .q-hero.walking > svg { animation: qBob .42s ease-in-out infinite alternate; }
-  .q-hero.fighting.face-right > svg { animation: qLungeR .8s ease-in-out infinite; }
-  .q-hero.fighting.face-left > svg  { animation: qLungeL .8s ease-in-out infinite; }
+  .q-hero.fighting > svg { animation: qhBounce .8s ease-in-out infinite; }   /* сесія 90: стійка на пружних колінах замість ковзання всієї фігури */
   .q-hero.strike.face-right > svg { animation: qStrikeR .42s ease-out; }
   .q-hero.strike.face-left > svg  { animation: qStrikeL .42s ease-out; }
   .q-hero.hurt > svg { animation: qHurt .45s ease-out; }
   .q-hero.fleeing.face-left > svg  { animation: qRunL .22s ease-in-out infinite alternate; }
   .q-hero.fleeing.face-right > svg { animation: qRunR .22s ease-in-out infinite alternate; }
   @keyframes qBob { from { transform: translateY(0); } to { transform: translateY(-5px); } }
-  @keyframes qLungeR { 0%,100% { transform: translateX(0); } 50% { transform: translateX(12px) rotate(3deg); } }
-  @keyframes qLungeL { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-12px) rotate(-3deg); } }
   /* 04.11.2026: удар із замахом (назад → ривок уперед зі сплющенням → повернення) */
-  @keyframes qStrikeR { 18% { transform: translateX(-10px) rotate(-5deg) scale(.97,1.03); } 45% { transform: translateX(52px) rotate(9deg) scale(1.05,.95); } 100% { transform: translateX(0); } }
-  @keyframes qStrikeL { 18% { transform: translateX(10px) rotate(5deg) scale(.97,1.03); } 45% { transform: translateX(-52px) rotate(-9deg) scale(1.05,.95); } 100% { transform: translateX(0); } }
+  /* сесія 90: + «заморозка» в мить влучання (42–60 %) — головне, що дає удару вагу */
+  @keyframes qStrikeR { 0% { transform: none; } 22% { transform: translateX(-12px) scale(.98,1.02); } 42%, 60% { transform: translateX(56px) scale(1.04,.96); } 100% { transform: none; } }
+  @keyframes qStrikeL { 0% { transform: none; } 22% { transform: translateX(12px) scale(.98,1.02); } 42%, 60% { transform: translateX(-56px) scale(1.04,.96); } 100% { transform: none; } }
+  @keyframes qhBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px) scale(1.012, .982); } }
+  /* ── 🗡️ ЖИВИЙ БІЙ (сесія 90, пробна версія: герой + Вовк B1; запит «фігурки дерев'яні, не виглядає, що б'ються») ──
+     Частини героя (див. heroSvg: qh-*) обертаються від своїх суглобів. Усі кадри записані для ворога ЛІВОРУЧ (бік меча);
+     коли ворог праворуч — уся фігура дзеркалиться (.qh-all scaleX(-1)), тож меч завжди з боку ворога. Лише в поході (.q-hero). */
+  .q-hero svg :is(.qh-all, .qh-up, .qh-sw, .qh-blade, .qh-sh, .qh-hd, .qh-lg) { transform-box: view-box; }
+  .q-hero .qh-all { transform-origin: 100px 120px; transition: transform .12s; }
+  .q-hero.face-right:is(.fighting, .strike, .hurt) .qh-all { transform: scaleX(-1); }
+  .q-hero .qh-up    { transform-origin: 100px 168px; }
+  .q-hero .qh-sw    { transform-origin: 78px 114px; }
+  .q-hero .qh-blade { transform-origin: 58px 150px; }
+  .q-hero .qh-sh    { transform-origin: 122px 114px; }
+  .q-hero .qh-hd    { transform-origin: 100px 110px; }
+  .q-hero .qh-lgL   { transform-origin: 90px 170px; }
+  .q-hero .qh-lgR   { transform-origin: 111px 170px; }
+  /* стійка: корпус до ворога, меч у гарді, щит прикриває, ноги розставлені */
+  .q-hero.fighting .qh-up    { animation: qhStUp .8s ease-in-out infinite; }
+  .q-hero.fighting .qh-sw    { animation: qhStSw .8s ease-in-out infinite; }
+  .q-hero.fighting .qh-blade { transform: rotate(-30deg); }
+  .q-hero.fighting .qh-sh    { animation: qhStSh .8s ease-in-out infinite; }
+  .q-hero.fighting .qh-hd    { animation: qhStHd .8s ease-in-out infinite; }
+  .q-hero:is(.fighting, .strike) .qh-lgL { transform: rotate(8deg); }
+  .q-hero:is(.fighting, .strike) .qh-lgR { transform: rotate(-6deg); }
+  @keyframes qhStUp { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(-6deg) translateY(2px); } }
+  @keyframes qhStSw { 0%, 100% { transform: rotate(20deg); } 50% { transform: rotate(30deg); } }
+  @keyframes qhStSh { 0%, 100% { transform: rotate(10deg); } 50% { transform: rotate(14deg); } }
+  @keyframes qhStHd { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(-4deg) translateY(1px); } }
+  /* удар .42 с: замах (меч за голову, корпус назад) → рубка донизу до ворога → заморозка → повернення в гард */
+  .q-hero.strike .qh-up    { animation: qhSkUp .42s ease-out; }
+  .q-hero.strike .qh-sw    { animation: qhSkSw .42s cubic-bezier(.3,0,.2,1); }
+  .q-hero.strike .qh-blade { animation: qhSkBl .42s cubic-bezier(.3,0,.2,1); }
+  .q-hero.strike .qh-sh    { animation: qhSkSh .42s ease-out; }
+  .q-hero.strike .qh-lgL   { animation: qhSkLg .42s ease-out; }
+  @keyframes qhSkUp { 0% { transform: rotate(-3deg); } 22% { transform: rotate(9deg); } 42%, 60% { transform: rotate(-15deg); } 100% { transform: rotate(-3deg); } }
+  @keyframes qhSkSw { 0% { transform: rotate(20deg); } 22% { transform: rotate(105deg); } 42%, 60% { transform: rotate(38deg); } 100% { transform: rotate(20deg); } }
+  @keyframes qhSkBl { 0% { transform: rotate(-30deg); } 22% { transform: rotate(5deg); } 42%, 60% { transform: rotate(-105deg); } 100% { transform: rotate(-30deg); } }
+  @keyframes qhSkSh { 0% { transform: rotate(10deg); } 22% { transform: rotate(-6deg); } 42%, 60% { transform: rotate(4deg); } 100% { transform: rotate(10deg); } }
+  @keyframes qhSkLg { 0% { transform: rotate(8deg); } 22% { transform: rotate(2deg); } 42%, 60% { transform: rotate(18deg); } 100% { transform: rotate(8deg); } }
+  /* удар монстра: щит угору на блок, корпус і голова відкидає назад */
+  .q-hero.hurt .qh-sh { animation: qhHtSh .45s ease-out; }
+  .q-hero.hurt .qh-up { animation: qhHtUp .45s ease-out; }
+  .q-hero.hurt .qh-hd { animation: qhHtHd .45s ease-out; }
+  .q-hero.hurt .qh-sw { transform: rotate(-10deg); transition: transform .1s; }
+  @keyframes qhHtSh { 0% { transform: rotate(10deg); } 20%, 45% { transform: rotate(46deg) translateY(-8px); } 100% { transform: rotate(10deg); } }
+  @keyframes qhHtUp { 0% { transform: none; } 25% { transform: rotate(10deg); } 60% { transform: rotate(4deg); } 100% { transform: none; } }
+  @keyframes qhHtHd { 0% { transform: none; } 25% { transform: rotate(12deg); } 100% { transform: none; } }
+  /* трус сцени в мить влучання (qHitFx / qHero hurt) */
+  .q-actors.q-shake { animation: qShake .2s linear; }
+  @keyframes qShake { 0%, 100% { transform: none; } 20% { transform: translate(-4px, 2px); } 40% { transform: translate(4px, -2px); } 60% { transform: translate(-3px, -1px); } 80% { transform: translate(2px, 1px); } }
+  /* 🐺 Вовк: голова (qm-head) гарчить у стійці, у кидку роззявляє й «кусає», при влучанні — відкидає */
+  .q-mon .qm-head { transform-box: fill-box; transform-origin: 8% 82%; }
+  .q-mon.fighting .qm-head { animation: qmHdGrowl .8s ease-in-out infinite; animation-delay: .4s; }
+  .q-mon.strike-back .qm-head { animation: qmHdBite .46s ease-out; }
+  .q-mon.hit .qm-head { animation: qmHdRecoil .35s ease-out; }
+  .q-mon.fighting .qm-tail { animation-duration: .5s; }
+  @keyframes qmHdGrowl { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(9deg) translateY(2px); } }
+  @keyframes qmHdBite { 0% { transform: rotate(4deg); } 28% { transform: rotate(-16deg); } 52% { transform: rotate(16deg); } 66% { transform: rotate(10deg); } 100% { transform: rotate(4deg); } }
+  @keyframes qmHdRecoil { 0% { transform: none; } 30% { transform: rotate(-20deg); } 100% { transform: none; } }
   /* дихання: герой у спокої, тіло монстра — завжди (squash & stretch від стоп) */
   .q-hero:not(.walking):not(.fighting):not(.strike):not(.hurt):not(.fleeing) > svg { animation: qBreathe 2.4s ease-in-out infinite; }
   @keyframes qBreathe { 50% { transform: scale(1.015, .975); } }
@@ -1841,7 +1896,7 @@
   @keyframes qSlash { 0% { opacity: 0; clip-path: inset(0 0 100% 0); } 30% { opacity: 1; } 70% { opacity: 1; clip-path: inset(0 0 0 0); } 100% { opacity: 0; clip-path: inset(0 0 0 0); } }
   .q-spark { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #ffe08a; box-shadow: 0 0 8px 2px rgba(255,210,100,.8); pointer-events: none; z-index: 41; animation: qSpark .55s ease-out forwards; }
   @keyframes qSpark { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .qm-body, .qm-tail, .qm-glow, .q-hero > svg { animation: none !important; } .q-slash, .q-spark { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .qm-body, .qm-tail, .qm-glow, .q-hero > svg, .q-hero svg [class^="qh-"], .qm-head, .q-actors.q-shake { animation: none !important; } .q-slash, .q-spark { display: none; } }
   @keyframes qHurt { 0%,100% { transform: translateX(0); filter: none; } 25% { transform: translateX(-8px); filter: drop-shadow(0 0 10px #ff3b3b); } 60% { transform: translateX(7px); } }
   @keyframes qRunL { from { transform: rotate(-8deg) translateY(0); } to { transform: rotate(-8deg) translateY(-8px); } }
   @keyframes qRunR { from { transform: rotate(8deg) translateY(0); } to { transform: rotate(8deg) translateY(-8px); } }
@@ -1871,7 +1926,8 @@
     55% { transform: scaleX(var(--fx)) scale(1.08, .82); filter: brightness(1); }
     100% { transform: scaleX(var(--fx)); opacity: .7; filter: saturate(.55); } }
   @keyframes qMonFight { 0%,100% { transform: scaleX(var(--fx)) translateX(0); } 50% { transform: scaleX(var(--fx)) translateX(-10px) rotate(-3deg); } }
-  @keyframes qMonStrike { 40% { transform: scaleX(var(--fx)) translateX(-40px) rotate(-8deg); } 100% { transform: scaleX(var(--fx)); } }
+  @keyframes qMonStrike { 0% { transform: scaleX(var(--fx)); } 26% { transform: scaleX(var(--fx)) translateX(12px) scale(1.06, .9); }
+    50%, 64% { transform: scaleX(var(--fx)) translateX(-48px) rotate(-6deg) scale(.95, 1.06); } 100% { transform: scaleX(var(--fx)); } }   /* сесія 90: + присідання перед кидком і затримка на укусі */
   @keyframes qMonHit { 25% { transform: scaleX(var(--fx)) translateX(20px) scale(1.08, .88); filter: brightness(2.4) saturate(.4); }
     60% { transform: scaleX(var(--fx)) translateX(8px) scale(.97, 1.04); filter: none; } 100% { transform: scaleX(var(--fx)); } }
   @keyframes qMonFall { 0% { transform: scaleX(var(--fx)); filter: brightness(2.4); }
@@ -15089,6 +15145,10 @@ function heroSvg(h, opt) {
   const tunic = look.tunic[0], tunicSh = look.tunic[1], skin = "#ffd7b8", skinSh = "#f3b996";
   let s = heroDefs(u, G, look);
   if (!opt.bust) s += '<circle cx="100" cy="122" r="98" fill="url(#au' + u + ')"/><ellipse cx="100" cy="229" rx="52" ry="7" fill="rgba(0,0,0,.3)"/>';
+  // 🗡️ сесія 90 «живий бій»: фігура розбита на частини з суглобами — qh-all (дзеркало, коли ворог праворуч), qh-back (плащ, лук,
+  // лютня), qh-lgL/qh-lgR (ноги з чоботами), qh-up (тулуб від стегон) ⊃ qh-sh (рука+щит), qh-sw (рука+меч ⊃ qh-blade), qh-hd (голова).
+  // Самі по собі групи нічого не міняють (вікно Героя, бюсти) — рух лише в CSS під .q-hero.fighting/.strike/.hurt.
+  s += '<g class="qh-all"><g class="qh-back">';
   // плащ (Лицар/Маг/Легенда) або короткий плащ-накидка Слідопита
   if (look.cape) s += '<path d="M70 106 Q100 94 132 106 L150 214 Q124 228 100 220 Q76 228 50 214 Z" ' + S("url(#ca" + u + ")") + '/>' +
     '<path d="M100 98 Q118 100 132 106 L150 214 Q126 226 104 220 Q114 160 100 98 Z" fill="rgba(20,10,40,.22)"/>';
@@ -15099,16 +15159,19 @@ function heroSvg(h, opt) {
   // лютня за лівим плечем
   if (G.lute) s += '<g transform="rotate(-28 64 120)"><rect x="60" y="56" width="8" height="46" rx="2" ' + S("#8a5a30", 2) + '/><rect x="57" y="48" width="14" height="11" rx="3" ' + S(M("lute"), 2) + '/>' +
     '<ellipse cx="64" cy="122" rx="18" ry="22" ' + S(M("lute")) + '/><circle cx="64" cy="118" r="5.5" fill="#3a2414"/></g>';
-  // ноги
-  if (!look.robe) s += '<rect x="82" y="168" width="16" height="44" rx="8" ' + S(look.pants) + '/><rect x="103" y="168" width="16" height="44" rx="8" ' + S(look.pants) + '/>' +
-    '<rect x="108" y="172" width="9" height="36" rx="4.5" fill="' + hDk(look.pants, .25) + '"/>';
+  s += '</g>';   // /qh-back
+  // ноги й чоботи — кожна нога окремою групою (переступають у бою); порядок малювання — як був: ноги, потім чоботи
+  const legL = look.robe ? '' : '<rect x="82" y="168" width="16" height="44" rx="8" ' + S(look.pants) + '/>';
+  const legR = look.robe ? '' : '<rect x="103" y="168" width="16" height="44" rx="8" ' + S(look.pants) + '/><rect x="108" y="172" width="9" height="36" rx="4.5" fill="' + hDk(look.pants, .25) + '"/>';
   // чоботи: металеві (ліга «днів занять») або шкіряні
-  s += G.boots
-    ? '<path d="M100 198 h-20 q-12 0 -12 14 v6 q0 6 6 6 h26 z" ' + S(M("boots")) + '/><path d="M102 198 h20 q12 0 12 14 v6 q0 6 -6 6 h-26 z" ' + S(M("boots")) + '/>' +
-      '<rect x="79" y="194" width="22" height="8" rx="3" ' + S(D("boots"), 2) + '/><rect x="101" y="194" width="22" height="8" rx="3" ' + S(D("boots"), 2) + '/>' +
-      '<path d="M72 216 h26 M104 216 h26" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>'
-    : '<path d="M100 204 h-20 q-12 0 -12 12 v2 q0 6 6 6 h26 z" ' + S("#8a5a36") + '/><path d="M102 204 h20 q12 0 12 12 v2 q0 6 -6 6 h-26 z" ' + S("#8a5a36") + '/>' +
-      '<path d="M72 216 h26 M104 216 h26" stroke="#d1a47a" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>';
+  const bootL = G.boots
+    ? '<path d="M100 198 h-20 q-12 0 -12 14 v6 q0 6 6 6 h26 z" ' + S(M("boots")) + '/><rect x="79" y="194" width="22" height="8" rx="3" ' + S(D("boots"), 2) + '/><path d="M72 216 h26" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>'
+    : '<path d="M100 204 h-20 q-12 0 -12 12 v2 q0 6 6 6 h26 z" ' + S("#8a5a36") + '/><path d="M72 216 h26" stroke="#d1a47a" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>';
+  const bootR = G.boots
+    ? '<path d="M102 198 h20 q12 0 12 14 v6 q0 6 -6 6 h-26 z" ' + S(M("boots")) + '/><rect x="101" y="194" width="22" height="8" rx="3" ' + S(D("boots"), 2) + '/><path d="M104 216 h26" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>'
+    : '<path d="M102 204 h20 q12 0 12 12 v2 q0 6 -6 6 h-26 z" ' + S("#8a5a36") + '/><path d="M104 216 h26" stroke="#d1a47a" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>';
+  s += '<g class="qh-lg qh-lgL">' + legL + bootL + '</g><g class="qh-lg qh-lgR">' + legR + bootR + '</g>';
+  s += '<g class="qh-up">';
   // тулуб: туніка або мантія; права половина — у тіні, ліва — відблиск
   s += look.robe
     ? '<path d="M72 108 Q100 96 128 108 L144 218 Q100 232 56 218 Z" ' + S("url(#tu" + u + ")") + '/>' +
@@ -15133,19 +15196,21 @@ function heroSvg(h, opt) {
   if (G.amulet) s += '<path d="M86 108 Q100 128 114 108" fill="none" stroke="' + HOL + '" stroke-width="3.6"/><path d="M86 108 Q100 128 114 108" fill="none" stroke="' + D("amulet") + '" stroke-width="1.8"/>' +
     '<path d="M100 120 l8 8 l-8 10 l-8 -10 z" ' + S(M("amulet"), 2) + '/><path d="M100 123 l4 5 l-4 5" fill="rgba(255,255,255,.55)"/>';
   // права рука + щит: металевий геральдичний (ліга серії) або дерев'яний круглий
-  s += arm("M122 114 Q142 128 140 150", hDk(look.sleeve, .05));
+  s += '<g class="qh-sh">' + arm("M122 114 Q142 128 140 150", hDk(look.sleeve, .05));
   s += G.shield
     ? '<path d="M118 124 h46 v22 q0 30 -23 42 q-23 -12 -23 -42 z" ' + S(M("shield")) + '/><path d="M141 124 h23 v22 q0 30 -23 42 z" fill="rgba(20,10,40,.22)"/>' +
       '<path d="M125 131 h32 v15 q0 22 -16 31 q-16 -9 -16 -31 z" fill="none" stroke="' + D("shield") + '" stroke-width="2.4" opacity=".85"/>' +
       '<path d="M141 137 v34 M129 151 h24" stroke="' + D("shield") + '" stroke-width="4" stroke-linecap="round"/>'
     : '<circle cx="141" cy="152" r="21" ' + S("#a8743f") + '/><path d="M141 131 a21 21 0 0 1 0 42 z" fill="rgba(20,10,40,.22)"/>' +
       '<path d="M122 145 h38 M121 158 h40" stroke="#6b4423" stroke-width="2"/><circle cx="141" cy="152" r="5" ' + S("#d8b878", 2) + '/>';
+  s += '</g>';   // /qh-sh
   // ліва рука + меч (метал — ліга «Знаю»; 0 — дерев'яний)
-  s += arm("M78 114 Q60 126 58 148", look.sleeve) +
-    '<g transform="rotate(-24 58 150)"><path d="M54 142 L54 58 L58 46 L62 58 L62 142 Z" ' + S(M("sword"), 2.2) + '/><path d="M58 50 L58 140" stroke="#fff" stroke-width="1.6" opacity=".7"/>' +
-    '<rect x="42" y="140" width="32" height="8" rx="4" ' + S(D("sword"), 2) + '/><rect x="54.5" y="148" width="7" height="18" rx="3" ' + S("#7a4a2a", 2) + '/><circle cx="58" cy="168" r="5" ' + S(D("sword"), 2) + '/></g>' +
-    '<circle cx="58" cy="150" r="9" ' + S(skin) + '/>';
+  s += '<g class="qh-sw">' + arm("M78 114 Q60 126 58 148", look.sleeve) +
+    '<g class="qh-blade"><g transform="rotate(-24 58 150)"><path d="M54 142 L54 58 L58 46 L62 58 L62 142 Z" ' + S(M("sword"), 2.2) + '/><path d="M58 50 L58 140" stroke="#fff" stroke-width="1.6" opacity=".7"/>' +
+    '<rect x="42" y="140" width="32" height="8" rx="4" ' + S(D("sword"), 2) + '/><rect x="54.5" y="148" width="7" height="18" rx="3" ' + S("#7a4a2a", 2) + '/><circle cx="58" cy="168" r="5" ' + S(D("sword"), 2) + '/></g></g>' +
+    '<circle cx="58" cy="150" r="9" ' + S(skin) + '/></g>';   // /qh-blade, /qh-sw
   // ── голова ──
+  s += '<g class="qh-hd">';
   if (look.head === "hood") s += '<path d="M56 98 Q46 18 100 16 Q154 18 144 98 Q120 112 100 112 Q80 112 56 98 Z" ' + S(look.hood[0]) + '/>' +
     '<path d="M100 16 Q154 18 144 98 Q124 108 110 110 Q140 60 100 16 Z" fill="' + look.hood[1] + '"/>';
   s += '<rect x="92" y="98" width="16" height="14" ' + S(skinSh, 2) + '/>';
@@ -15180,6 +15245,7 @@ function heroSvg(h, opt) {
   // корона (ліга «Пунктів за місяць»)
   if (G.crown) s += '<g transform="translate(46 20) rotate(-16)"><path d="M0 18 L2 2 L9 10 L15 0 L21 10 L28 2 L30 18 Z" ' + S(M("crown"), 2) + '/>' +
     '<rect x="0" y="16" width="30" height="6" rx="2" ' + S(D("crown"), 1.6) + '/><circle cx="15" cy="12" r="2.6" fill="#e11d48"/></g>';
+  s += '</g></g></g>';   // /qh-hd, /qh-up, /qh-all
   // wide — віддалений кадр для шестикутника смужки рівня: уся голова з убором, корона й плечі
   // (у бюсті 120×120 обличчя «ледь визирало»; крупний план користувач відхилив — «навпаки віддали»)
   const vb = opt.wide ? "14 -14 172 172" : opt.bust ? "40 4 120 120" : "0 -6 200 246";
@@ -15461,13 +15527,13 @@ function questMonsterSvg(L) {
     '<path d="M60 80 Q90 62 130 62 Q104 70 82 86 Z" fill="#c4c9db" opacity=".55"/><path d="M74 120 Q112 134 160 116 Q146 128 116 130 Q88 130 74 120 Z" fill="#dfe2ec"/>' +
     '<path d="M78 112 Q70 136 74 154 L96 154 Q92 138 100 120 Z" ' + S("#8d93ab", 3.4) + '/><path d="M150 108 Q152 134 156 154 L178 154 Q172 132 172 108 Z" ' + S("#8d93ab", 3.4) + '/>' +
     '<path d="M146 62 Q182 62 186 98 Q178 120 156 118 Q170 98 160 82 Q154 72 146 62 Z" ' + S("#c4c9db", 3.4) + '/>' +
-    '<path d="M160 44 L164 10 L184 34 Z" ' + S("#8d93ab", 3.4) + '/><path d="M166 22 L168 36 L178 34 Z" fill="#e3a2a8"/><path d="M182 34 L198 6 L204 38 Z" ' + S("#666c88", 3.4) + '/>' +
+    '<g class="qm-head"><path d="M160 44 L164 10 L184 34 Z" ' + S("#8d93ab", 3.4) + '/><path d="M166 22 L168 36 L178 34 Z" fill="#e3a2a8"/><path d="M182 34 L198 6 L204 38 Z" ' + S("#666c88", 3.4) + '/>' +
     '<path d="M152 60 Q154 30 186 30 Q204 32 210 46 L236 56 Q244 62 236 70 L210 78 Q194 92 174 88 Q152 80 152 60 Z" ' + S("#8d93ab", 3.4) + '/>' +
     '<path d="M204 56 L236 58 Q242 64 234 70 L206 76 Z" fill="#dfe2ec"/><path d="M170 86 Q186 92 204 80" fill="none" stroke="#666c88" stroke-width="5" stroke-linecap="round"/>' +
     '<ellipse cx="237" cy="60" rx="6" ry="4.6" fill="' + HOL + '"/><circle cx="235.5" cy="58.5" r="1.4" fill="#fff" opacity=".7"/>' +
     '<path d="M210 76 l4 8 l4 -7 z M222 73 l3 7 l4 -8 z" fill="#fff" stroke="' + HOL + '" stroke-width="1.6" stroke-linejoin="round"/>' +
     '<path d="M182 48 Q192 44 204 50 Q196 58 186 56 Z" fill="#fff4c2"/><ellipse cx="196" cy="51.5" rx="3.4" ry="3.6" fill="#f2a516"/><circle cx="196" cy="51.5" r="1.6" fill="#120d08"/>' +
-    '<path d="M180 44 Q194 38 208 46" fill="none" stroke="' + HOL + '" stroke-width="4.4" stroke-linecap="round"/></g></g>';
+    '<path d="M180 44 Q194 38 208 46" fill="none" stroke="' + HOL + '" stroke-width="4.4" stroke-linecap="round"/></g></g></g>';   // /qm-head
   if (L === "B2") s += '<g class="qm-body">' +   // 👺 Гоблін
     '<rect x="64" y="118" width="14" height="30" rx="6" ' + S("#5a4030") + '/><rect x="88" y="118" width="14" height="30" rx="6" ' + S("#4a3426") + '/>' +
     '<path d="M60 142 h22 q4 0 4 6 h-26 z M86 142 h22 q4 0 4 6 h-26 z" ' + S("#3a2a1e", 2) + '/>' +
@@ -15828,6 +15894,14 @@ function qHero(cls) {
   const h = qEl("q-hero");
   h.className = "q-hero" + (cls ? " " + cls : "");
   if (cls && /strike/.test(cls)) qHitFx(/face-left/.test(cls));
+  if (cls && /hurt/.test(cls)) setTimeout(qShake, 140);   // укус монстра дістає героя на ~30 % його кидка
+}
+// 🫨 трус сцени на 0,2 с (сесія 90): клас знімається й ставиться знову, щоб повторний удар теж трусив
+function qShake() {
+  const a = qEl("q-actors");
+  if (!a) return;
+  a.classList.remove("q-shake"); void a.offsetWidth; a.classList.add("q-shake");
+  clearTimeout(qShake.t); qShake.t = setTimeout(() => a.classList.remove("q-shake"), 220);
 }
 // ⚔️ Слід меча + іскри (04.11.2026, крок 3 редизайну): дуга біля монстра з боку героя в мить ривка,
 // іскри — з місця влучання. Ціль — монстр бою (Q.mon) або виділений на арені (.target).
@@ -15844,6 +15918,7 @@ function qHitFx(left) {
     sl.innerHTML = '<svg viewBox="0 0 120 150" width="120" height="150"><path d="M30 10 Q120 60 40 140" fill="none" stroke="rgba(255,246,200,.85)" stroke-width="16" stroke-linecap="round"/>' +
       '<path d="M30 10 Q120 60 40 140" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>';
     box.appendChild(sl); setTimeout(() => sl.remove(), 450);
+    qShake();
     for (let i = 0; i < 9; i++) {
       const k = document.createElement("i"), a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 45;
       k.className = "q-spark"; k.style.left = x + "px"; k.style.top = y + "px";
