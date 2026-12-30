@@ -297,20 +297,20 @@ const EXPECT = {
           if (Math.min(a.r, c.r) - Math.max(a.l, c.l) > 1 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 1) over.push(a.s + " × " + c.s);
         }
         const ml = R("#more-list"), dock = R("#bottom-left-btns");
-        const drawerBad = ml ? panels.filter(x => !["#progress-panel", "#thermo"].includes(x.s) &&   /* #thermo — висока колба «Планів» (варіант B, 07.12.2026) */ Math.min(ml.r, x.r) - Math.max(ml.l, x.l) > 1 && Math.min(ml.b, x.b) - Math.max(ml.t, x.t) > 1).map(x => x.s) : [];
+        const drawerBad = ml ? panels.filter(x => !["#progress-panel", "#thermo", "#dt-panel"].includes(x.s) &&   /* сесія 90: док угорі, шухляда падає ВНИЗ на «Завдання дня» */   /* #thermo — висока колба «Планів» (варіант B, 07.12.2026) */ Math.min(ml.r, x.r) - Math.max(ml.l, x.l) > 1 && Math.min(ml.b, x.b) - Math.max(ml.t, x.t) > 1).map(x => x.s) : [];
         const outX = panels.concat(ml ? [ml] : []).filter(x => x.l < -0.5 || x.r > innerWidth + 0.5).map(x => x.s);
         const clipped = [...document.querySelectorAll("#qt-grid .qt-c-v, #qt-grid .qt-c-f b, .qb-t b, .m-title-h, #mastery-stats .ms-badge, .dt-t, #lb-totals .lb-stat-val, .mb-h")]
           .filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim().slice(0, 30));
         const card = document.querySelector(".card"), dt = document.getElementById("dt-panel"), tot = document.getElementById("lb-totals");
         return { hScroll: document.documentElement.scrollWidth > innerWidth, vScroll: document.documentElement.scrollHeight > innerHeight,
           over, drawerBad, outX, clipped, cardFits: card.scrollHeight <= card.clientHeight + 1, dtFits: dt.scrollHeight <= dt.clientHeight + 1,
-          totFits: tot.scrollHeight <= tot.clientHeight + 1, drawer: ml ? { inView: ml.t - scrollY >= 0 || innerWidth <= 760, aboveDock: !dock || ml.b <= dock.t + 1 || innerWidth <= 760 } : null };
+          totFits: tot.scrollHeight <= tot.clientHeight + 1, drawer: ml ? { inView: ml.t - scrollY >= 0 || innerWidth <= 760, belowDock: !dock || ml.t >= dock.b - 1 || innerWidth <= 760 } : null };
       });
       const tag = w + "×" + h + (drawer ? " (шухляда відкрита)" : "");
       t(tag + ": без горизонтального гортання, панелі в межах ширини", !g.hScroll && !g.outX.length, J([g.hScroll, g.outX]));
       if (noScroll) t(tag + ": сторінка без вертикального гортання", !g.vScroll);
       t(tag + ": панелі не накладаються", !g.over.length, J(g.over));
-      if (drawer) t(tag + ": шухляда перекриває лише «Прогрес», над доком", !g.drawerBad.length && g.drawer && g.drawer.inView && g.drawer.aboveDock, J([g.drawerBad, g.drawer]));
+      if (drawer) t(tag + ": шухляда перекриває лише ліву колонку, під доком", !g.drawerBad.length && g.drawer && g.drawer.inView && g.drawer.belowDock, J([g.drawerBad, g.drawer]));
       t(tag + ": «Вибір режиму» і «Завдання дня» вміщаються, числа й назви не обрізані", g.cardFits && g.dtFits && !g.clipped.length, J([g.cardFits, g.dtFits, g.clipped]));
       if (noScroll) t(tag + ": «Загальна статистика» вміщається без внутрішнього гортання", g.totFits);
     }
