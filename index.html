@@ -3373,6 +3373,10 @@
     body.menu-on .m-top { margin: 0 -18px 0 0; padding: 4px 18px 4px 0; }
     body.menu-on .m-top > .m-hero { grid-column: 1; }
     body.menu-on .m-top > .m-res { grid-column: 2 / -1; }
+    /* ліва колонка тягнеться через обидва рядки — її вміст НЕ має впливати на висоту рядків: інакше довгий «Прогрес по днях»
+       (місяці накопичуються) роздуває верхній рядок і штовхає центр і праву панелі вниз (скарга власника, 30.12.2026).
+       contain:size — колонка бере висоту від сітки, а список прогресу гортається всередині. */
+    body.menu-on .m-left { contain: size; min-height: 0; }
   }
   @media (min-width: 1700px) and (min-height: 1001px) {
     body.menu-on .qt-c-h { height: 46px; }
