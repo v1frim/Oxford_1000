@@ -87,8 +87,9 @@ function seedProfile() {
   t("1920: картка завдання в два поверхи (≤ 56 px), без переповнення", r0.r.every(x => x.h <= 56 && !x.over), J(r0.r.map(x => [x.h, x.over])));
   const pos = await p.evaluate(() => { const g = s => { const r = document.querySelector(s).getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right }; };
     return { xp: g("#xp-section"), dt: g("#dt-panel"), quest: g("#quest-btn"), regs: g("#qt-box"), lb: g("#leaderboard") }; });
-  t("місце в меню: герой угорі → завдання ліворуч → Похід у центрі → ⚙ регулятори під ним → Рекорди праворуч",
-    pos.xp.b <= pos.dt.t && pos.dt.r <= pos.quest.l && pos.quest.b <= pos.regs.t && pos.regs.r <= pos.lb.l, J(pos));
+  // сесія 90: ліва колонка від самого верху — «Завдання дня» поруч зі смугою героя, а не під нею
+  t("місце в меню: герой угорі над Походом → завдання ліворуч → Похід у центрі → ⚙ регулятори під ним → Рекорди праворуч",
+    pos.xp.b <= pos.quest.t && pos.dt.r <= pos.xp.l && pos.dt.r <= pos.quest.l && pos.quest.b <= pos.regs.t && pos.regs.r <= pos.lb.l, J(pos));
 
   // ── 2. відмінки ──
   const pl = await p.evaluate(() => [["duo", 1], ["duo", 2], ["duo", 5], ["duo", 21], ["duo", 22], ["duo", 11], ["duo", 12], ["phr", 1], ["phr", 3], ["phr", 25],
@@ -158,7 +159,8 @@ function seedProfile() {
   t("регулятори видно одразу в меню (без кліку), у вікні; модалки / смужки нема", mo.vis && mo.inView && mo.gone, J([mo.vis, mo.inView, mo.gone]));
   t("6 регуляторів зі стандартними значеннями", J(mo.cards) === J(["newN=4 на 30", "kMax=до 8", "extraMul=×1", "phrase=15 %", "duo=3 %", "lh=1,8 %"]), J(mo.cards));
   t("«за похід ≈ N …» на кожному регуляторі (з відмінком)", mo.per.length === 6 && mo.per.every(x => /^(за похід\|(≈ \d+ [а-яіїєґ]+|0)|раз на\|≈ \d+ поход(и|ів))$/.test(x)), J(mo.per));
-  t("▲ типово на кожному повзунку", J(mo.dfl) === J(["▲ типово 4 на 30", "▲ типово до 8", "▲ типово ×1", "▲ типово 15 %", "▲ типово 3 %", "▲ типово 1,8 %"]), J(mo.dfl));
+  // 01.01.2027 (за запитом): під стрілкою лише число, «типово …» — у підказці (title)
+  t("▲ типове значення числом на кожному повзунку", J(mo.dfl) === J(["▲ 4", "▲ 8", "▲ 1", "▲ 15", "▲ 3", "▲ 1,8"]), J(mo.dfl));
   t("підпису «діють із наступного походу» нема (06.12.2026); без змін «стандартні» приглушено", !mo.sub && !mo.chg, J([mo.sub, mo.chg]));
   t("прогноз: «≈ X %» без «(±Y)», «за останні 20 походів · N боїв», зверху «за похід ≈ N зустрічей», нові (з екстра) / «Вивчаю» / «Знаю» / фрази",
     /Прогноз точності ≈ \d+ %/i.test(mo.pred) && !/±/.test(mo.pred) && /за останні 20 походів · \d+ боїв/.test(mo.pred) && /нові \d+ %/.test(mo.pred) && /«Вивчаю» \d+ %/.test(mo.pred) && /«Знаю» \d+ %/.test(mo.pred)

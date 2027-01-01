@@ -13202,7 +13202,7 @@ function qtBuild() {
     '<button type="button" data-d="1" aria-label="більше">+</button></div>',
     '<div class="qt-c-s"><input type="range" min="0" max="', u.max, '" step="', u.step, '" aria-label="', u.name.replace(/[«»]/g, ""), '">',
     '<i class="qt-c-dfl" style="--d:', qtToUi(u, QT_DEF[u.k]) / u.max, '" aria-hidden="true"></i></div>',
-    '<div class="qt-c-r"><span>0</span><span>▲ типово ', qtFmt(u, QT_DEF[u.k]), '</span><span>', u.pct ? u.max + " %" : u.max, '</span></div>',
+    '<div class="qt-c-r"><span>0</span><span title="типово: ', qtFmt(u, QT_DEF[u.k]), '">▲ ', qtNum(u.pct ? QT_DEF[u.k] * 100 : QT_DEF[u.k]), '</span><span>', u.pct ? u.max + " %" : u.max, '</span></div>',
     '<div class="qt-c-f"><span>за похід</span><b>—</b></div>',
     '</div>'
   ].join("")).join("");
@@ -13281,7 +13281,7 @@ function qtRenderForecast() {
   box.innerHTML = [
     '<div class="qt-pred-h"><span class="qt-pred-lab">Прогноз точності</span>',
     '<span class="qt-pred-big">≈ ', f.pct, ' %</span>',   // без «(±N)»: «≈» уже каже, що це оцінка (за запитом, 13.12.2026)
-    '<span class="qt-pred-note">точності<br>', note, '</span></div>',
+    '<span class="qt-pred-note">', note, '</span></div>',
     '<div class="qt-pred-r"><ul class="qt-pred-cats">',
     // зверху — середнє зустрічей за похід (монстри + фрази), те саме число, що «📊 слів на 1 похід» у «Поході героя»
     '<li class="m"><span title="Середнє ', qWinLabel(f.quests), ' — монстри й 💬 фрази">за похід</span><b title="точність відповідей кожного виду">точність</b>',
