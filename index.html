@@ -9344,8 +9344,12 @@ async function syncInit() {
   const pair=/^#oxpair=([A-Za-z0-9_-]{43})$/.exec(location.hash);
   if (pair) {
     history.replaceState(null,"",location.pathname+location.search);
-    if (!syncCfg()?.url && confirm("Підключити цей пристрій до особистого сервера Oxford? Почни з ПК, де вже є твій прогрес. Якщо сервер порожній, збережемо на ньому дані цього браузера.")) {
+    if (!syncCfg()?.url && confirm("Підключити цей пристрій до особистого сервера Oxford? Тут XP: "+(localStorage.getItem("oxford_xp_v1")||"0")+". Почни з ПК, де вже є твій прогрес. Якщо сервер порожній, збережемо на ньому дані цього браузера.")) {
       try {
+        if (!await idbGet("sync_initial")) {
+          await idbSet("sync_initial",{at:Date.now(),data:syncSnapshot()});
+          if (!await idbGet("sync_initial")) throw Error("Не вдалося зберегти початкову копію");
+        }
         const j=await syncFetch({url:PERSONAL_SYNC},{op:"join",key:pair[1]});
         syncSaveCfg({url:PERSONAL_SYNC,key:j.key,lastTs:0,lastHash:""});
       } catch(e) { alert("Не вдалося підключити: "+e.message); }
