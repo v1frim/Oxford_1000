@@ -1881,6 +1881,70 @@
   @keyframes qmHdGrowl { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(9deg) translateY(2px); } }
   @keyframes qmHdBite { 0% { transform: rotate(4deg); } 28% { transform: rotate(-16deg); } 52% { transform: rotate(16deg); } 66% { transform: rotate(10deg); } 100% { transform: rotate(4deg); } }
   @keyframes qmHdRecoil { 0% { transform: none; } 30% { transform: rotate(-20deg); } 100% { transform: none; } }
+  /* 👾 ЖИВИЙ БІЙ ДЛЯ ВСІХ ВИДІВ (02.01.2027, «анімація норм — переносимо на решту»). Частини: qm-sl слиз, qm-bt кажан, qm-gs привид,
+     qm-arm рука зі зброєю (гоблін — палиця, голем — кулак), qm-gh голова, qm-neck шия дракона, qm-fire полум'я. Стани ті самі, що у Вовка:
+     .fighting — стійка, .strike-back — кидок на героя, .hit — влучання. transform-origin у px = координати viewBox 160×160 монстра. */
+  .q-mon .qm-svg { overflow: visible; }
+  .q-mon :is(.qm-arm, .qm-gh, .qm-neck, .qm-fire) { transform-box: view-box; }
+  .q-mon :is(.qm-bt, .qm-gs) { transform-box: fill-box; transform-origin: 50% 50%; }
+  .q-mon.fighting .qm-wing { animation-duration: .2s; }
+  /* 🟢 Слиз: тремтить; кидок — сплющується й тягнеться до героя; влучання — розплескується */
+  .q-mon.fighting .qm-sl { animation: qmSlWob .5s ease-in-out infinite; }
+  .q-mon.strike-back .qm-sl { animation: qmSlLeap .46s ease-out; }
+  .q-mon.hit .qm-sl { animation: qmSlSplat .35s ease-out; }
+  @keyframes qmSlWob { 0%, 100% { transform: scale(1.04, .95); } 50% { transform: scale(.96, 1.05); } }
+  @keyframes qmSlLeap { 0% { transform: none; } 25% { transform: scale(1.18, .72); } 55% { transform: scale(.84, 1.2) skewX(14deg); } 75% { transform: scale(1.1, .9); } 100% { transform: none; } }
+  @keyframes qmSlSplat { 0% { transform: none; } 30% { transform: scale(1.3, .6); } 65% { transform: scale(.92, 1.08); } 100% { transform: none; } }
+  /* 🦇 Кажан: зависає з нахилом; кидок — злітає й пікірує; влучання — кульбіт */
+  .q-mon.fighting .qm-bt { animation: qmBtHover .5s ease-in-out infinite alternate; }
+  .q-mon.strike-back .qm-bt { animation: qmBtDive .46s ease-in; }
+  .q-mon.hit .qm-bt { animation: qmBtTumble .4s ease-out; }
+  .q-mon.strike-back .qm-wing { animation-duration: .12s; }
+  @keyframes qmBtHover { from { transform: translateY(-6px) rotate(-4deg); } to { transform: translateY(2px) rotate(3deg); } }
+  @keyframes qmBtDive { 0% { transform: translateY(-4px); } 30% { transform: translate(8px, -18px) rotate(12deg); } 60% { transform: translate(-22px, 14px) rotate(-24deg); } 100% { transform: none; } }
+  @keyframes qmBtTumble { 0% { transform: none; } 40% { transform: translate(14px, -6px) rotate(40deg); } 100% { transform: none; } }
+  /* 👺 Гоблін: палиця погойдується; кидок — замах за голову й удар донизу; влучання — руку відкидає */
+  .q-mon .qm-a-gb { transform-origin: 62px 96px; }
+  .q-mon .qm-h-gb { transform-origin: 84px 92px; }
+  .q-mon.fighting .qm-a-gb { animation: qmGbSt .8s ease-in-out infinite; }
+  .q-mon.strike-back .qm-a-gb { animation: qmGbSmash .46s cubic-bezier(.3,0,.2,1); }
+  .q-mon.hit .qm-a-gb { animation: qmArmFlail .35s ease-out; }
+  @keyframes qmGbSt { 0%, 100% { transform: rotate(8deg); } 50% { transform: rotate(22deg); } }
+  @keyframes qmGbSmash { 0% { transform: rotate(8deg); } 28% { transform: rotate(95deg); } 48%, 64% { transform: rotate(-35deg); } 100% { transform: rotate(8deg); } }
+  @keyframes qmArmFlail { 0% { transform: none; } 35% { transform: rotate(34deg); } 100% { transform: none; } }
+  /* 🗿 Голем: кулак напоготові; кидок — відводить і б'є прямим */
+  .q-mon .qm-a-gl { transform-origin: 44px 80px; }
+  .q-mon .qm-h-gl { transform-origin: 82px 68px; }
+  .q-mon.fighting .qm-a-gl { animation: qmGlSt .9s ease-in-out infinite; }
+  .q-mon.strike-back .qm-a-gl { animation: qmGlPunch .46s cubic-bezier(.3,0,.2,1); }
+  .q-mon.hit .qm-a-gl { animation: qmArmFlail .35s ease-out; }
+  @keyframes qmGlSt { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(-12deg) translateY(-3px); } }
+  @keyframes qmGlPunch { 0% { transform: rotate(-6deg); } 26% { transform: translate(10px, -4px) rotate(16deg); } 46%, 62% { transform: translate(-30px, -14px) rotate(-40deg); } 100% { transform: rotate(-6deg); } }
+  /* голови гобліна й голема — спільні рухи */
+  .q-mon.fighting .qm-gh { animation: qmGhSt .8s ease-in-out infinite; animation-delay: .4s; }
+  .q-mon.strike-back .qm-gh { animation: qmGhFwd .46s ease-out; }
+  .q-mon.hit .qm-gh { animation: qmGhBack .35s ease-out; }
+  @keyframes qmGhSt { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(-5deg) translateY(1px); } }
+  @keyframes qmGhFwd { 0% { transform: none; } 45%, 62% { transform: rotate(-10deg) translateX(-3px); } 100% { transform: none; } }
+  @keyframes qmGhBack { 0% { transform: none; } 30% { transform: rotate(16deg) translateX(3px); } 100% { transform: none; } }
+  /* 🐉 Дракон: шия похитується; кидок — відкидає голову й дихає вогнем; влучання — шию відкидає */
+  .q-mon .qm-neck { transform-origin: 76px 104px; }
+  .q-mon .qm-fire { transform-origin: 14px 62px; opacity: 0; }
+  .q-mon.fighting .qm-neck { animation: qmNkSt .9s ease-in-out infinite; }
+  .q-mon.strike-back .qm-neck { animation: qmNkLunge .46s cubic-bezier(.3,0,.2,1); }
+  .q-mon.strike-back .qm-fire { animation: qmFire .46s ease-out; }
+  .q-mon.hit .qm-neck { animation: qmNkBack .35s ease-out; }
+  @keyframes qmNkSt { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-5deg); } }
+  @keyframes qmNkLunge { 0% { transform: none; } 28% { transform: rotate(14deg); } 48%, 72% { transform: rotate(-20deg); } 100% { transform: none; } }
+  @keyframes qmFire { 0%, 38% { opacity: 0; transform: scale(.15, .5); } 52% { opacity: 1; transform: scale(1.05, 1.1); } 80% { opacity: .9; transform: scale(1.15, .9); } 100% { opacity: 0; transform: scale(1.2, .7); } }
+  @keyframes qmNkBack { 0% { transform: none; } 30% { transform: rotate(18deg); } 100% { transform: none; } }
+  /* 👻 Привид: гойдається; кидок — налітає, роздуваючись; влучання — блимає */
+  .q-mon.fighting .qm-gs { animation: qmGsSt .8s ease-in-out infinite alternate; }
+  .q-mon.strike-back .qm-gs { animation: qmGsSwoop .46s ease-in-out; }
+  .q-mon.hit .qm-gs { animation: qmGsFlick .35s linear; }
+  @keyframes qmGsSt { from { transform: translateY(-4px) rotate(-3deg); } to { transform: translateY(3px) rotate(3deg); } }
+  @keyframes qmGsSwoop { 0% { transform: none; } 30% { transform: translate(6px, -10px) scale(.92); } 60% { transform: translate(-18px, 6px) scale(1.18, 1.1); } 100% { transform: none; } }
+  @keyframes qmGsFlick { 0%, 100% { opacity: 1; } 25%, 75% { opacity: .25; transform: translateX(8px); } 50% { opacity: .8; } }
   /* дихання: герой у спокої, тіло монстра — завжди (squash & stretch від стоп) */
   .q-hero:not(.walking):not(.fighting):not(.strike):not(.hurt):not(.fleeing) > svg { animation: qBreathe 2.4s ease-in-out infinite; }
   @keyframes qBreathe { 50% { transform: scale(1.015, .975); } }
@@ -1896,7 +1960,7 @@
   @keyframes qSlash { 0% { opacity: 0; clip-path: inset(0 0 100% 0); } 30% { opacity: 1; } 70% { opacity: 1; clip-path: inset(0 0 0 0); } 100% { opacity: 0; clip-path: inset(0 0 0 0); } }
   .q-spark { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #ffe08a; box-shadow: 0 0 8px 2px rgba(255,210,100,.8); pointer-events: none; z-index: 41; animation: qSpark .55s ease-out forwards; }
   @keyframes qSpark { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .qm-body, .qm-tail, .qm-glow, .q-hero > svg, .q-hero svg [class^="qh-"], .qm-head, .q-actors.q-shake { animation: none !important; } .q-slash, .q-spark { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .qm-body, .qm-tail, .qm-glow, .q-hero > svg, .q-hero svg [class^="qh-"], .qm-head, .q-actors.q-shake, .q-mon [class*="qm-"] { animation: none !important; } .q-slash, .q-spark { display: none; } }
   @keyframes qHurt { 0%,100% { transform: translateX(0); filter: none; } 25% { transform: translateX(-8px); filter: drop-shadow(0 0 10px #ff3b3b); } 60% { transform: translateX(7px); } }
   @keyframes qRunL { from { transform: rotate(-8deg) translateY(0); } to { transform: rotate(-8deg) translateY(-8px); } }
   @keyframes qRunR { from { transform: rotate(8deg) translateY(0); } to { transform: rotate(8deg) translateY(-8px); } }
@@ -15519,7 +15583,7 @@ function questMonsterSvg(L) {
     (angry ? '<path d="M' + (x - r * 1.2) + ' ' + (y - r * 1.25) + ' L' + (x + r * 1.1) + ' ' + (y - r * .55) + '" stroke="' + HOL + '" stroke-width="3.2" stroke-linecap="round"/>' : "");
   const fang = (x, y, h) => '<path d="M' + x + ' ' + y + ' l3 ' + h + ' l3 -' + h + ' z" fill="#fff" stroke="' + HOL + '" stroke-width="1.2" stroke-linejoin="round"/>';
   let s = '<ellipse cx="80" cy="152" rx="50" ry="6" fill="rgba(0,0,0,.28)"/>';
-  if (L === "A1") s += '<g class="qm-body">' +   // 🟢 Слиз
+  if (L === "A1") s += '<g class="qm-body qm-sl">' +   // 🟢 Слиз
     '<path d="M20 148 Q16 92 70 72 Q78 50 92 58 Q88 66 98 72 Q142 90 140 148 Q80 156 20 148 Z" ' + S("#7fd858") + '/>' +
     '<path d="M98 72 Q142 90 140 148 Q120 152 104 152 Q132 112 98 72 Z" fill="' + SH + '"/>' +
     '<path d="M34 146 q4 -10 10 0 M112 148 q5 -12 11 0" fill="#7fd858" stroke="' + HOL + '" stroke-width="2"/>' +
@@ -15527,7 +15591,7 @@ function questMonsterSvg(L) {
     eye(62, 112, 11) + eye(96, 112, 11) +
     '<path d="M68 132 Q79 142 92 132" fill="#3c6a2a" stroke="' + HOL + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
     '<ellipse cx="52" cy="128" rx="6" ry="3.4" fill="#ff8a8a" opacity=".55"/><ellipse cx="108" cy="128" rx="6" ry="3.4" fill="#ff8a8a" opacity=".55"/></g>';
-  if (L === "A2") s += '<g class="qm-fly"><g class="qm-wing">' +   // 🦇 Кажан
+  if (L === "A2") s += '<g class="qm-fly qm-bt"><g class="qm-wing">' +   // 🦇 Кажан
     '<path d="M62 72 Q26 30 2 70 Q18 66 24 84 Q34 72 44 90 Q50 78 62 88 Z" ' + S("#6a3a9c") + '/><path d="M98 72 Q134 30 158 70 Q142 66 136 84 Q126 72 116 90 Q110 78 98 88 Z" ' + S("#53287e") + '/>' +
     '<path d="M60 74 L24 82 M60 76 L44 88 M100 74 L136 82 M100 76 L116 88" stroke="' + HOL + '" stroke-width="1.6" opacity=".5"/></g>' +
     '<path d="M60 58 L54 30 L74 48 Z M100 58 L106 30 L86 48 Z" ' + S("#7f4bb8") + '/><path d="M60 52 L57 38 L68 48 Z" fill="#e3a2c8"/>' +
@@ -15555,27 +15619,27 @@ function questMonsterSvg(L) {
     '<path d="M106 98 Q122 104 126 118" fill="none" stroke="' + HOL + '" stroke-width="15" stroke-linecap="round"/><path d="M106 98 Q122 104 126 118" fill="none" stroke="#5c9a3e" stroke-width="10.6" stroke-linecap="round"/>' +
     '<path d="M58 88 Q84 78 110 88 L114 128 Q84 138 54 128 Z" ' + S("#9a6a3a") + '/><path d="M86 82 Q100 82 110 88 L114 128 Q100 134 88 135 Q96 108 86 82 Z" fill="' + SH + '"/>' +
     '<path d="M70 90 L78 128 M98 90 L92 128" stroke="#6a4424" stroke-width="2.4"/><rect x="56" y="114" width="56" height="8" rx="3" ' + S("#3a2a1a", 2) + '/>' +
-    '<g transform="rotate(-34 40 110)"><path d="M35 112 L33 58 Q38 48 46 58 L44 112 Z" ' + S("#8b5a2b") + '/><circle cx="40" cy="62" r="11" ' + S("#a06a34") + '/>' +
+    '<g class="qm-arm qm-a-gb">' + '<g transform="rotate(-34 40 110)"><path d="M35 112 L33 58 Q38 48 46 58 L44 112 Z" ' + S("#8b5a2b") + '/><circle cx="40" cy="62" r="11" ' + S("#a06a34") + '/>' +
     '<path d="M30 58 l-6 -3 M50 58 l6 -3 M40 50 v-7" stroke="' + HOL + '" stroke-width="2.6" stroke-linecap="round"/></g>' +
     '<path d="M62 96 Q46 102 40 110" fill="none" stroke="' + HOL + '" stroke-width="15" stroke-linecap="round"/><path d="M62 96 Q46 102 40 110" fill="none" stroke="#6eb24c" stroke-width="10.6" stroke-linecap="round"/>' +
-    '<circle cx="40" cy="110" r="7" ' + S("#6eb24c", 2) + '/>' +
-    '<path d="M58 56 L18 42 L54 74 Z" ' + S("#6eb24c") + '/><path d="M110 56 L146 40 L114 74 Z" ' + S("#5c9a3e") + '/><path d="M52 60 L30 50 L52 68 Z" fill="#e3a2a8" opacity=".7"/>' +
+    '<circle cx="40" cy="110" r="7" ' + S("#6eb24c", 2) + '/>' + '</g>' +
+    '<g class="qm-gh qm-h-gb">' + '<path d="M58 56 L18 42 L54 74 Z" ' + S("#6eb24c") + '/><path d="M110 56 L146 40 L114 74 Z" ' + S("#5c9a3e") + '/><path d="M52 60 L30 50 L52 68 Z" fill="#e3a2a8" opacity=".7"/>' +
     '<circle cx="84" cy="62" r="30" ' + S("#6eb24c") + '/><path d="M92 33 a30 30 0 0 1 0 58 a34 34 0 0 0 0 -58z" fill="' + SH + '"/>' +
     eye(72, 60, 8, "#f2c41a", 1) + eye(98, 60, 8, "#f2c41a", 1) +
     '<path d="M76 70 q-4 6 2 8" fill="none" stroke="#3f7a2c" stroke-width="3" stroke-linecap="round"/>' +
-    '<path d="M66 80 Q84 92 102 80 Q84 86 66 80 Z" ' + S("#4a1a16", 2) + '/>' + fang(70, 80, 6) + fang(92, 81, 6) + '</g>';
+    '<path d="M66 80 Q84 92 102 80 Q84 86 66 80 Z" ' + S("#4a1a16", 2) + '/>' + fang(70, 80, 6) + fang(92, 81, 6) + '</g>' + '</g>';
   if (L === "C1") s += '<g class="qm-body">' +   // 🗿 Голем
     '<rect x="52" y="120" width="26" height="30" rx="7" ' + S("#7c8290") + '/><rect x="88" y="120" width="26" height="30" rx="7" ' + S("#666c7a") + '/>' +
-    '<circle cx="30" cy="96" r="18" ' + S("#8a909e") + '/><rect x="16" y="108" width="28" height="28" rx="8" ' + S("#7c8290") + '/>' +
+    '<g class="qm-arm qm-a-gl">' + '<circle cx="30" cy="96" r="18" ' + S("#8a909e") + '/><rect x="16" y="108" width="28" height="28" rx="8" ' + S("#7c8290") + '/>' + '</g>' +
     '<rect x="42" y="64" width="82" height="68" rx="16" ' + S("#9aa0ad") + '/><path d="M96 64 h12 q16 0 16 16 v36 q0 16 -16 16 h-12 Q112 98 96 64 Z" fill="' + SH + '"/>' +
     '<path d="M58 78 l10 14 l-6 10 M102 88 l-8 12 l8 10" stroke="' + HOL + '" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".6"/>' +
     '<path d="M72 98 l8 -10 l8 10 l-8 10 z" fill="#5ef0ff" class="qm-glow"/><path d="M72 98 l8 -10 l8 10 l-8 10 z" fill="none" stroke="' + HOL + '" stroke-width="1.6"/>' +
     '<path d="M48 66 q14 -8 30 0 q-6 6 -16 4 q-8 4 -14 -4z" ' + S("#6aa84a", 1.8) + '/>' +
     '<circle cx="134" cy="96" r="18" ' + S("#7c8290") + '/><rect x="120" y="108" width="28" height="28" rx="8" ' + S("#666c7a") + '/>' +
-    '<rect x="56" y="26" width="52" height="42" rx="11" ' + S("#a8aebb") + '/><path d="M90 26 h7 q11 0 11 11 v20 q0 11 -11 11 h-7 Q100 48 90 26 Z" fill="' + SH + '"/>' +
+    '<g class="qm-gh qm-h-gl"><rect x="56" y="26" width="52" height="42" rx="11" ' + S("#a8aebb") + '/><path d="M90 26 h7 q11 0 11 11 v20 q0 11 -11 11 h-7 Q100 48 90 26 Z" fill="' + SH + '"/>' +
     '<rect x="62" y="40" width="14" height="9" rx="3" fill="#5ef0ff" class="qm-glow"/><rect x="86" y="40" width="14" height="9" rx="3" fill="#5ef0ff" class="qm-glow"/>' +
     '<rect x="62" y="40" width="14" height="9" rx="3" fill="none" stroke="' + HOL + '" stroke-width="1.8"/><rect x="86" y="40" width="14" height="9" rx="3" fill="none" stroke="' + HOL + '" stroke-width="1.8"/>' +
-    '<path d="M60 38 L78 43 M102 38 L84 43" stroke="' + HOL + '" stroke-width="3.2" stroke-linecap="round"/><rect x="70" y="56" width="22" height="5" rx="2.5" fill="' + HOL + '"/></g>';
+    '<path d="M60 38 L78 43 M102 38 L84 43" stroke="' + HOL + '" stroke-width="3.2" stroke-linecap="round"/><rect x="70" y="56" width="22" height="5" rx="2.5" fill="' + HOL + '"/></g></g>';
   if (L === "C2") s += '<g class="qm-body">' +   // 🐉 Дракон
     '<g class="qm-wing"><path d="M96 84 Q108 16 156 12 Q142 32 152 44 Q132 46 140 62 Q120 60 124 78 Z" ' + S("#b8361f") + '/>' +
     '<path d="M100 80 Q118 40 150 18 M108 78 Q126 56 146 46 M116 78 Q128 66 138 62" stroke="' + HOL + '" stroke-width="1.6" fill="none" opacity=".5"/></g>' +
@@ -15584,13 +15648,13 @@ function questMonsterSvg(L) {
     '<path d="M74 144 l4 6 l4 -6 M106 144 l4 6 l4 -6" stroke="' + HOL + '" stroke-width="2" fill="#fff"/>' +
     '<ellipse cx="100" cy="110" rx="42" ry="27" ' + S("#e2553a") + '/><path d="M108 83 Q142 88 142 110 Q140 132 108 137 Q130 110 108 83 Z" fill="' + SH + '"/>' +
     '<path d="M72 116 Q94 136 118 126 Q96 128 80 112 Z" fill="#ffd27a" stroke="' + HOL + '" stroke-width="1.8"/>' +
-    '<path d="M70 100 Q54 80 50 60" fill="none" stroke="' + HOL + '" stroke-width="24.8" stroke-linecap="round"/><path d="M70 100 Q54 80 50 60" fill="none" stroke="#e2553a" stroke-width="20" stroke-linecap="round"/>' +
+    '<g class="qm-neck">' + '<path d="M70 100 Q54 80 50 60" fill="none" stroke="' + HOL + '" stroke-width="24.8" stroke-linecap="round"/><path d="M70 100 Q54 80 50 60" fill="none" stroke="#e2553a" stroke-width="20" stroke-linecap="round"/>' +
     '<path d="M76 88 l6 -9 l4 10 l6 -9 l4 10 l6 -8" fill="none" stroke="' + HOL + '" stroke-width="2.2" stroke-linejoin="round"/>' +
     '<path d="M42 40 L34 18 L52 34 Z M58 38 L64 16 L70 38 Z" ' + S("#f5e6c8", 2) + '/>' +
     '<path d="M66 50 Q62 32 44 34 Q18 38 10 56 Q20 68 46 66 Q64 66 66 50 Z" ' + S("#e2553a") + '/>' +
     '<path d="M12 58 Q26 66 46 64" fill="none" stroke="#a8331f" stroke-width="3" stroke-linecap="round"/><circle cx="18" cy="50" r="2.4" fill="' + HOL + '"/>' +
-    fang(18, 62, 6) + fang(30, 63, 6) + eye(46, 46, 7, "#f2c41a", 1) + '</g>';
-  if (L === "none") s += '<g class="qm-fly">' +   // 👻 Привид
+    fang(18, 62, 6) + fang(30, 63, 6) + eye(46, 46, 7, "#f2c41a", 1) + '<g class="qm-fire"><path d="M14 60 Q-6 44 -48 52 Q-30 60 -52 70 Q-8 78 14 64 Z" fill="#ff8a2a" stroke="#2b2340" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 61 Q-6 52 -30 57 Q-18 62 -32 67 Q-6 71 12 63 Z" fill="#ffe27a"/></g></g>' + '</g>';
+  if (L === "none") s += '<g class="qm-fly qm-gs">' +   // 👻 Привид
     '<path d="M38 140 Q30 66 80 54 Q130 66 122 140 Q114 128 106 142 Q97 128 88 142 Q80 128 72 142 Q63 128 54 142 Q46 128 38 140 Z" ' + S("#f6f7fc") + ' opacity=".95"/>' +
     '<path d="M88 56 Q130 68 122 140 Q114 128 106 142 Q110 96 88 56 Z" fill="#c9cfe6" opacity=".55"/>' +
     '<ellipse cx="64" cy="94" rx="8" ry="11" fill="' + HOL + '"/><ellipse cx="90" cy="94" rx="8" ry="11" fill="' + HOL + '"/>' +
