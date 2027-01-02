@@ -9207,10 +9207,12 @@ function handleImportClick() {
 //   • чужу версію застосовуємо тільки якщо тут не було змін після останньої синхронізації, інакше ПИТАЄМО;
 //   • перед заміною локальних даних знімок кладемо в IndexedDB (`sync_prev`) — «↩ повернути» в меню синхронізації.
 const SYNC_KEY = "oxford_sync_v1";
+const PERSONAL_SYNC = "https://life.autopodushky.com.ua/oxford/sync";
+const SYNC_KEYS = [...BACKUP_KEYS, ...["quest_tune","train_sel","cefr_sel","cefr_solo","lb_period","records_best","movie_unlocked","last_game_trans","kb_auto"].map(k=>"oxford_"+k+"_v1")];
 const SYNC_DEVICE = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "📱 телефон" : "💻 ПК";
 function syncCfg() { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); } catch (e) { return null; } }
 function syncSaveCfg(c) { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); }
-function syncSnapshot() { const o = {}; BACKUP_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) o[k] = v; }); return o; }
+function syncSnapshot() { const o = {}; SYNC_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) o[k] = v; }); return o; }
 function syncHash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + "." + str.length; }
 function syncPlans() {   // «виконаних планів» за останні 60 днів — для аркуша «Англійська»
   const raw = thermoRawByDay(), out = {}, from = new Date(todayKey() + "T00:00:00"); from.setDate(from.getDate() - 60);
@@ -9236,6 +9238,8 @@ function syncLabel() {
   sub.textContent = t ? String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") : "—";
 }
 async function syncFetch(c, opts) {
+  if (c.url === PERSONAL_SYNC) opts ||= {op:"get",key:c.key,base:c.lastTs||0};
+  else if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(c.url)) throw Error("Невідома адреса");
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000);
   try {
     const r = opts ? await fetch(c.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(opts), signal: ctl.signal, redirect: "follow" })
@@ -9246,9 +9250,17 @@ async function syncFetch(c, opts) {
   } finally { clearTimeout(tm); }
 }
 async function syncApply(c, remote) {   // замінити локальні дані серверними (знімок — у IndexedDB) і перезавантажити
-  await idbSet("sync_prev", { at: Date.now(), data: syncSnapshot() });
+  const before = syncSnapshot(), at = Date.now();
+  await idbSet("sync_prev", { at, data: before });
+  if ((await idbGet("sync_prev"))?.at !== at) throw Error("Не вдалося зберегти локальну копію");
+  if (JSON.stringify(before)!==JSON.stringify(syncSnapshot())) throw Error("Дані змінилися, повторю");
   const d = remote.data || {};
-  BACKUP_KEYS.forEach(k => { if (d[k] !== undefined) localStorage.setItem(k, d[k]); else localStorage.removeItem(k); });
+  if (!Object.keys(d).some(k=>BACKUP_KEYS.includes(k)) || Object.values(d).some(v=>typeof v!=="string")) throw Error("Неповна копія");
+  function replace(data) {
+    SYNC_KEYS.forEach(k=>{if (!(k in data)) localStorage.removeItem(k);});
+    SYNC_KEYS.forEach(k=>{if (k in data) localStorage.setItem(k,data[k]);});
+  }
+  try { replace(d); } catch(e) { replace(before); throw e; }
   c.lastTs = remote.ts; c.lastHash = syncHash(JSON.stringify(syncSnapshot())); c.paused = false;
   syncSaveCfg(c);
   location.reload();
@@ -9256,7 +9268,8 @@ async function syncApply(c, remote) {   // замінити локальні д�
 async function syncPush(c, force) {
   const data = syncSnapshot(), str = JSON.stringify(data);
   syncState = "надсилаю…"; syncLabel();
-  const j = await syncFetch(c, { op: "put", key: c.key, base: c.lastTs || 0, force: !!force, device: SYNC_DEVICE, data, plans: syncPlans() });
+  const j = await syncFetch(c, { op: "put", key: c.key, base: c.replaceTs || c.lastTs || 0, force: !!force, device: SYNC_DEVICE, data, plans: syncPlans() });
+  delete c.replaceTs;
   if (j.conflict) return j;
   c.lastTs = j.ts; c.lastHash = syncHash(str); syncSaveCfg(c);
   return j;
@@ -9273,13 +9286,14 @@ async function syncNow(interactive) {
   try {
     const localStr = JSON.stringify(syncSnapshot()), dirty = syncHash(localStr) !== c.lastHash;
     const remote = await syncFetch(c);
+    if (localStr !== JSON.stringify(syncSnapshot()) || JSON.stringify(c)!==JSON.stringify(syncCfg())) return;
     const newer = (remote.ts || 0) !== (c.lastTs || 0) && remote.data;
     if (newer) {
       const who = (remote.device || "інший пристрій") + ", " + syncWhen(remote.ts);
-      if (!dirty && c.lastTs) { if (!midGame) return await syncApply(c, remote); return; }
+      if (!dirty && c.lastTs) { if (!midGame && document.body.classList.contains("menu-on")) return await syncApply(c, remote); return; }
       if (!interactive && midGame) return;
       if (confirm("☁ На сервері новіший прогрес (" + who + ").\n\nОК — завантажити його на цей пристрій (поточні дані тут буде замінено; копія зберігається — її можна повернути в меню синхронізації).\nСкасувати — не завантажувати.")) return await syncApply(c, remote);
-      if (confirm("Тоді надіслати дані ЦЬОГО пристрою (" + SYNC_DEVICE + ") на сервер замість серверних?\n\nОК — так, мій прогрес тут правильний.\nСкасувати — поставити синхронізацію на паузу, нічого не міняти.")) { await syncPush(c, true); }
+      if (confirm("Тоді надіслати дані ЦЬОГО пристрою (" + SYNC_DEVICE + ") на сервер замість серверних?\n\nОК — так, мій прогрес тут правильний.\nСкасувати — поставити синхронізацію на паузу, нічого не міняти.")) { c.replaceTs=remote.ts; if ((await syncPush(c, true)).conflict) throw Error("Версія змінилась, повтори звірку"); }
       else { c.paused = true; syncSaveCfg(c); }
       return;
     }
@@ -9311,7 +9325,18 @@ async function syncMenu() {
     (prev ? "\n5 — ↩ повернути дані, що були тут до завантаження з сервера (" + syncWhen(prev.at) + ")" : ""), "1");
   if (ch === "1") { c.paused = false; syncSaveCfg(c); syncNow(true); }
   else if (ch === "2") {
-    const link = location.origin + location.pathname + "#sync=" + encodeURIComponent(c.url) + "|" + encodeURIComponent(c.key);
+    let link;
+    if (c.url===PERSONAL_SYNC) {
+      try {
+        await syncNow(true);
+        if (syncBusy || syncErr || syncCfg().paused || !syncCfg().lastTs) return;
+        const j=await syncFetch(c,{op:"invite",key:c.key});
+        link=location.origin+location.pathname+"#oxpair="+j.code;
+        prompt("Скопіюй одноразове посилання для другого пристрою. Діє 15 хвилин. Не передавай іншим.",link);
+      } catch(e) { alert(e.message); }
+      return;
+    }
+    link = location.origin + location.pathname + "#sync=" + encodeURIComponent(c.url) + "|" + encodeURIComponent(c.key);
     try { await navigator.clipboard.writeText(link); alert("Посилання скопійовано — надішли собі на телефон і відкрий його там:\n\n" + link); }
     catch (e) { prompt("Скопіюй посилання й відкрий на телефоні:", link); }
   }
@@ -9319,15 +9344,29 @@ async function syncMenu() {
   else if (ch === "4") { if (confirm("Вимкнути синхронізацію на цьому пристрої? Дані тут і на сервері лишаться як є.")) { localStorage.removeItem(SYNC_KEY); syncLabel(); } }
   else if (ch === "5" && prev) {
     if (confirm("Повернути дані цього пристрою станом на " + syncWhen(prev.at) + "? Синхронізацію буде поставлено на паузу.")) {
-      BACKUP_KEYS.forEach(k => { if (prev.data[k] !== undefined) localStorage.setItem(k, prev.data[k]); else localStorage.removeItem(k); });
+      SYNC_KEYS.forEach(k => { if (prev.data[k] !== undefined) localStorage.setItem(k, prev.data[k]); else localStorage.removeItem(k); });
       c.paused = true; syncSaveCfg(c); location.reload();
     }
   }
 }
-function syncInit() {
+async function syncInit() {
+  const pair=/^#oxpair=([A-Za-z0-9_-]{43})$/.exec(location.hash);
+  if (pair) {
+    history.replaceState(null,"",location.pathname+location.search);
+    if (!syncCfg()?.url && confirm("Підключити цей пристрій до особистого сервера Oxford? Тут XP: "+(localStorage.getItem("oxford_xp_v1")||"0")+". Почни з ПК, де вже є твій прогрес. Якщо сервер порожній, збережемо на ньому дані цього браузера.")) {
+      try {
+        if (!await idbGet("sync_initial")) {
+          await idbSet("sync_initial",{at:Date.now(),data:syncSnapshot()});
+          if (!await idbGet("sync_initial")) throw Error("Не вдалося зберегти початкову копію");
+        }
+        const j=await syncFetch({url:PERSONAL_SYNC},{op:"join",key:pair[1]});
+        syncSaveCfg({url:PERSONAL_SYNC,key:j.key,lastTs:0,lastHash:""});
+      } catch(e) { alert("Не вдалося підключити: "+e.message); }
+    }
+  }
   // налаштування з посилання #sync=<url>|<key> (пункт «2» на іншому пристрої)
   const m = /^#sync=([^|]+)\|(.+)$/.exec(location.hash);
-  if (m) {
+  if (m && /^https:\/\/script\.google(usercontent)?\.com\//.test(decodeURIComponent(m[1])) && !syncCfg()?.url) {
     syncSaveCfg({ url: decodeURIComponent(m[1]), key: decodeURIComponent(m[2]), lastTs: 0, lastHash: "" });
     history.replaceState(null, "", location.pathname + location.search);
   }
@@ -9335,8 +9374,19 @@ function syncInit() {
   syncLabel();
   const c = syncCfg();
   if (!c || !c.url) return;
-  setTimeout(() => syncNow(!!m), 1500);
-  setInterval(() => syncNow(false), 90000);   // раз на 1,5 хв: тягнемо чуже / надсилаємо своє, якщо були зміни
+  setTimeout(() => syncNow(!!m || !!pair), 1500);
+  if (c.url===PERSONAL_SYNC) {
+    let lastCheck=Date.now();
+    setInterval(()=>{
+      if (document.hidden || syncBusy) return;
+      const cfg=syncCfg();
+      if (!cfg?.url || cfg.paused) return;
+      if (Date.now()-lastCheck>12000 || syncHash(JSON.stringify(syncSnapshot()))!==cfg.lastHash) {
+        lastCheck=Date.now(); syncNow(false);
+      }
+    },2500);
+    addEventListener("online",()=>syncNow(false));
+  } else setInterval(() => syncNow(false), 90000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(false); else if (!syncBusy) { const cc = syncCfg(); if (cc && !cc.paused && syncHash(JSON.stringify(syncSnapshot())) !== cc.lastHash) syncPush(cc, false).catch(() => {}); } });
 }
 
