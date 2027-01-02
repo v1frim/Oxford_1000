@@ -5,7 +5,7 @@
 // й без накладань панелей на 1920×1080, 1920×912 (без гортання сторінки), 1366×768 і 390; 0 помилок консолі.
 // Запуск: PW_CORE=$(dirname $(node -e 'console.log(require.resolve("playwright"))')) node test-layout.js
 const fs = require("fs"), path = require("path");
-const PAGE = "file://" + path.join(__dirname, "index.html");
+const PAGE = "file://" + path.join(__dirname, "index.html") + "?noresume";
 const COLLECT = process.argv.includes("--collect");
 function chromium(){ for (const t of [process.env.PW_CORE,"playwright-core"].filter(Boolean)) { try { return require(t).chromium; } catch(e){} }
   console.log("⚠️  npm i playwright-core"); process.exit(2); }

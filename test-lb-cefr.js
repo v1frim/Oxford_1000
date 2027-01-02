@@ -17,7 +17,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const PAGE = "file://" + path.join(__dirname, "index.html");
+const PAGE = "file://" + path.join(__dirname, "index.html") + "?noresume";
 const BROWSERS = "/opt/pw-browsers";
 
 function loadChromium() {

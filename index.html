@@ -3806,6 +3806,9 @@
     body.menu-on #sync-btn .dk-t { display: none; }
     body.menu-on #bottom-left-btns > #sync-btn { padding: 0; }
   }
+  /* 💾 похід відновлено після оновлення сторінки — підпис у вікні паузи */
+  #quest-overlay .q-resumed-note { display: none; margin-top: 4px; color: #8ee86a; font-weight: 700; }
+  #quest-overlay.q-resumed .q-resumed-note { display: block; }
 </style>
 </head>
 <body class="menu-on">
@@ -4115,7 +4118,7 @@
     <div id="q-card" class="q-card hidden"></div>
     <div id="q-feed" class="q-feed hidden"></div>
     <div id="q-dt" class="q-dt" aria-live="polite"></div>
-    <div class="q-held-veil"><div class="q-held-box"><b>⏸ Пауза</b><span>Час стоїть, монстри чекають</span>
+    <div class="q-held-veil"><div class="q-held-box"><b>⏸ Пауза</b><span>Час стоїть, монстри чекають</span><span class="q-resumed-note">↻ Похід відновлено після оновлення сторінки</span>
       <button class="q-held-go" data-q="hold">▶ Продовжити <small>Enter</small></button></div></div>
   </div>
   <div class="q-bottom">
@@ -12390,6 +12393,7 @@ document.getElementById("lb-reset").addEventListener("click", () => {
 document.getElementById("backup-btn").addEventListener("click", handleBackupClick);
 document.getElementById("import-btn").addEventListener("click", handleImportClick);
 syncInit();
+setTimeout(qResumeSaved, 400);   // 💾 похід, перерваний оновленням сторінки, — продовжити (на паузі)
 
 // ── LINGOHUT LESSON TRACKER ───────────────────────────────────────────────────
 const LH_KEY = "oxford_lingohut_v1";
@@ -16804,7 +16808,7 @@ function qResume() {
   const h = Q.hold;
   Q.heldMs = (Q.heldMs || 0) + (Date.now() - h.at);
   Q.hold = null;
-  questOverlay.classList.remove("q-held");
+  questOverlay.classList.remove("q-held", "q-resumed");
   if (h.fn) Q.timer = qTimer(h.fn, h.left);
   qAnswerEl.disabled = h.inp;
   if (!h.inp) qAnswerEl.focus({ preventScroll: true });
@@ -17485,6 +17489,7 @@ function qWordsHtml(known, mlog, alog) {   // mlog/alog — для минуло�
 }
 function questFinal() {
   if (!Q) return;
+  localStorage.removeItem(QSAVE_KEY);   // 💾 фінал — відновлювати вже нічого
   qTimerClear();
   qRestEnd(); questOverlay.classList.remove("q-rest");
   qT(null);                                        // ⏱ облік зупинено
@@ -17825,8 +17830,10 @@ function qApplyScene(ls) {
 if (typeof MutationObserver === "function")   // ⚠️ стенд loadtest.js без DOM — там його немає
   new MutationObserver(() => { if (Q && Q.sceneLs) qApplyScene(Q.sceneLs); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ["data-tod"] });
-function questStart() {
+function questStart(arg) {
   if (Q) return;
+  // ⚠️ кнопка/клавіша передає сюди ПОДІЮ — відновлення лише з явним { __saved } (qResumeSaved)
+  const resume = arg && arg.__saved || null;
   const pool = trainPool() || [...Array(WORDS.length).keys()];
   if (!pool.length) return;
   // масштаб персонажів — під висоту екрана (на 900px сцена інакше лишалась «порожнім небом»)
@@ -17845,11 +17852,12 @@ function questStart() {
         gpt0: qGptTotal(), gpt: 0 };   // 🤖 запити GPT за час походу (13.11.2026)   // 💬 фрази, 🦉/📚 побічні квести і їхні пункти «Плани» в межах походу (сесія 65)
   Q.answers = Q.carry = qLoadCarry();   // недобрані 🌡️ очки минулого походу
   _gameSessionActive = true;          // вітання (рівень, ачівки) — після повернення в меню
-  resetLastGameTrans();               // «✨ останньої гри» = цей похід
+  if (!resume) resetLastGameTrans();  // «✨ останньої гри» = цей похід (відновлений після оновлення — той самий похід)
   qEl("q-actors").querySelectorAll(".q-mon,.q-float").forEach(x => x.remove());
   qEl("q-scene").classList.remove("arena");
   qEl("q-card").classList.add("hidden");
   qEl("q-feed").innerHTML = ""; qEl("q-feed").classList.add("hidden");
+  if (resume) qApplySaved(resume);    // 💾 продовження походу після оновлення сторінки — лічильники, час, стрічка
   Q.sceneLs = questSceneLevels(); qApplyScene(Q.sceneLs);   // 🌄 краєвид: рівні × пора дня (сесія 64 / 01.11.2026)
   qEl("q-hero").innerHTML = heroSvg(heroState());
   qEl("q-hero").style.width = Math.round(170 * scale) + "px";
@@ -17865,9 +17873,52 @@ function questStart() {
   const pending = qArenaPending();
   if (pending.length) { Q.arenaPool = pending; qArenaStart(true); }
   else qWalk();
+  if (resume) setTimeout(() => { if (Q) { qPause(); questOverlay.classList.add("q-resumed"); } }, 60);   // одразу на паузі: оглянутись і натиснути «Продовжити»
 }
+// ── 💾 ПРОДОВЖЕННЯ ПОХОДУ ПІСЛЯ ОНОВЛЕННЯ СТОРІНКИ (02.01.2027, за запитом: «оновити сайт посеред походу — і щоб нічого не збило») ──
+// XP, прогрес слів, пункти — і так пишуться одразу після кожної відповіді. Тут зберігаємо лише СЕСІЮ походу: лічильники
+// шапки, час, стрічку XP, черги (кожні 5 с, при ховані вкладки, перед закриттям). Після оновлення похід відкривається
+// сам, на паузі; поточний бій — з НОВОГО монстра (стан бою не відновлюємо: оновлений код міг його змінити).
+// Зіпсований / старий (> 6 год) / іншої версії знімок — мовчки відкидається, гра стартує з меню як раніше.
+// `oxford_quest_resume_v1` — тимчасовий стан, СВІДОМО не в BACKUP_KEYS.
+const QSAVE_KEY = "oxford_quest_resume_v1", QSAVE_VER = 1, QSAVE_TTL = 6 * 3600e3;
+// поля, які НЕ переносимо: DOM, таймери, поточний бій/картка/фаза, масштаб під екран, облік пауз (рахується наново)
+const QSAVE_SKIP = new Set(["timer", "mon", "corpse", "raf", "clockT", "hold", "heldMs", "restAt", "restDay", "tFn", "tDue", "tB", "tAt",
+  "cur", "phrase", "sideQ", "rec", "phase", "stage", "feedCur", "feedArena", "arenaPool", "pre", "speed", "speedTo", "off", "lastTs",
+  "synTyped", "synAt", "mAt", "say", "sayEx", "scale", "gap", "logTs"]);
+function qSaveSession() {
+  if (!Q) return;
+  if (Q.stage === "final") { localStorage.removeItem(QSAVE_KEY); return; }
+  try {
+    const o = {};
+    for (const k in Q) { const v = Q[k]; if (!QSAVE_SKIP.has(k) && typeof v !== "function" && !(v instanceof Node)) o[k] = v; }
+    o.tm = Object.assign({}, Q.tm);
+    if (Q.tB) o.tm[Q.tB] = (o.tm[Q.tB] || 0) + Math.max(0, qNow() - Q.tAt);   // поточний етап — теж у час
+    localStorage.setItem(QSAVE_KEY, JSON.stringify({ v: QSAVE_VER, at: Date.now(), q: o }, (k, v) => v instanceof Node ? undefined : v));
+  } catch (e) { console.warn("💾 похід: не вдалося зберегти сесію", e); }
+}
+function qApplySaved(saved) {
+  const keep = { scale: Q.scale, gap: Q.gap };
+  Object.assign(Q, saved, keep);
+  Q.feedCur = null; Q.feedArena = null;
+  if (Q.feed && Q.feed.length) { qEl("q-feed").classList.remove("hidden"); qFeed(null, [], "redraw"); }
+}
+function qResumeSaved() {
+  // ?noresume — старі тести, де оновлення навмисно імітує «закрив вкладку посеред походу» (test-resume.js перевіряє відновлення)
+  if (/[?&]noresume\b/.test(location.search)) { localStorage.removeItem(QSAVE_KEY); return false; }
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(QSAVE_KEY) || "null"); } catch (e) { console.warn("💾 похід: зіпсований знімок — відкинуто", e); }
+  localStorage.removeItem(QSAVE_KEY);
+  if (!s || s.v !== QSAVE_VER || !s.q || Date.now() - s.at > QSAVE_TTL || Q) return false;
+  try { questStart({ __saved: s.q }); return !!Q; }
+  catch (e) { console.warn("💾 похід: не вдалося відновити — старт з меню", e); if (Q) questClose(false); return false; }
+}
+setInterval(() => { if (Q) qSaveSession(); }, 5000);
+window.addEventListener("pagehide", () => { if (Q) qSaveSession(); });
+document.addEventListener("visibilitychange", () => { if (Q && document.visibilityState === "hidden") qSaveSession(); });
 function questClose(again) {
   if (!Q) return;
+  localStorage.removeItem(QSAVE_KEY);   // похід завершено — відновлювати нічого
   qTimerClear();
   clearInterval(Q.clockT);
   cancelAnimationFrame(Q.raf);

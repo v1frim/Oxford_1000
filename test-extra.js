@@ -2,7 +2,7 @@
 // вибором (з частотою 1/N на слово, EXTRA_EVERY), лише поза «Знаю», без лічильника між випаданнями.
 // Запуск: npm i playwright-core && node test-extra.js
 const fs = require("fs"), path = require("path");
-const PAGE = "file://" + path.join(__dirname, "index.html");
+const PAGE = "file://" + path.join(__dirname, "index.html") + "?noresume";
 function chromium(){ for (const t of [process.env.PW_CORE,"playwright-core"].filter(Boolean)) { try { return require(t).chromium; } catch(e){} }
   console.log("⚠️  npm i playwright-core"); process.exit(2); }
 function exe(){ const d=fs.readdirSync("/opt/pw-browsers").find(x=>/^chromium-\d/.test(x));
