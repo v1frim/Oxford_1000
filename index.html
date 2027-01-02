@@ -16769,10 +16769,14 @@ function qSynSwap(typed) {
 // порожній Enter / «Втекти» / інше слово — показуємо очікуване, без помилки, монстр однаково переможений.
 // З 28.11.2026 тут б'ємось уже з ДРУГИМ монстром (qSynSwap); Q.mon — він.
 function qSynAnswer(val, auto) {
-  const c = Q.cur, ok = ownEnMatch(c.idx, val);
+  const c = Q.cur;
+  // те саме слово, що вже переміг першого монстра, — не промах і НЕ зарахування: підказка, пробуй ще.
+  // ⚠️ (02.01.2027, баг «двічі want замість wish — зарахувало двічі») перевірка стояла ПІСЛЯ ownEnMatch і лише для !ok,
+  // а want — в enAlt у wish, тож повтор ішов як «дописав» (+1, +нове слово). Тепер повтор відсікається до будь-якого зарахування.
+  const rep = Q.synTyped && String(val).trim().toLowerCase().replace(/^to\s+/, "") === String(Q.synTyped).trim().toLowerCase().replace(/^to\s+/, "");
+  const ok = !rep && ownEnMatch(c.idx, val);
   if (auto && !ok) return;
-  // те саме слово, що вже переміг першого монстра, — не промах: підказка, пробуй ще
-  if (!ok && Q.synTyped && val.trim().toLowerCase() === Q.synTyped.toLowerCase()) {
+  if (rep) {
     qAnswerEl.value = "";
     qHint("«" + val.trim() + "» вже переміг першого монстра — цей хоче ІНШЕ слово · порожній Enter — показати");
     return;
