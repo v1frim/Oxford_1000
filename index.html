@@ -3792,6 +3792,20 @@
   body.menu-on .dk-b { font-size: clamp(9px, calc((100cqi - 6px) / 6.4), 15px); }
   body.menu-on .qt-sub-x { display: none; }   /* «· зберігаються одразу» — лише в підказці (title), як у макеті */
   /* ═══ /ТЕМА «БАЗА ГЕРОЯ» ═══ */
+  /* ☁ синхронізація (02.01.2027): на ПК — вузька 5-та плитка-іконка з крапкою статусу (текст — у title); на телефоні — звичайна плитка */
+  #sync-btn { position: relative; }
+  #sync-btn::after { content: ""; position: absolute; top: 8px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: #6b7472; box-shadow: 0 0 0 2px rgba(0,0,0,.45); }
+  #sync-btn[data-st="ok"]::after { background: #5fd35f; }
+  #sync-btn[data-st="busy"]::after { background: #ffd166; }
+  #sync-btn:is([data-st="warn"], [data-st="pause"])::after { background: #ff8a4d; }
+  #sync-btn[data-st="off"] .dk-ic { opacity: .55; }
+  @media (min-width: 761px) {
+    body.menu-on #bottom-left-btns { grid-template-columns: 30px repeat(4, minmax(0, 1fr)); }   /* праворуч док зрізаний скосом (clip-path) — іконку ставимо першою */
+    body.menu-on #sync-btn { order: -1; }
+    body.menu-on #sync-btn .dk-ic { width: 22px; font-size: 17px; }
+    body.menu-on #sync-btn .dk-t { display: none; }
+    body.menu-on #bottom-left-btns > #sync-btn { padding: 0; }
+  }
 </style>
 </head>
 <body class="menu-on">
@@ -3911,6 +3925,7 @@
     <button id="progress-btn" class="dk" type="button" title="Прогрес по днях — усі дні, місяці й роки"><span class="dk-ic">📈</span><span class="dk-t"><b class="dk-b">Прогрес по днях</b><small class="dk-s" id="dk-prog-sub"></small></span></button>
     <button id="backup-btn" class="dk" type="button" title="Копія всіх даних у файл"><span class="dk-ic">💾</span><span class="dk-t"><b class="dk-b" id="backup-label">Налаштувати</b><small class="dk-s" id="backup-sub">копію у файл</small></span></button>
     <button id="import-btn" class="dk" type="button" title="Відновити дані з файлу копії"><span class="dk-ic">📂</span><span class="dk-t"><b class="dk-b">Відновити</b><small class="dk-s">з файлу</small></span></button>
+    <button id="sync-btn" class="dk" type="button" title="☁ Синхронізація ПК ↔ телефон"><span class="dk-ic">☁️</span><span class="dk-t"><b class="dk-b" id="sync-label">Синхр.</b><small class="dk-s" id="sync-sub">вимкнено</small></span></button>
   </nav>
 </section>
 <div class="card">
@@ -9171,6 +9186,148 @@ function handleImportClick() {
   input.click();
 }
 
+// ── ☁ СИНХРОНІЗАЦІЯ ПК ↔ ТЕЛЕФОН (02.01.2027, запит власника) ──────────────────────────────────
+// Сервер — Google Apps Script при його Google-таблиці (код — `sync-apps-script.gs` у репо). Зберігає ОДИН знімок
+// BACKUP_KEYS (ті самі дані, що й файл копії) + у аркуш «Англійська» пише «виконаних планів» за день (план = 4 пункти
+// термометра). Налаштування — `oxford_sync_v1` {url, key, lastTs, lastHash, paused} — СВІДОМО не в BACKUP_KEYS.
+// Правила безпеки даних:
+//   • сервер приймає запис лише якщо його версія = та, яку пристрій бачив востаннє (base); інакше — конфлікт;
+//   • чужу версію застосовуємо тільки якщо тут не було змін після останньої синхронізації, інакше ПИТАЄМО;
+//   • перед заміною локальних даних знімок кладемо в IndexedDB (`sync_prev`) — «↩ повернути» в меню синхронізації.
+const SYNC_KEY = "oxford_sync_v1";
+const SYNC_DEVICE = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "📱 телефон" : "💻 ПК";
+function syncCfg() { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); } catch (e) { return null; } }
+function syncSaveCfg(c) { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); }
+function syncSnapshot() { const o = {}; BACKUP_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) o[k] = v; }); return o; }
+function syncHash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + "." + str.length; }
+function syncPlans() {   // «виконаних планів» за останні 60 днів — для аркуша «Англійська»
+  const raw = thermoRawByDay(), out = {}, from = new Date(todayKey() + "T00:00:00"); from.setDate(from.getDate() - 60);
+  Object.keys(raw).forEach(d => { if (new Date(d + "T00:00:00") >= from) out[d] = Math.floor(raw[d] / 4); });
+  return out;
+}
+let syncBusy = false, syncState = "", syncErr = "";
+function syncLabel() {
+  const c = syncCfg(), lab = document.getElementById("sync-label"), sub = document.getElementById("sync-sub"), btn = document.getElementById("sync-btn");
+  if (!lab) return;
+  btn.classList.remove("needs-backup");
+  const st = !c || !c.url ? "off" : c.paused ? "pause" : syncBusy ? "busy" : syncErr ? "warn" : "ok";
+  btn.dataset.st = st;
+  btn.title = { off: "☁ Синхронізація ПК ↔ телефон — вимкнено. Клік — налаштувати", pause: "☁ Синхронізація на паузі — клік: меню",
+    busy: "☁ Синхронізація…", warn: "☁ Немає зв'язку з сервером: " + syncErr + " — клік: меню",
+    ok: "☁ Синхронізовано" + (c && c.lastTs > 0 ? " о " + syncWhen(c.lastTs) : "") + " — клік: синхронізувати зараз / налаштування" }[st];
+  if (!c || !c.url) { lab.textContent = "Синхр."; sub.textContent = "вимкнено"; return; }
+  if (c.paused) { lab.textContent = "Синхр. ⏸"; sub.textContent = "на паузі"; btn.classList.add("needs-backup"); return; }
+  if (syncBusy) { lab.textContent = "Синхр. ⏳"; sub.textContent = syncState || "…"; return; }
+  if (syncErr) { lab.textContent = "Синхр. ⚠"; sub.textContent = "немає зв'язку"; btn.classList.add("needs-backup"); return; }
+  const t = c.lastTs ? new Date(c.lastTs) : null;
+  lab.textContent = "Синхр. ✓";
+  sub.textContent = t ? String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") : "—";
+}
+async function syncFetch(c, opts) {
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const r = opts ? await fetch(c.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(opts), signal: ctl.signal, redirect: "follow" })
+                   : await fetch(c.url + (c.url.indexOf("?") < 0 ? "?" : "&") + "op=get&key=" + encodeURIComponent(c.key), { signal: ctl.signal, redirect: "follow" });
+    const j = await r.json();
+    if (!j || (j.ok === false && !j.conflict)) throw new Error((j && j.error) || "сервер відповів помилкою");
+    return j;
+  } finally { clearTimeout(tm); }
+}
+async function syncApply(c, remote) {   // замінити локальні дані серверними (знімок — у IndexedDB) і перезавантажити
+  await idbSet("sync_prev", { at: Date.now(), data: syncSnapshot() });
+  const d = remote.data || {};
+  BACKUP_KEYS.forEach(k => { if (d[k] !== undefined) localStorage.setItem(k, d[k]); else localStorage.removeItem(k); });
+  c.lastTs = remote.ts; c.lastHash = syncHash(JSON.stringify(syncSnapshot())); c.paused = false;
+  syncSaveCfg(c);
+  location.reload();
+}
+async function syncPush(c, force) {
+  const data = syncSnapshot(), str = JSON.stringify(data);
+  syncState = "надсилаю…"; syncLabel();
+  const j = await syncFetch(c, { op: "put", key: c.key, base: c.lastTs || 0, force: !!force, device: SYNC_DEVICE, data, plans: syncPlans() });
+  if (j.conflict) return j;
+  c.lastTs = j.ts; c.lastHash = syncHash(str); syncSaveCfg(c);
+  return j;
+}
+function syncWhen(ts) { const t = new Date(ts); return t.toLocaleDateString("uk-UA") + " " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0"); }
+// Один цикл: тягнемо серверну версію → вирішуємо → за потреби надсилаємо свою. interactive — клік (можна питати).
+async function syncNow(interactive) {
+  const c = syncCfg();
+  if (!c || !c.url || syncBusy) return;
+  if (c.paused && !interactive) return;
+  // гра йде — не перезавантажуємо сторінку посеред бою; лише надсилання (без застосування чужого)
+  const midGame = !document.body.classList.contains("menu-on");
+  syncBusy = true; syncErr = ""; syncState = "перевіряю…"; syncLabel();
+  try {
+    const localStr = JSON.stringify(syncSnapshot()), dirty = syncHash(localStr) !== c.lastHash;
+    const remote = await syncFetch(c);
+    const newer = (remote.ts || 0) !== (c.lastTs || 0) && remote.data;
+    if (newer) {
+      const who = (remote.device || "інший пристрій") + ", " + syncWhen(remote.ts);
+      if (!dirty && c.lastTs) { if (!midGame) return await syncApply(c, remote); return; }
+      if (!interactive && midGame) return;
+      if (confirm("☁ На сервері новіший прогрес (" + who + ").\n\nОК — завантажити його на цей пристрій (поточні дані тут буде замінено; копія зберігається — її можна повернути в меню синхронізації).\nСкасувати — не завантажувати.")) return await syncApply(c, remote);
+      if (confirm("Тоді надіслати дані ЦЬОГО пристрою (" + SYNC_DEVICE + ") на сервер замість серверних?\n\nОК — так, мій прогрес тут правильний.\nСкасувати — поставити синхронізацію на паузу, нічого не міняти.")) { await syncPush(c, true); }
+      else { c.paused = true; syncSaveCfg(c); }
+      return;
+    }
+    if (dirty || !remote.ts) {
+      const j = await syncPush(c, false);
+      if (j.conflict) { c.lastTs = -1; syncSaveCfg(c); syncBusy = false; return syncNow(interactive); }   // хтось встиг раніше — новий цикл із питанням
+    }
+  } catch (e) {
+    syncErr = e.name === "AbortError" ? "тайм-аут" : (e.message || String(e));
+    if (interactive) alert("☁ Синхронізація не вдалася: " + syncErr + "\nДані на цьому пристрої не змінено.");
+  } finally { syncBusy = false; syncState = ""; syncLabel(); }
+}
+function syncSetup() {
+  const c = syncCfg() || {};
+  const url = prompt("☁ Синхронізація ПК ↔ телефон\n\nАдреса веб-застосунку Google Apps Script (закінчується на /exec):", c.url || "");
+  if (url === null) return;
+  if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url.trim())) { alert("Це не схоже на адресу Apps Script (https://script.google.com/macros/s/…/exec)."); return; }
+  const key = prompt("Секретний ключ (той самий, що в SECRET у скрипті):", c.key || "");
+  if (key === null || !key.trim()) return;
+  syncSaveCfg({ url: url.trim(), key: key.trim(), lastTs: 0, lastHash: "" });
+  syncNow(true);
+}
+async function syncMenu() {
+  const c = syncCfg();
+  if (!c || !c.url) return syncSetup();
+  const prev = await idbGet("sync_prev");
+  const ch = prompt("☁ Синхронізація (" + SYNC_DEVICE + ")" + (c.lastTs > 0 ? " · остання: " + syncWhen(c.lastTs) : "") + (c.paused ? " · ⏸ НА ПАУЗІ" : "") +
+    "\n\n1 — синхронізувати зараз\n2 — посилання для телефону (відкрий його там — налаштує саме)\n3 — змінити адресу / ключ\n4 — вимкнути на цьому пристрої" +
+    (prev ? "\n5 — ↩ повернути дані, що були тут до завантаження з сервера (" + syncWhen(prev.at) + ")" : ""), "1");
+  if (ch === "1") { c.paused = false; syncSaveCfg(c); syncNow(true); }
+  else if (ch === "2") {
+    const link = location.origin + location.pathname + "#sync=" + encodeURIComponent(c.url) + "|" + encodeURIComponent(c.key);
+    try { await navigator.clipboard.writeText(link); alert("Посилання скопійовано — надішли собі на телефон і відкрий його там:\n\n" + link); }
+    catch (e) { prompt("Скопіюй посилання й відкрий на телефоні:", link); }
+  }
+  else if (ch === "3") syncSetup();
+  else if (ch === "4") { if (confirm("Вимкнути синхронізацію на цьому пристрої? Дані тут і на сервері лишаться як є.")) { localStorage.removeItem(SYNC_KEY); syncLabel(); } }
+  else if (ch === "5" && prev) {
+    if (confirm("Повернути дані цього пристрою станом на " + syncWhen(prev.at) + "? Синхронізацію буде поставлено на паузу.")) {
+      BACKUP_KEYS.forEach(k => { if (prev.data[k] !== undefined) localStorage.setItem(k, prev.data[k]); else localStorage.removeItem(k); });
+      c.paused = true; syncSaveCfg(c); location.reload();
+    }
+  }
+}
+function syncInit() {
+  // налаштування з посилання #sync=<url>|<key> (пункт «2» на іншому пристрої)
+  const m = /^#sync=([^|]+)\|(.+)$/.exec(location.hash);
+  if (m) {
+    syncSaveCfg({ url: decodeURIComponent(m[1]), key: decodeURIComponent(m[2]), lastTs: 0, lastHash: "" });
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  document.getElementById("sync-btn").addEventListener("click", syncMenu);
+  syncLabel();
+  const c = syncCfg();
+  if (!c || !c.url) return;
+  setTimeout(() => syncNow(!!m), 1500);
+  setInterval(() => syncNow(false), 90000);   // раз на 1,5 хв: тягнемо чуже / надсилаємо своє, якщо були зміни
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(false); else if (!syncBusy) { const cc = syncCfg(); if (cc && !cc.paused && syncHash(JSON.stringify(syncSnapshot())) !== cc.lastHash) syncPush(cc, false).catch(() => {}); } });
+}
+
 // ── XP system ────────────────────────────────────────────────
 const XP_KEY = "oxford_xp_v1";
 // Thresholds: triangular curve (k-1)*k/2 * 800, scaled ×(180000/152000) so
@@ -12232,6 +12389,7 @@ document.getElementById("lb-reset").addEventListener("click", () => {
 
 document.getElementById("backup-btn").addEventListener("click", handleBackupClick);
 document.getElementById("import-btn").addEventListener("click", handleImportClick);
+syncInit();
 
 // ── LINGOHUT LESSON TRACKER ───────────────────────────────────────────────────
 const LH_KEY = "oxford_lingohut_v1";
